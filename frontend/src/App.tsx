@@ -189,7 +189,7 @@ const AppContent: React.FC = () => {
     portalPaths.some((path) => location.pathname.startsWith(path));
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0a0f1d] text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
+    <div className="min-h-dvh bg-slate-50 dark:bg-[#0a0f1d] text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
       <OfflineBanner onOpenEmergency={() => setIsEmergencyModalOpen(true)} />
       {!isVideoCallRoute && <Header />}
 
@@ -207,7 +207,7 @@ const AppContent: React.FC = () => {
             isVideoCallRoute
               ? 'p-0'
               : isPortalRoute
-              ? 'p-4 sm:p-6 lg:p-8 max-w-6xl'
+              ? 'p-3.5 sm:p-6 lg:p-8 pb-24 lg:pb-8 max-w-6xl'
               : 'p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto'
           }`}
         >
@@ -424,12 +424,19 @@ const AppContent: React.FC = () => {
       </div>
 
       {isPortalRoute && !isVideoCallRoute && <BottomNav />}
-      {!isVideoCallRoute && <Footer />}
+      {!isVideoCallRoute && (
+        <div className={isPortalRoute ? 'pb-16 lg:pb-0' : ''}>
+          <Footer />
+        </div>
+      )}
 
       {!isVideoCallRoute && (
         <>
-          <QuickExitButton variant="floating" />
-          <FloatingChatWidget onOpenEmergency={() => setIsEmergencyModalOpen(true)} />
+          <QuickExitButton variant="floating" hasBottomNav={isPortalRoute} />
+          <FloatingChatWidget
+            hasBottomNav={isPortalRoute}
+            onOpenEmergency={() => setIsEmergencyModalOpen(true)}
+          />
         </>
       )}
 

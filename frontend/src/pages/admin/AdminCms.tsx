@@ -227,7 +227,7 @@ export const AdminCms: React.FC = () => {
             value={publishSummary}
             onChange={(e) => setPublishSummary(e.target.value)}
             placeholder="Publish note (optional)"
-            className="px-3 py-2 rounded-xl border bg-white dark:bg-slate-900 dark:border-slate-700"
+            className="w-full sm:w-auto px-3 py-2 rounded-xl border bg-white dark:bg-slate-900 dark:border-slate-700 min-w-0"
           />
           <button
             type="button"

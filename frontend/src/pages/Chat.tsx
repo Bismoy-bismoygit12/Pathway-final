@@ -78,7 +78,7 @@ export const Chat: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4 pb-8 max-w-4xl mx-auto h-[calc(100vh-8rem)] flex flex-col">
+    <div className="space-y-4 pb-4 lg:pb-8 max-w-4xl mx-auto min-h-[420px] h-[calc(100dvh-10.5rem)] lg:h-[calc(100dvh-8rem)] flex flex-col">
       <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-4 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300">
           <Info className="w-4 h-4 text-blue-600 shrink-0" />

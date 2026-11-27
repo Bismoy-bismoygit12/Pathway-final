@@ -16,10 +16,14 @@
     --color-border-light: #e2e8f0;  /* Slate Border */
   }
 
+  html, body {
+    overflow-x: clip;
+  }
+
   body {
     font-family: var(--font-sans);
     margin: 0;
-    min-height: 100vh;
+    min-height: 100dvh;
     background-color: var(--color-bg-light);
     color: #0f172a;
     transition: background-color 0.25s ease, color 0.25s ease;

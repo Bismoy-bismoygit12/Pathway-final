@@ -192,9 +192,9 @@ export const Home: React.FC = () => {
         return (
           <section key="metrics" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="rounded-3xl bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-800 text-white p-8 sm:p-10 shadow-xl">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 text-center divide-y md:divide-y-0 md:divide-x divide-blue-500/30">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 text-center md:divide-x divide-blue-500/30">
                 {metrics.map((m: any) => (
-                  <div key={m.id} className="pt-4 md:pt-0">
+                  <div key={m.id} className="px-2">
                     <div className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-1">
                       {isBn ? m.valueBn : m.valueEn}
                     </div>

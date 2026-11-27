@@ -83,7 +83,7 @@ export const VideoCall: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-4rem)] bg-stone-950 text-stone-100 flex flex-col justify-between p-4 sm:p-6 overflow-hidden select-none">
+    <div className="relative min-h-[calc(100dvh-4rem)] bg-stone-950 text-stone-100 flex flex-col justify-between p-4 sm:p-6 overflow-hidden select-none">
       {/* Top Floating Bar: Call Timer, Encryption note, and Get Help Now */}
       <div className="flex items-center justify-between gap-3 z-20">
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-stone-900/80 backdrop-blur-md border border-stone-800 text-xs">

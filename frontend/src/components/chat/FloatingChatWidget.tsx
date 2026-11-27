@@ -8,7 +8,10 @@ import {
 } from '../../services/chat';
 import { ChatMessage } from '../../types';
 
-export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void }> = ({ onOpenEmergency }) => {
+export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBottomNav?: boolean }> = ({
+  onOpenEmergency,
+  hasBottomNav = false
+}) => {
   const { language } = useLanguage();
   const isBn = language === 'bn';
 
@@ -84,7 +87,9 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void }> = ({ 
           onClick={() => setIsOpen(true)}
           title="Open Pathway AI Companion"
           aria-label="Open Pathway AI Companion Chat"
-          className="fixed bottom-16 right-4 z-30 flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white p-3.5 rounded-full shadow-xl shadow-blue-700/30 transition transform hover:scale-105 cursor-pointer"
+          className={`fixed ${
+            hasBottomNav ? 'bottom-20 lg:bottom-6' : 'bottom-4 sm:bottom-6'
+          } right-4 z-30 flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white p-3.5 rounded-full shadow-xl shadow-blue-700/30 transition transform hover:scale-105 cursor-pointer`}
         >
           <MessageSquareHeart className="w-5 h-5" />
           <span className="hidden sm:inline text-xs font-semibold pr-1">Pathway AI</span>
@@ -92,7 +97,7 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void }> = ({ 
       )}
 
       {isOpen && (
-        <div className="fixed bottom-4 right-4 z-50 w-92 sm:w-96 max-w-[calc(100vw-2rem)] h-[540px] bg-white dark:bg-stone-900 rounded-3xl shadow-2xl border border-stone-200 dark:border-stone-800 flex flex-col overflow-hidden">
+        <div className="fixed inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-4 sm:right-4 z-50 sm:w-96 max-w-[calc(100vw-1.5rem)] h-[min(540px,calc(100dvh-1.5rem))] bg-white dark:bg-stone-900 rounded-3xl shadow-2xl border border-stone-200 dark:border-stone-800 flex flex-col overflow-hidden">
           <div className="p-4 bg-blue-700 text-white flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center">

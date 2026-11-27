@@ -96,7 +96,7 @@ export const HeroPharmaCarousel: React.FC<{ slides?: CarouselSlideInput[] }> = (
       aria-roledescription="carousel"
       aria-label="Pathway Care Highlights"
     >
-      <div className="relative aspect-4/3 sm:aspect-16/10 lg:aspect-4/3 w-full overflow-hidden bg-slate-950">
+      <div className="relative aspect-[4/4.2] sm:aspect-16/10 lg:aspect-4/3 min-h-[280px] sm:min-h-[320px] w-full overflow-hidden bg-slate-950">
         {activeSlides.map((slide, idx) => {
           const isActive = idx === currentIndex;
           const rawImg = slide.imageUrl || slide.image;
@@ -122,9 +122,9 @@ export const HeroPharmaCarousel: React.FC<{ slides?: CarouselSlideInput[] }> = (
           );
         })}
 
-        <div className="absolute top-4 left-4 z-20 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-blue-200/80 shadow-lg text-xs font-semibold text-blue-900 dark:text-blue-200">
-          <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-          <span>{isBn ? current.badgeBn : current.badgeEn}</span>
+        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-blue-200/80 shadow-lg text-[11px] sm:text-xs font-semibold text-blue-900 dark:text-blue-200 max-w-[calc(100%-1.5rem)] sm:max-w-[60%]">
+          <Sparkles className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+          <span className="truncate">{isBn ? current.badgeBn : current.badgeEn}</span>
         </div>
 
         <div className="absolute top-4 right-4 z-20 hidden sm:flex items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-blue-700/90 text-white backdrop-blur-md shadow-lg border border-blue-400/30">
@@ -135,9 +135,9 @@ export const HeroPharmaCarousel: React.FC<{ slides?: CarouselSlideInput[] }> = (
           </div>
         </div>
 
-        <div className="absolute bottom-14 inset-x-0 px-5 sm:px-6 z-20 pointer-events-none text-left">
-          <div className="max-w-xl space-y-1.5">
-            <h3 className="text-lg sm:text-xl md:text-2xl font-extrabold text-white tracking-tight leading-snug">
+        <div className="absolute bottom-12 sm:bottom-14 inset-x-0 px-4 sm:px-6 z-20 pointer-events-none text-left">
+          <div className="max-w-xl space-y-1 sm:space-y-1.5">
+            <h3 className="text-base sm:text-xl md:text-2xl font-extrabold text-white tracking-tight leading-snug">
               {isBn ? current.titleBn : current.titleEn}
             </h3>
             <p className="text-xs sm:text-sm text-slate-200 line-clamp-2 leading-relaxed">
@@ -151,16 +151,16 @@ export const HeroPharmaCarousel: React.FC<{ slides?: CarouselSlideInput[] }> = (
             <button
               onClick={prevSlide}
               aria-label="Previous slide"
-              className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/80 hover:bg-white text-blue-900 shadow-lg flex items-center justify-center transition cursor-pointer"
+              className="absolute left-2 sm:left-3 top-[38%] sm:top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/80 hover:bg-white text-blue-900 shadow-lg flex items-center justify-center transition cursor-pointer"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
             <button
               onClick={nextSlide}
               aria-label="Next slide"
-              className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/80 hover:bg-white text-blue-900 shadow-lg flex items-center justify-center transition cursor-pointer"
+              className="absolute right-2 sm:right-3 top-[38%] sm:top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/80 hover:bg-white text-blue-900 shadow-lg flex items-center justify-center transition cursor-pointer"
             >
-              <ChevronRight className="w-5 h-5" />
+              <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </>
         )}

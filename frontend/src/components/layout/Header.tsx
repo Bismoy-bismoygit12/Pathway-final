@@ -99,7 +99,7 @@ export const Header: React.FC = () => {
       )}
 
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800 transition-colors shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-6">
             <Link
               to="/home"
@@ -148,7 +148,7 @@ export const Header: React.FC = () => {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <QuickExitButton />
 
             <button
@@ -166,10 +166,11 @@ export const Header: React.FC = () => {
             <button
               onClick={toggleLanguage}
               aria-label="Switch language"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-full text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
             >
-              <Globe className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-              <span>{language === 'en' ? 'বাংলা' : 'English'}</span>
+              <Globe className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+              <span className="sm:hidden">{language === 'en' ? 'বাং' : 'EN'}</span>
+              <span className="hidden sm:inline">{language === 'en' ? 'বাংলা' : 'English'}</span>
             </button>
 
             <button
@@ -196,7 +197,7 @@ export const Header: React.FC = () => {
                     </button>
 
                     {isNotifOpen && (
-                      <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 z-50">
+                      <div className="fixed inset-x-3 top-16 sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-80 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 z-50">
                         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                           <span className="font-semibold text-xs uppercase tracking-wider text-slate-500">
                             {t('nav.notifications')}
@@ -258,7 +259,7 @@ export const Header: React.FC = () => {
                   </button>
 
                   {isUserMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-60 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-2 z-50">
+                    <div className="absolute right-0 mt-2 w-60 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-2 z-50">
                       <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 mb-1">
                         <div className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
                           {currentUser.fullName || currentUser.nickname}
@@ -313,7 +314,7 @@ export const Header: React.FC = () => {
                 </Link>
                 <Link
                   to="/register"
-                  className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold shadow-sm shadow-blue-700/20 transition"
+                  className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold shadow-sm shadow-blue-700/20 transition whitespace-nowrap"
                 >
                   {t('nav.signup')}
                 </Link>
@@ -331,7 +332,7 @@ export const Header: React.FC = () => {
         </div>
 
         {isMobileMenuOpen && (
-          <div className="lg:hidden px-4 pt-2 pb-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1">
+          <div className="lg:hidden px-4 pt-2 pb-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1 max-h-[calc(100dvh-4rem)] overflow-y-auto">
             {navItems.map((item) => (
               <Link
                 key={item.id || item.url}
