@@ -30,18 +30,28 @@ function hashToken(rawToken) {
 }
 
 function getFrontendBaseUrl(req = null) {
-    if (process.env.FRONTEND_URL?.trim()) {
-        return process.env.FRONTEND_URL.trim().replace(/\/+$/, "");
+    const reqOrigin = req?.headers?.origin?.trim().replace(/\/+$/, "");
+    const configured = process.env.FRONTEND_URL?.trim().replace(/\/+$/, "");
+    const configuredIsLocal = !configured || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured);
+
+    if (configured && !configuredIsLocal) {
+        return configured;
+    }
+    if (reqOrigin && /^https:\/\/([a-z0-9-]+\.)+vercel\.app$/i.test(reqOrigin)) {
+        return reqOrigin;
+    }
+    if (configured) {
+        return configured;
     }
     if (process.env.CLIENT_URL?.trim()) {
         return process.env.CLIENT_URL.trim().replace(/\/+$/, "");
     }
     if (
         process.env.NODE_ENV !== "production" &&
-        req?.headers?.origin &&
-        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(req.headers.origin)
+        reqOrigin &&
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqOrigin)
     ) {
-        return req.headers.origin.replace(/\/+$/, "");
+        return reqOrigin;
     }
     return "http://localhost:3001";
 }

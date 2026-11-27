@@ -20,6 +20,10 @@ function isResendConfigured() {
     return Boolean(getEmailApiKey());
 }
 
+function isBrevoApiKey(apiKey) {
+    return String(apiKey || "").trim().startsWith("xkeysib-");
+}
+
 export function isEmailProviderConfigured() {
     return isSmtpConfigured() || isResendConfigured();
 }
@@ -63,11 +67,36 @@ async function sendViaSmtp({ to, subject, html, text }) {
     });
 }
 
-async function sendViaResend({ to, subject, html, text }) {
+async function sendViaApi({ to, subject, html, text }) {
+    const apiKey = getEmailApiKey();
+    if (isBrevoApiKey(apiKey)) {
+        const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+            method: "POST",
+            headers: {
+                "api-key": apiKey,
+                "Content-Type": "application/json",
+                accept: "application/json"
+            },
+            body: JSON.stringify({
+                sender: { name: getFromName(), email: getFromEmail() },
+                to: [{ email: to }],
+                subject,
+                htmlContent: html,
+                textContent: text
+            })
+        });
+
+        if (!response.ok) {
+            const errBody = await response.text().catch(() => "");
+            throw new Error(`Brevo API error (${response.status}): ${errBody.slice(0, 240)}`);
+        }
+        return;
+    }
+
     const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
-            Authorization: `Bearer ${getEmailApiKey()}`,
+            Authorization: `Bearer ${apiKey}`,
             "Content-Type": "application/json"
         },
         body: JSON.stringify({
@@ -86,23 +115,29 @@ async function sendViaResend({ to, subject, html, text }) {
 }
 
 export async function sendEmail({ to, subject, html, text }) {
+    let lastError = null;
+
     if (isSmtpConfigured()) {
         try {
             await sendViaSmtp({ to, subject, html, text });
             return { sent: true, provider: "smtp" };
         } catch (error) {
+            lastError = error.message;
             console.error("SMTP delivery error:", error.message);
-            return { sent: false, provider: "smtp", error: error.message };
+            if (!isResendConfigured()) {
+                return { sent: false, provider: "smtp", error: error.message };
+            }
         }
     }
 
     if (isResendConfigured()) {
+        const providerName = isBrevoApiKey(getEmailApiKey()) ? "brevo_api" : "resend";
         try {
-            await sendViaResend({ to, subject, html, text });
-            return { sent: true, provider: "resend" };
+            await sendViaApi({ to, subject, html, text });
+            return { sent: true, provider: providerName };
         } catch (error) {
             console.error("Email API delivery error:", error.message);
-            return { sent: false, provider: "resend", error: error.message };
+            return { sent: false, provider: providerName, error: error.message || lastError };
         }
     }
 
