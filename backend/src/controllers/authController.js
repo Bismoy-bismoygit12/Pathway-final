@@ -222,7 +222,9 @@ export const registerPatient = async (req, res) => {
                 ? "Account created successfully! You can sign in right away."
                 : mailResult.sent
                 ? "Account created! Please check your email inbox for the verification link before signing in."
-                : "Account created! Email delivery is not configured on this server yet; please contact support or configure SMTP/Resend."
+                : isEmailProviderConfigured()
+                ? `Account created, but verification email could not be sent (${mailResult.error || "provider rejected request"}). Once resolved, click Resend Verification Link.`
+                : "Account created! Email delivery is not configured on this server yet; please configure SMTP_HOST / EMAIL_API_KEY in server variables."
         });
     } catch (error) {
         await connection.rollback().catch(() => {});
@@ -492,7 +494,9 @@ export const registerDoctor = async (req, res) => {
                 ? "Doctor application submitted! You can sign in now to check your status while awaiting Super Admin approval."
                 : mailResult.sent
                 ? "Doctor application submitted! Please verify your email address via the link sent to your inbox. After email verification, your credentials will be reviewed by our admin team."
-                : "Doctor application submitted! Please configure SMTP or Resend to deliver verification emails."
+                : isEmailProviderConfigured()
+                ? `Doctor application submitted, but verification email could not be sent (${mailResult.error || "provider rejected request"}). Once resolved, click Resend Verification Link.`
+                : "Doctor application submitted! Please configure SMTP or EMAIL_API_KEY on the server to deliver verification emails."
         });
     } catch (error) {
         await connection.rollback().catch(() => {});
