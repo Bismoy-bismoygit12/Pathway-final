@@ -50,19 +50,20 @@ const configuredOrigins = [
     .filter(Boolean);
 
 const DEV_LOCAL_ORIGIN_REGEX = /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/i;
+const VERCEL_ORIGIN_REGEX = /^https:\/\/([a-z0-9-]+\.)+vercel\.app$/i;
 
 app.use(
     cors({
         origin: (origin, callback) => {
             if (!origin) return callback(null, true);
-            if (configuredOrigins.includes(origin)) {
+            const normalizedOrigin = origin.replace(/\/+$/, "");
+            if (configuredOrigins.includes(normalizedOrigin) || VERCEL_ORIGIN_REGEX.test(normalizedOrigin)) {
                 return callback(null, true);
             }
             if (process.env.NODE_ENV !== "production") {
                 if (
-                    DEV_LOCAL_ORIGIN_REGEX.test(origin) ||
-                    origin.endsWith(".vercel.app") ||
-                    origin.endsWith(".netlify.app")
+                    DEV_LOCAL_ORIGIN_REGEX.test(normalizedOrigin) ||
+                    normalizedOrigin.endsWith(".netlify.app")
                 ) {
                     return callback(null, true);
                 }
