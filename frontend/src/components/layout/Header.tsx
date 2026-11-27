@@ -76,14 +76,14 @@ export const Header: React.FC = () => {
       )}
 
       {showAnnouncement && (
-        <div className="bg-[#0f172a] text-slate-300 text-[11px] font-medium py-1.5 px-4 sm:px-6 lg:px-8 border-b border-slate-800">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+        <div className="bg-[#0f172a] text-slate-300 text-[10px] sm:text-[11px] font-medium py-1.5 px-3 sm:px-6 lg:px-8 border-b border-slate-800">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shrink-0" />
               <span className="truncate">{announcementText}</span>
             </div>
 
-            <div className="hidden md:flex items-center gap-4 text-slate-400">
+            <div className="hidden md:flex items-center gap-4 text-slate-400 shrink-0">
               <span className="flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
                 <span>{isBn ? 'নির্ভরযোগ্য সেবা' : 'Quality You Can Trust'}</span>
@@ -99,13 +99,13 @@ export const Header: React.FC = () => {
       )}
 
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800 transition-colors shadow-xs">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-6">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-3 xl:gap-6 min-w-0">
             <Link
               to="/home"
-              className="flex items-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg group"
+              className="flex items-center gap-2 sm:gap-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg group shrink-0"
             >
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-700 via-blue-600 to-indigo-700 flex items-center justify-center p-1.5 shadow-sm shadow-blue-700/20 group-hover:scale-105 transition">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-blue-700 via-blue-600 to-indigo-700 flex items-center justify-center p-1.5 shadow-sm shadow-blue-700/20 group-hover:scale-105 transition shrink-0">
                 <div className="w-full h-full relative flex items-center justify-center">
                   <div className="absolute w-full h-2 bg-cyan-400 rounded-full" />
                   <div className="absolute h-full w-2 bg-white rounded-full" />
@@ -114,18 +114,18 @@ export const Header: React.FC = () => {
 
               <div className="flex flex-col">
                 <div className="flex items-center gap-1">
-                  <span className="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">
+                  <span className="font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
                     {t('app.name')}
                   </span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0" />
                 </div>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium -mt-1 hidden sm:block">
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium -mt-1 hidden md:block lg:hidden xl:block whitespace-nowrap">
                   {isBn ? 'শান্ত পদক্ষেপে সুস্থতা' : 'Gentle Recovery Support'}
                 </span>
               </div>
             </Link>
 
-            <nav className="hidden lg:flex items-center gap-1">
+            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1">
               {navItems.map((item) => {
                 const isActive = location.pathname === item.url;
                 const label = isBn ? item.labelBn : item.labelEn;
@@ -135,7 +135,7 @@ export const Header: React.FC = () => {
                     to={item.url}
                     target={item.openInNewTab ? '_blank' : undefined}
                     rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
-                    className={`relative px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                    className={`relative px-2 xl:px-3 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
                       isActive
                         ? 'text-blue-700 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-950/40'
                         : 'text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
@@ -148,13 +148,13 @@ export const Header: React.FC = () => {
             </nav>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <QuickExitButton />
 
             <button
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
+              className="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer shrink-0"
             >
               {theme === 'dark' ? (
                 <Sun className="w-4 h-4 text-amber-400" />
@@ -166,19 +166,19 @@ export const Header: React.FC = () => {
             <button
               onClick={toggleLanguage}
               aria-label="Switch language"
-              className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-full text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Globe className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
-              <span className="sm:hidden">{language === 'en' ? 'বাং' : 'EN'}</span>
-              <span className="hidden sm:inline">{language === 'en' ? 'বাংলা' : 'English'}</span>
+              <span>{language === 'en' ? 'বাংলা' : 'English'}</span>
             </button>
 
             <button
               onClick={() => setIsHelpOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-rose-600/20 transition-all cursor-pointer"
+              aria-label={t('app.getHelpNow')}
+              className="inline-flex items-center justify-center gap-1.5 p-2 md:px-3.5 md:py-1.5 lg:p-2 xl:px-3.5 xl:py-1.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-rose-600/20 transition-all cursor-pointer shrink-0 whitespace-nowrap"
             >
-              <PhoneCall className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{t('app.getHelpNow')}</span>
+              <PhoneCall className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden md:inline lg:hidden xl:inline">{t('app.getHelpNow')}</span>
             </button>
 
             {isAuthenticated && currentUser ? (
@@ -248,9 +248,9 @@ export const Header: React.FC = () => {
                   <button
                     onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                     aria-label="User Account Menu"
-                    className="flex items-center gap-2 p-1 pl-2.5 rounded-full border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                    className="flex items-center gap-2 p-1 sm:pl-2.5 rounded-full border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                   >
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 max-w-[100px] truncate hidden sm:inline">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 max-w-[90px] xl:max-w-[110px] truncate hidden md:inline">
                       {currentUser.fullName || currentUser.nickname}
                     </span>
                     <div className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-semibold border ${userAvatarObj.color}`}>
@@ -305,18 +305,19 @@ export const Header: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <Link
                   to="/login"
-                  className="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition hidden sm:inline-block"
+                  className="px-2.5 xl:px-3 py-1.5 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition hidden md:inline-block whitespace-nowrap"
                 >
                   {t('nav.login')}
                 </Link>
                 <Link
                   to="/register"
-                  className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold shadow-sm shadow-blue-700/20 transition whitespace-nowrap"
+                  className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold shadow-sm shadow-blue-700/20 transition whitespace-nowrap shrink-0"
                 >
-                  {t('nav.signup')}
+                  <span className="sm:hidden">{isBn ? 'নিবন্ধন' : 'Sign Up'}</span>
+                  <span className="hidden sm:inline">{t('nav.signup')}</span>
                 </Link>
               </div>
             )}
@@ -324,7 +325,7 @@ export const Header: React.FC = () => {
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label="Toggle mobile menu"
-              className="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="lg:hidden p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
             >
               {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -332,34 +333,75 @@ export const Header: React.FC = () => {
         </div>
 
         {isMobileMenuOpen && (
-          <div className="lg:hidden px-4 pt-2 pb-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1 max-h-[calc(100dvh-4rem)] overflow-y-auto">
-            {navItems.map((item) => (
-              <Link
-                key={item.id || item.url}
-                to={item.url}
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="block px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+          <div className="lg:hidden px-4 pt-3 pb-5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2 max-h-[calc(100dvh-3.5rem)] overflow-y-auto shadow-lg">
+            <div className="sm:hidden grid grid-cols-2 gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
               >
-                {isBn ? item.labelBn : item.labelEn}
-              </Link>
-            ))}
-            {!isAuthenticated && (
-              <>
+                {theme === 'dark' ? (
+                  <>
+                    <Sun className="w-4 h-4 text-amber-400" />
+                    <span>{isBn ? 'হালকা মোড' : 'Light Mode'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-4 h-4 text-blue-600" />
+                    <span>{isBn ? 'ডার্ক মোড' : 'Dark Mode'}</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleLanguage}
+                className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                <Globe className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <span>{language === 'en' ? 'বাংলা' : 'English'}</span>
+              </button>
+            </div>
+
+            <div className="space-y-1">
+              {navItems.map((item) => (
                 <Link
-                  to="/login"
+                  key={item.id || item.url}
+                  to={item.url}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="block px-3 py-2 rounded-xl text-sm font-semibold text-blue-700 dark:text-blue-400"
+                  className="block px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
-                  {t('nav.login')}
+                  {isBn ? item.labelBn : item.labelEn}
                 </Link>
+              ))}
+            </div>
+
+            {!isAuthenticated && (
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    to="/login"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="text-center px-3 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                  >
+                    {t('nav.login')}
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="text-center px-3 py-2.5 rounded-xl text-xs font-semibold bg-blue-700 text-white"
+                  >
+                    {t('nav.signup')}
+                  </Link>
+                </div>
                 <Link
                   to="/register/doctor"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="block px-3 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300"
+                  className="block px-3 py-2 rounded-xl text-xs font-medium text-center text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   Doctor Application
                 </Link>
-              </>
+              </div>
             )}
           </div>
         )}

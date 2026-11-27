@@ -63,10 +63,10 @@ export const QuickExitButton: React.FC<{ variant?: 'header' | 'floating'; hasBot
       onClick={performQuickExit}
       title="Instantly switch to neutral weather page (or press Escape 3 times)"
       aria-label="Quick Exit"
-      className="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-full text-xs font-medium text-stone-700 hover:text-stone-900 bg-stone-100 hover:bg-stone-200 border border-stone-200 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+      className="inline-flex items-center justify-center gap-1.5 p-2 xl:px-3 xl:py-1.5 rounded-full text-xs font-medium text-stone-700 hover:text-stone-900 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 bg-stone-100 hover:bg-stone-200 border border-stone-200 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shrink-0"
     >
-      <ShieldAlert className="w-3.5 h-3.5 text-stone-500 shrink-0" />
-      <span className="hidden min-[400px]:inline whitespace-nowrap">{t('app.quickExit')}</span>
+      <ShieldAlert className="w-3.5 h-3.5 text-stone-500 dark:text-slate-300 shrink-0" />
+      <span className="hidden xl:inline whitespace-nowrap">{t('app.quickExit')}</span>
     </button>
   );
 };
