@@ -46,7 +46,7 @@ const configuredOrigins = [
     "http://127.0.0.1:3001",
     "http://127.0.0.1:5173"
 ]
-    .map((o) => o?.trim())
+    .map((o) => o?.trim().replace(/\/+$/, ""))
     .filter(Boolean);
 
 const DEV_LOCAL_ORIGIN_REGEX = /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/i;

@@ -1,6 +1,17 @@
 // Central API client with JWT token handling, FormData support, and timeout handling
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
+const DEFAULT_PROD_API_URL = 'https://pathway-final-production.up.railway.app/api';
+
+function resolveApiBaseUrl(): string {
+  const configured = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL;
+  if (configured) return configured.replace(/\/+$/, '');
+  if (typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+    return 'http://localhost:5000/api';
+  }
+  return import.meta.env.PROD ? DEFAULT_PROD_API_URL : 'http://localhost:5000/api';
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 const TOKEN_KEY = 'pathway_jwt_token';
 
 export function getApiBaseUrl(): string {
