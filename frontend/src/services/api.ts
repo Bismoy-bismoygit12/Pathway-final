@@ -1,0 +1,133 @@
+// Central API client with JWT token handling, FormData support, and timeout handling
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
+const TOKEN_KEY = 'pathway_jwt_token';
+
+export function getApiBaseUrl(): string {
+  return API_BASE_URL;
+}
+
+export function getBackendOrigin(): string {
+  return API_BASE_URL.replace(/\/api$/, '');
+}
+
+export function resolveMediaUrl(url?: string | null): string {
+  if (!url) return '';
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  if (url.startsWith('/uploads/')) {
+    return `${getBackendOrigin()}${url}`;
+  }
+  return url;
+}
+
+export function getAuthToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setAuthToken(token: string | null) {
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_KEY);
+  }
+}
+
+interface RequestOptions extends RequestInit {
+  timeoutMs?: number;
+}
+
+export async function apiRequest<T = any>(
+  endpoint: string,
+  options: RequestOptions = {}
+): Promise<{ success: boolean; data?: T; error?: string; code?: string; status?: number }> {
+  const { timeoutMs = 15000, headers = {}, body, ...customConfig } = options;
+
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeoutMs);
+
+  const token = getAuthToken();
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+  const requestHeaders: Record<string, string> = {
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+    ...(headers as Record<string, string>),
+  };
+
+  if (token) {
+    requestHeaders['Authorization'] = `Bearer ${token}`;
+  }
+
+  const url = endpoint.startsWith('http')
+    ? endpoint
+    : `${API_BASE_URL}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
+
+  try {
+    const response = await fetch(url, {
+      ...customConfig,
+      body,
+      headers: requestHeaders,
+      signal: controller.signal,
+    });
+
+    clearTimeout(id);
+
+    const isJson = response.headers.get('content-type')?.includes('application/json');
+    const data = isJson ? await response.json() : null;
+
+    if (!response.ok) {
+      if (response.status === 401 && !endpoint.includes('/auth/login') && !endpoint.includes('/auth/admin/login')) {
+        setAuthToken(null);
+      }
+      return {
+        success: false,
+        error: data?.message || `Request failed with status ${response.status}`,
+        code: data?.code,
+        status: response.status,
+      };
+    }
+
+    return {
+      success: true,
+      data,
+      status: response.status,
+    };
+  } catch (err: any) {
+    clearTimeout(id);
+    const rawMsg = err?.message || '';
+    const friendlyError =
+      err?.name === 'AbortError'
+        ? 'Request timed out while waiting for the Pathway server.'
+        : rawMsg === 'Failed to fetch' || rawMsg.toLowerCase().includes('network')
+        ? `Cannot connect to Pathway API (${API_BASE_URL}). Please make sure the backend server is running and CORS allows this origin.`
+        : rawMsg || 'Network error';
+    return {
+      success: false,
+      error: friendlyError,
+      status: 0,
+    };
+  }
+}
+
+export const api = {
+  get: <T = any>(endpoint: string, options?: RequestOptions) =>
+    apiRequest<T>(endpoint, { method: 'GET', ...options }),
+  post: <T = any>(endpoint: string, body?: any, options?: RequestOptions) =>
+    apiRequest<T>(endpoint, {
+      method: 'POST',
+      body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
+      ...options,
+    }),
+  put: <T = any>(endpoint: string, body?: any, options?: RequestOptions) =>
+    apiRequest<T>(endpoint, {
+      method: 'PUT',
+      body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
+      ...options,
+    }),
+  patch: <T = any>(endpoint: string, body?: any, options?: RequestOptions) =>
+    apiRequest<T>(endpoint, {
+      method: 'PATCH',
+      body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
+      ...options,
+    }),
+  delete: <T = any>(endpoint: string, options?: RequestOptions) =>
+    apiRequest<T>(endpoint, { method: 'DELETE', ...options }),
+};

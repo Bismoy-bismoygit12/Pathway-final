@@ -1,0 +1,138 @@
+import React, { useEffect, useState } from 'react';
+import { ShieldCheck, Plus } from 'lucide-react';
+import { api } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+
+export const AdminAdmins: React.FC = () => {
+  const { currentUser } = useAuth();
+  const isSuperAdmin = currentUser?.adminSubrole === 'super_admin';
+
+  const [admins, setAdmins] = useState<any[]>([]);
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [subrole, setSubrole] = useState('admin');
+  const [feedback, setFeedback] = useState('');
+  const [error, setError] = useState('');
+
+  const loadAdmins = async () => {
+    const res = await api.get('/admin/admins');
+    if (res.success && Array.isArray(res.data?.admins)) {
+      setAdmins(res.data.admins);
+    } else if (res.error) {
+      setError(res.error);
+    }
+  };
+
+  useEffect(() => {
+    loadAdmins();
+  }, []);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setFeedback('');
+    const res = await api.post('/admin/admins', {
+      full_name: fullName,
+      email,
+      password,
+      admin_subrole: subrole,
+    });
+    if (res.success) {
+      setFullName('');
+      setEmail('');
+      setPassword('');
+      setFeedback('Administrator account created.');
+      loadAdmins();
+    } else {
+      setError(res.error || 'Failed to create admin.');
+    }
+  };
+
+  const toggleStatus = async (id: number, currentActive: boolean) => {
+    const res = await api.patch(`/admin/admins/${id}/status`, { is_active: !currentActive });
+    if (res.success) loadAdmins();
+    else setError(res.error || 'Failed to update admin status.');
+  };
+
+  return (
+    <div className="space-y-6 text-xs">
+      <div>
+        <h1 className="text-2xl font-extrabold flex items-center gap-2">
+          <ShieldCheck className="w-6 h-6 text-blue-600" />
+          <span>Admin Management</span>
+        </h1>
+        <p className="text-slate-500">Super Admin controls delegated administrative accounts.</p>
+      </div>
+
+      {feedback && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">{feedback}</div>}
+      {error && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">{error}</div>}
+
+      {isSuperAdmin && (
+        <form onSubmit={handleCreate} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+          <div>
+            <label className="font-semibold block mb-1">Full Name</label>
+            <input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+          </div>
+          <div>
+            <label className="font-semibold block mb-1">Email</label>
+            <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+          </div>
+          <div>
+            <label className="font-semibold block mb-1">Password</label>
+            <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+          </div>
+          <div>
+            <label className="font-semibold block mb-1">Role</label>
+            <select value={subrole} onChange={(e) => setSubrole(e.target.value)} className="w-full p-2.5 rounded-xl border">
+              <option value="admin">Admin</option>
+              <option value="doctor_manager">Doctor Manager</option>
+              <option value="content_manager">Content Manager</option>
+            </select>
+          </div>
+          <button type="submit" className="py-2.5 px-4 rounded-xl bg-blue-700 text-white font-semibold flex items-center justify-center gap-1">
+            <Plus className="w-4 h-4" />
+            <span>Add Admin</span>
+          </button>
+        </form>
+      )}
+
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-x-auto">
+        <table className="w-full text-left">
+          <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase text-[11px]">
+            <tr>
+              <th className="p-3">Admin</th>
+              <th className="p-3">Role</th>
+              <th className="p-3">Status</th>
+              <th className="p-3">Last Login</th>
+              <th className="p-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {admins.map((a) => (
+              <tr key={a.id}>
+                <td className="p-3">
+                  <div className="font-bold">{a.full_name}</div>
+                  <div className="text-slate-500">{a.email}</div>
+                </td>
+                <td className="p-3 uppercase font-semibold">{a.admin_subrole}</td>
+                <td className="p-3">{a.is_active ? 'Active' : 'Disabled'}</td>
+                <td className="p-3">{a.last_login_at ? new Date(a.last_login_at).toLocaleString() : 'Never'}</td>
+                <td className="p-3 text-right">
+                  {isSuperAdmin && a.admin_subrole !== 'super_admin' && (
+                    <button
+                      onClick={() => toggleStatus(a.id, a.is_active)}
+                      className="px-3 py-1 rounded-lg border font-semibold"
+                    >
+                      {a.is_active ? 'Disable' : 'Activate'}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
