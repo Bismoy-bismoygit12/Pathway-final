@@ -38,7 +38,11 @@ export const VerifyEmail: React.FC = () => {
     e.preventDefault();
     if (!resendEmail.trim()) return;
     const res = await resendVerificationEmail(resendEmail.trim());
-    setResendFeedback(res.data?.message || 'Verification email requested.');
+    setResendFeedback(
+      res.success
+        ? res.data?.message || 'Verification email requested.'
+        : res.error || 'Unable to send verification email.'
+    );
   };
 
   return (

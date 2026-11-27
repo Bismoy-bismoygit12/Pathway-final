@@ -652,12 +652,21 @@ export const resendVerification = async (req, res) => {
         const rawToken = await issueEmailVerificationToken(connection, user.id);
         const verifyUrl = `${getFrontendBaseUrl(req)}/verify-email?token=${rawToken}`;
 
-        await sendVerificationEmail({
+        const mailResult = await sendVerificationEmail({
             to: user.email,
             fullName: user.full_name,
             verifyUrl,
             role: user.role
         });
+
+        if (!mailResult.sent) {
+            return res.status(502).json({
+                success: false,
+                message: isEmailProviderConfigured()
+                    ? `Verification email could not be sent (${mailResult.error || "email provider error"}).`
+                    : "Email delivery is not configured on this server yet."
+            });
+        }
 
         return res.json(genericResponse);
     } catch (error) {

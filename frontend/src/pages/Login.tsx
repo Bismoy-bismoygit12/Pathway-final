@@ -80,7 +80,12 @@ export const Login: React.FC = () => {
   const handleResend = async () => {
     if (!emailVerificationRequired || !email.trim()) return;
     const res = await resendVerificationEmail(email.trim());
-    setResendMessage(res.data?.message || 'Verification link requested. Please check your inbox.');
+    if (res.success) {
+      setResendMessage(res.data?.message || 'Verification link requested. Please check your inbox.');
+    } else {
+      setErrorMsg(res.error || 'Unable to send verification email.');
+      setResendMessage('');
+    }
   };
 
   return (
