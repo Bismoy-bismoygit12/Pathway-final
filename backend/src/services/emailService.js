@@ -20,12 +20,20 @@ function isResendConfigured() {
     return Boolean(getEmailApiKey());
 }
 
+function getEmailWebhookUrl() {
+    return String(process.env.EMAIL_WEBHOOK_URL || "").trim();
+}
+
+function isWebhookConfigured() {
+    return Boolean(getEmailWebhookUrl());
+}
+
 function isBrevoApiKey(apiKey) {
     return String(apiKey || "").trim().startsWith("xkeysib-");
 }
 
 export function isEmailProviderConfigured() {
-    return isSmtpConfigured() || isResendConfigured();
+    return isWebhookConfigured() || isSmtpConfigured() || isResendConfigured();
 }
 
 function getFromEmail() {
@@ -117,8 +125,53 @@ async function sendViaApi({ to, subject, html, text }) {
     }
 }
 
+async function sendViaWebhook({ to, subject, html, text }) {
+    const response = await fetch(getEmailWebhookUrl(), {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json"
+        },
+        redirect: "follow",
+        body: JSON.stringify({
+            secret: process.env.EMAIL_WEBHOOK_SECRET || undefined,
+            to,
+            subject,
+            html,
+            text,
+            fromName: getFromName()
+        })
+    });
+
+    const rawText = await response.text().catch(() => "");
+    let parsed = null;
+    try {
+        parsed = rawText ? JSON.parse(rawText) : null;
+    } catch {
+        parsed = null;
+    }
+
+    if (!response.ok || parsed?.ok === false) {
+        const msg = parsed?.error || rawText.slice(0, 200) || `HTTP ${response.status}`;
+        throw new Error(`Email webhook error (${response.status}): ${msg}`);
+    }
+}
+
 export async function sendEmail({ to, subject, html, text }) {
     let lastError = null;
+
+    if (isWebhookConfigured()) {
+        try {
+            await sendViaWebhook({ to, subject, html, text });
+            return { sent: true, provider: "webhook" };
+        } catch (error) {
+            lastError = error.message;
+            console.error("Email webhook delivery error:", error.message);
+            if (!isSmtpConfigured() && !isResendConfigured()) {
+                return { sent: false, provider: "webhook", error: error.message };
+            }
+        }
+    }
 
     if (isSmtpConfigured()) {
         try {
@@ -148,7 +201,7 @@ export async function sendEmail({ to, subject, html, text }) {
     return {
         sent: false,
         provider: "none",
-        error: "No email provider configured (set SMTP_HOST, SMTP_USER, SMTP_PASSWORD or EMAIL_API_KEY)."
+        error: "No email provider configured (set EMAIL_WEBHOOK_URL, SMTP_HOST/USER/PASSWORD, or EMAIL_API_KEY)."
     };
 }
 
