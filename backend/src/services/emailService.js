@@ -52,6 +52,9 @@ async function sendViaSmtp({ to, subject, html, text }) {
         host: process.env.SMTP_HOST,
         port,
         secure: secureFlag,
+        connectionTimeout: 8000,
+        greetingTimeout: 8000,
+        socketTimeout: 10000,
         auth: {
             user: process.env.SMTP_USER,
             pass: getSmtpPassword()
