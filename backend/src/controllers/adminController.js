@@ -2,6 +2,12 @@ import bcrypt from "bcryptjs";
 import pool from "../config/db.js";
 import { logAdminActivity } from "../services/adminLogService.js";
 import { readPrivateDocumentStreamInfo } from "../services/storageService.js";
+import {
+    loadStoredEmailGateway,
+    sanitizeEmailGatewayForAdmin,
+    saveStoredEmailGateway
+} from "../services/emailGatewayStore.js";
+import { sendTestEmail } from "../services/emailService.js";
 
 const VALID_DAYS = new Set([
     "monday",
@@ -1267,5 +1273,100 @@ export const updatePlatformSettings = async (req, res) => {
     } catch (error) {
         console.error("Update Platform Settings Error:", error);
         return res.status(500).json({ success: false, message: "Failed to save settings." });
+    }
+};
+
+// GET /api/admin/settings/email-gateway
+export const getEmailGatewayConfig = async (req, res) => {
+    try {
+        const stored = await loadStoredEmailGateway();
+        return res.json({
+            success: true,
+            gateway: sanitizeEmailGatewayForAdmin(stored)
+        });
+    } catch (error) {
+        console.error("Get Email Gateway Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to load email gateway config." });
+    }
+};
+
+// PUT /api/admin/settings/email-gateway
+export const updateEmailGatewayConfig = async (req, res) => {
+    try {
+        const result = await saveStoredEmailGateway(req.body || {}, req.user.full_name);
+        if (result.error) {
+            return res.status(result.status || 400).json({
+                success: false,
+                message: result.error
+            });
+        }
+
+        const sanitized = sanitizeEmailGatewayForAdmin(result.stored);
+
+        await logAdminActivity({
+            category: "admin_action",
+            action: "Updated Email Gateway",
+            target: "email_gateway",
+            details: `Email gateway provider set to '${sanitized.provider}'.`,
+            actorUserId: req.user.id,
+            actorName: req.user.full_name,
+            actorRole: req.user.admin_subrole || "super_admin"
+        });
+
+        return res.json({
+            success: true,
+            message: "Email gateway settings saved securely.",
+            gateway: sanitized
+        });
+    } catch (error) {
+        console.error("Update Email Gateway Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to save email gateway settings." });
+    }
+};
+
+// POST /api/admin/settings/email-gateway/test
+export const testEmailGatewayConfig = async (req, res) => {
+    try {
+        const to = String(req.body?.to || req.user?.email || "").trim().toLowerCase();
+        if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide a valid recipient email address for testing."
+            });
+        }
+
+        const result = await sendTestEmail({
+            to,
+            requestedBy: req.user?.full_name || "Super Admin"
+        });
+
+        await logAdminActivity({
+            category: "admin_action",
+            action: "Tested Email Gateway",
+            target: to,
+            details: result.sent
+                ? `Test email succeeded via '${result.provider}'.`
+                : `Test email failed via '${result.provider}': ${result.error || "unknown error"}`,
+            actorUserId: req.user.id,
+            actorName: req.user.full_name,
+            actorRole: req.user.admin_subrole || "super_admin"
+        });
+
+        if (!result.sent) {
+            return res.status(502).json({
+                success: false,
+                provider: result.provider,
+                message: result.error || "Test email delivery failed."
+            });
+        }
+
+        return res.json({
+            success: true,
+            provider: result.provider,
+            message: `Test email delivered successfully to ${to} via '${result.provider}'.`
+        });
+    } catch (error) {
+        console.error("Test Email Gateway Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to run email test." });
     }
 };

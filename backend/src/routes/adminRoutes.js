@@ -10,15 +10,18 @@ import {
     getAdmins,
     getAnalyticsGrowth,
     getDashboardSummary,
+    getEmailGatewayConfig,
     getPlatformSettings,
     getUserDetail,
     getUsers,
     reviewDoctor,
     streamDoctorDocument,
+    testEmailGatewayConfig,
     updateAdminAppointmentStatus,
     updateAdminStatus,
     updateDoctorAvailability,
     updateDoctorByAdmin,
+    updateEmailGatewayConfig,
     updatePlatformSettings,
     updateUserStatus
 } from "../controllers/adminController.js";
@@ -99,5 +102,10 @@ router.get("/logs", requireAdminPermission("logs:read"), getActivityLogs);
 // Platform Settings
 router.get("/settings", requireAdminPermission("settings:read"), getPlatformSettings);
 router.put("/settings", requireAdminPermission("settings:write"), updatePlatformSettings);
+
+// Dynamic Email Gateway
+router.get("/settings/email-gateway", requireAdminPermission("settings:read"), getEmailGatewayConfig);
+router.put("/settings/email-gateway", requireAdminPermission("settings:write"), updateEmailGatewayConfig);
+router.post("/settings/email-gateway/test", requireAdminPermission("settings:write"), testEmailGatewayConfig);
 
 export default router;

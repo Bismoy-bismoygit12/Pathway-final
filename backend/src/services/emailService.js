@@ -1,76 +1,31 @@
 import nodemailer from "nodemailer";
+import { resolveEffectiveEmailConfig } from "./emailGatewayStore.js";
 
-function getSmtpPassword() {
-    return process.env.SMTP_PASSWORD || process.env.SMTP_PASS || "";
-}
-
-function getEmailApiKey() {
-    return process.env.EMAIL_API_KEY || process.env.RESEND_API_KEY || "";
-}
-
-function isSmtpConfigured() {
-    return Boolean(
-        process.env.SMTP_HOST &&
-            process.env.SMTP_USER &&
-            getSmtpPassword()
-    );
-}
-
-function isResendConfigured() {
-    return Boolean(getEmailApiKey());
-}
-
-function getEmailWebhookUrl() {
-    return String(process.env.EMAIL_WEBHOOK_URL || "").trim();
-}
-
-function isWebhookConfigured() {
-    return Boolean(getEmailWebhookUrl());
+export async function isEmailProviderConfigured() {
+    const cfg = await resolveEffectiveEmailConfig();
+    return cfg.configured;
 }
 
 function isBrevoApiKey(apiKey) {
     return String(apiKey || "").trim().startsWith("xkeysib-");
 }
 
-export function isEmailProviderConfigured() {
-    return isWebhookConfigured() || isSmtpConfigured() || isResendConfigured();
-}
-
-function getFromEmail() {
-    return (
-        process.env.SMTP_FROM_EMAIL ||
-        process.env.EMAIL_FROM ||
-        process.env.SMTP_USER ||
-        "no-reply@pathway.health"
-    );
-}
-
-function getFromName() {
-    return process.env.SMTP_FROM_NAME || "Pathway Healthcare";
-}
-
-async function sendViaSmtp({ to, subject, html, text }) {
-    const port = Number(process.env.SMTP_PORT) || 587;
-    const secureFlag =
-        process.env.SMTP_SECURE !== undefined && String(process.env.SMTP_SECURE).trim() !== ""
-            ? String(process.env.SMTP_SECURE).trim().toLowerCase() === "true"
-            : port === 465;
-
+async function sendViaSmtp({ to, subject, html, text }, cfg) {
     const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port,
-        secure: secureFlag,
+        host: cfg.smtpHost,
+        port: cfg.smtpPort,
+        secure: cfg.smtpSecure,
         connectionTimeout: 8000,
         greetingTimeout: 8000,
         socketTimeout: 10000,
         auth: {
-            user: process.env.SMTP_USER,
-            pass: getSmtpPassword()
+            user: cfg.smtpUser,
+            pass: cfg.smtpPassword
         }
     });
 
     await transporter.sendMail({
-        from: `${getFromName()} <${getFromEmail()}>`,
+        from: `${cfg.fromName} <${cfg.fromEmail}>`,
         to,
         subject,
         text,
@@ -78,9 +33,11 @@ async function sendViaSmtp({ to, subject, html, text }) {
     });
 }
 
-async function sendViaApi({ to, subject, html, text }) {
-    const apiKey = getEmailApiKey();
-    if (isBrevoApiKey(apiKey)) {
+async function sendViaApi({ to, subject, html, text }, cfg, forcedProvider = null) {
+    const apiKey = cfg.apiKey;
+    const useBrevo = forcedProvider === "brevo_api" || (forcedProvider !== "resend" && isBrevoApiKey(apiKey));
+
+    if (useBrevo) {
         const response = await fetch("https://api.brevo.com/v3/smtp/email", {
             method: "POST",
             headers: {
@@ -89,7 +46,7 @@ async function sendViaApi({ to, subject, html, text }) {
                 accept: "application/json"
             },
             body: JSON.stringify({
-                sender: { name: getFromName(), email: getFromEmail() },
+                sender: { name: cfg.fromName, email: cfg.fromEmail },
                 to: [{ email: to }],
                 subject,
                 htmlContent: html,
@@ -111,7 +68,7 @@ async function sendViaApi({ to, subject, html, text }) {
             "Content-Type": "application/json"
         },
         body: JSON.stringify({
-            from: `${getFromName()} <${getFromEmail()}>`,
+            from: `${cfg.fromName} <${cfg.fromEmail}>`,
             to: [to],
             subject,
             html,
@@ -125,8 +82,8 @@ async function sendViaApi({ to, subject, html, text }) {
     }
 }
 
-async function sendViaWebhook({ to, subject, html, text }) {
-    const response = await fetch(getEmailWebhookUrl(), {
+async function sendViaWebhook({ to, subject, html, text }, cfg) {
+    const response = await fetch(cfg.webhookUrl, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -134,12 +91,12 @@ async function sendViaWebhook({ to, subject, html, text }) {
         },
         redirect: "follow",
         body: JSON.stringify({
-            secret: process.env.EMAIL_WEBHOOK_SECRET || undefined,
+            secret: cfg.webhookSecret || undefined,
             to,
             subject,
             html,
             text,
-            fromName: getFromName()
+            fromName: cfg.fromName
         })
     });
 
@@ -158,38 +115,88 @@ async function sendViaWebhook({ to, subject, html, text }) {
 }
 
 export async function sendEmail({ to, subject, html, text }) {
+    const cfg = await resolveEffectiveEmailConfig();
+
+    if (cfg.provider === "disabled") {
+        return {
+            sent: false,
+            provider: "disabled",
+            error: "Email delivery is currently disabled in Admin Email Gateway settings."
+        };
+    }
+
+    if (cfg.provider === "webhook") {
+        if (!cfg.hasWebhook) {
+            return { sent: false, provider: "webhook", error: "Webhook URL is not configured." };
+        }
+        try {
+            await sendViaWebhook({ to, subject, html, text }, cfg);
+            return { sent: true, provider: "webhook" };
+        } catch (error) {
+            console.error("Email webhook delivery error:", error.message);
+            return { sent: false, provider: "webhook", error: error.message };
+        }
+    }
+
+    if (cfg.provider === "smtp") {
+        if (!cfg.hasSmtp) {
+            return { sent: false, provider: "smtp", error: "SMTP host, user, or password is missing." };
+        }
+        try {
+            await sendViaSmtp({ to, subject, html, text }, cfg);
+            return { sent: true, provider: "smtp" };
+        } catch (error) {
+            console.error("SMTP delivery error:", error.message);
+            return { sent: false, provider: "smtp", error: error.message };
+        }
+    }
+
+    if (cfg.provider === "resend" || cfg.provider === "brevo_api") {
+        if (!cfg.hasApi) {
+            return { sent: false, provider: cfg.provider, error: "API Key is missing." };
+        }
+        try {
+            await sendViaApi({ to, subject, html, text }, cfg, cfg.provider);
+            return { sent: true, provider: cfg.provider };
+        } catch (error) {
+            console.error("Email API delivery error:", error.message);
+            return { sent: false, provider: cfg.provider, error: error.message };
+        }
+    }
+
+    // "auto" fallback order: webhook -> smtp -> apiKey
     let lastError = null;
 
-    if (isWebhookConfigured()) {
+    if (cfg.hasWebhook) {
         try {
-            await sendViaWebhook({ to, subject, html, text });
+            await sendViaWebhook({ to, subject, html, text }, cfg);
             return { sent: true, provider: "webhook" };
         } catch (error) {
             lastError = error.message;
             console.error("Email webhook delivery error:", error.message);
-            if (!isSmtpConfigured() && !isResendConfigured()) {
+            if (!cfg.hasSmtp && !cfg.hasApi) {
                 return { sent: false, provider: "webhook", error: error.message };
             }
         }
     }
 
-    if (isSmtpConfigured()) {
+    if (cfg.hasSmtp) {
         try {
-            await sendViaSmtp({ to, subject, html, text });
+            await sendViaSmtp({ to, subject, html, text }, cfg);
             return { sent: true, provider: "smtp" };
         } catch (error) {
             lastError = error.message;
             console.error("SMTP delivery error:", error.message);
-            if (!isResendConfigured()) {
+            if (!cfg.hasApi) {
                 return { sent: false, provider: "smtp", error: error.message };
             }
         }
     }
 
-    if (isResendConfigured()) {
-        const providerName = isBrevoApiKey(getEmailApiKey()) ? "brevo_api" : "resend";
+    if (cfg.hasApi) {
+        const providerName = isBrevoApiKey(cfg.apiKey) ? "brevo_api" : "resend";
         try {
-            await sendViaApi({ to, subject, html, text });
+            await sendViaApi({ to, subject, html, text }, cfg);
             return { sent: true, provider: providerName };
         } catch (error) {
             console.error("Email API delivery error:", error.message);
@@ -201,8 +208,21 @@ export async function sendEmail({ to, subject, html, text }) {
     return {
         sent: false,
         provider: "none",
-        error: "No email provider configured (set EMAIL_WEBHOOK_URL, SMTP_HOST/USER/PASSWORD, or EMAIL_API_KEY)."
+        error: "No email provider configured (configure Email Gateway in Admin Settings or env)."
     };
+}
+
+export async function sendTestEmail({ to, requestedBy = "Super Admin" }) {
+    const subject = "Pathway Healthcare — Email Gateway Test";
+    const text = `Hello,\n\nThis test email confirms your Pathway Healthcare Email Gateway is working properly.\n\nTriggered by: ${requestedBy}`;
+    const html = `
+        <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0f172a; background: #f8fafc; border-radius: 12px;">
+            <h2 style="color: #1d4ed8; margin-top: 0;">Pathway Healthcare</h2>
+            <p>Your dynamic Email Gateway configuration delivered this test message successfully.</p>
+            <p style="font-size: 12px; color: #64748b;">Triggered by ${String(requestedBy).replace(/[<>&"]/g, "")} via Admin Settings.</p>
+        </div>
+    `;
+    return sendEmail({ to, subject, text, html });
 }
 
 export async function sendVerificationEmail({ to, fullName, verifyUrl, role = "patient" }) {

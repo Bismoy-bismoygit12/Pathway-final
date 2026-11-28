@@ -63,6 +63,7 @@ async function apiFetch(urlPath, { method = "GET", token = null, body = null, he
 
 describe("Pathway Backend Full-Stack API Integration Tests", () => {
     let originalAboutSection = null;
+    let originalEmailGateway = null;
     let baselineRevisionId = 0;
     let baselineLogId = 0;
 
@@ -78,6 +79,11 @@ describe("Pathway Backend Full-Stack API Integration Tests", () => {
             "SELECT draft_json, published_json, has_unpublished_changes, is_enabled, display_order, last_saved_draft_at, last_published_at, last_published_by FROM cms_sections WHERE section_key = 'about' LIMIT 1"
         );
         originalAboutSection = aboutRows[0] || null;
+
+        const [gatewayRows] = await pool.query(
+            "SELECT setting_value, updated_by FROM platform_settings WHERE setting_key = 'email_gateway' LIMIT 1"
+        );
+        originalEmailGateway = gatewayRows[0] || null;
 
         server = http.createServer(app);
         await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -114,6 +120,21 @@ describe("Pathway Backend Full-Stack API Integration Tests", () => {
                         originalAboutSection.last_published_by
                     ]
                 );
+            }
+
+            if (originalEmailGateway) {
+                const gwStr =
+                    typeof originalEmailGateway.setting_value === "string"
+                        ? originalEmailGateway.setting_value
+                        : JSON.stringify(originalEmailGateway.setting_value);
+                await pool.execute(
+                    `INSERT INTO platform_settings (setting_key, setting_value, updated_by)
+                     VALUES ('email_gateway', ?, ?)
+                     ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by)`,
+                    [gwStr, originalEmailGateway.updated_by]
+                );
+            } else {
+                await pool.execute("DELETE FROM platform_settings WHERE setting_key = 'email_gateway'");
             }
 
             if (createdReportId) {
@@ -621,6 +642,47 @@ describe("Pathway Backend Full-Stack API Integration Tests", () => {
             body: { supportEmail: "not-an-email" }
         });
         assert.equal(badSettings.status, 400);
+
+        // Dynamic Email Gateway settings validation, AES-256 secret masking, and partial update preservation
+        const badProvider = await apiFetch("/api/admin/settings/email-gateway", {
+            method: "PUT",
+            token: adminToken,
+            body: { provider: "unknown_provider" }
+        });
+        assert.equal(badProvider.status, 400);
+
+        const badWebhook = await apiFetch("/api/admin/settings/email-gateway", {
+            method: "PUT",
+            token: adminToken,
+            body: { provider: "webhook", webhookUrl: "http://169.254.169.254/latest" }
+        });
+        assert.equal(badWebhook.status, 400);
+
+        const saveGatewayRes = await apiFetch("/api/admin/settings/email-gateway", {
+            method: "PUT",
+            token: adminToken,
+            body: {
+                provider: "resend",
+                fromEmail: "noreply@pathway.test",
+                fromName: "Pathway QA",
+                apiKey: "re_test_secret_key_987654"
+            }
+        });
+        assert.equal(saveGatewayRes.status, 200);
+        assert.equal(saveGatewayRes.data.gateway.provider, "resend");
+        assert.equal(saveGatewayRes.data.gateway.hasApiKey, true);
+        assert.equal(saveGatewayRes.data.gateway.apiKey, undefined);
+        assert.ok(!JSON.stringify(saveGatewayRes.data).includes("re_test_secret_key_987654"));
+
+        // Partial update without apiKey preserves previously saved encrypted apiKey
+        const partialRes = await apiFetch("/api/admin/settings/email-gateway", {
+            method: "PUT",
+            token: adminToken,
+            body: { fromName: "Pathway QA Updated" }
+        });
+        assert.equal(partialRes.status, 200);
+        assert.equal(partialRes.data.gateway.fromName, "Pathway QA Updated");
+        assert.equal(partialRes.data.gateway.hasApiKey, true);
     });
 
     it("8. Gemini chat endpoint validates input, protects API key, and handles missing/invalid keys safely", async () => {

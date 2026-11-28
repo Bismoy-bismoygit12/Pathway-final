@@ -217,14 +217,14 @@ export const registerPatient = async (req, res) => {
             requiresEmailVerification: !bypassVerification,
             verificationBypassed: bypassVerification,
             emailSent: bypassVerification ? false : mailResult.sent,
-            emailProviderConfigured: isEmailProviderConfigured(),
+            emailProviderConfigured: await isEmailProviderConfigured(),
             message: bypassVerification
                 ? "Account created successfully! You can sign in right away."
                 : mailResult.sent
                 ? "Account created! Please check your email inbox for the verification link before signing in."
-                : isEmailProviderConfigured()
+                : (await isEmailProviderConfigured())
                 ? `Account created, but verification email could not be sent (${mailResult.error || "provider rejected request"}). Once resolved, click Resend Verification Link.`
-                : "Account created! Email delivery is not configured on this server yet; please configure SMTP_HOST / EMAIL_API_KEY in server variables."
+                : "Account created! Email delivery is not configured on this server yet; please configure Email Gateway in Admin Settings."
         });
     } catch (error) {
         await connection.rollback().catch(() => {});
@@ -489,14 +489,14 @@ export const registerDoctor = async (req, res) => {
             verificationBypassed: bypassVerification,
             approval_status: "pending",
             emailSent: bypassVerification ? false : mailResult.sent,
-            emailProviderConfigured: isEmailProviderConfigured(),
+            emailProviderConfigured: await isEmailProviderConfigured(),
             message: bypassVerification
                 ? "Doctor application submitted! You can sign in now to check your status while awaiting Super Admin approval."
                 : mailResult.sent
                 ? "Doctor application submitted! Please verify your email address via the link sent to your inbox. After email verification, your credentials will be reviewed by our admin team."
-                : isEmailProviderConfigured()
+                : (await isEmailProviderConfigured())
                 ? `Doctor application submitted, but verification email could not be sent (${mailResult.error || "provider rejected request"}). Once resolved, click Resend Verification Link.`
-                : "Doctor application submitted! Please configure SMTP or EMAIL_API_KEY on the server to deliver verification emails."
+                : "Doctor application submitted! Please configure Email Gateway in Admin Settings to deliver verification emails."
         });
     } catch (error) {
         await connection.rollback().catch(() => {});
@@ -662,7 +662,7 @@ export const resendVerification = async (req, res) => {
         if (!mailResult.sent) {
             return res.status(502).json({
                 success: false,
-                message: isEmailProviderConfigured()
+                message: (await isEmailProviderConfigured())
                     ? `Verification email could not be sent (${mailResult.error || "email provider error"}).`
                     : "Email delivery is not configured on this server yet."
             });
