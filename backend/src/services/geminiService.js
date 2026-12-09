@@ -14,7 +14,9 @@ import { loadSetting, saveSetting, mergeSecrets, redactSecrets } from "./secureS
 export const AI_CHAT_SETTING_KEY = "ai_chat";
 export const AI_CHAT_SECRET_PATHS = ["geminiApiKey", "openaiApiKey"];
 
-export const DEFAULT_GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
+// gemini-3.6-flash answers in about a second with light thinking, which suits a chat.
+// gemini-3.8-flash is smarter but was taking 30s+ per reply when tested, so it is only a fallback.
+export const DEFAULT_GEMINI_MODELS = ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
 export const DEFAULT_OPENAI_MODEL = "gpt-5.6-luna";
 
 const PATHWAY_SYSTEM_INSTRUCTION = `
@@ -282,21 +284,38 @@ function withTimeout(promise, ms, controller) {
     ]).finally(() => clearTimeout(timer));
 }
 
+function thinkingFor(model) {
+    // Keep thinking light so replies come back fast. Some models only accept certain levels.
+    if (/^gemini-2\./.test(model)) return { thinkingBudget: 0 };
+    if (/^gemini-3\.8/.test(model)) return { thinkingLevel: "low" };
+    if (/^gemini-3/.test(model)) return { thinkingLevel: "minimal" };
+    return undefined;
+}
+
 async function callGemini({ apiKey, model, turns, timeoutMs }) {
     const ai = new GoogleGenAI({ apiKey });
     const contents = turns.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] }));
-    const response = await withTimeout(
-        ai.models.generateContent({
-            model,
-            contents,
-            config: {
-                systemInstruction: PATHWAY_SYSTEM_INSTRUCTION,
-                temperature: 0.8,
-                maxOutputTokens: 2048
-            }
-        }),
-        timeoutMs
-    );
+    const run = (thinkingConfig) =>
+        withTimeout(
+            ai.models.generateContent({
+                model,
+                contents,
+                config: {
+                    systemInstruction: PATHWAY_SYSTEM_INSTRUCTION,
+                    temperature: 0.8,
+                    maxOutputTokens: 2048,
+                    ...(thinkingConfig ? { thinkingConfig } : {})
+                }
+            }),
+            timeoutMs
+        );
+    let response;
+    try {
+        response = await run(thinkingFor(model));
+    } catch (error) {
+        if (!/thinking/i.test(String(error?.message || ""))) throw error;
+        response = await run(undefined);
+    }
     return response?.text?.trim();
 }
 
@@ -329,7 +348,8 @@ async function callOpenAI({ apiKey, model, turns, timeoutMs }) {
 }
 
 async function generateWithConfig(config, { message, history = [], language = "en" }) {
-    const timeoutMs = Math.max(5000, Number(process.env.GEMINI_TIMEOUT_MS) || 25000);
+    const timeoutMs = Math.max(5000, Number(process.env.GEMINI_TIMEOUT_MS) || 15000);
+    const deadline = Date.now() + 40000;
     const turns = cleanHistory(history);
     const langHint = language === "bn" ? "\n\n(The app is set to Bangla. Reply in Bangla unless I wrote in English or Banglish.)" : "";
     const lastTurn = turns[turns.length - 1];
@@ -338,6 +358,7 @@ async function generateWithConfig(config, { message, history = [], language = "e
 
     let lastError = null;
     for (const model of config.models) {
+        if (Date.now() > deadline - 5000) break;
         try {
             const call = config.provider === "openai" ? callOpenAI : callGemini;
             const text = await call({ apiKey: config.apiKey, model, turns, timeoutMs });
@@ -346,7 +367,7 @@ async function generateWithConfig(config, { message, history = [], language = "e
         } catch (error) {
             const { kind, error: classified } = classifyError(error, config.provider);
             console.error(`AI chat (${config.provider}/${model}) failed:`, classified.message);
-            if (kind === "auth" || kind === "timeout") throw classified;
+            if (kind === "auth") throw classified;
             lastError = classified;
         }
     }
