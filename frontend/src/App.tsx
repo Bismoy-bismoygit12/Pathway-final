@@ -18,6 +18,7 @@ import { OfflineBanner } from './components/common/OfflineBanner';
 import { SessionTimeoutModal } from './components/common/SessionTimeoutModal';
 import { FloatingChatWidget } from './components/chat/FloatingChatWidget';
 import { ResponsiveTables } from './components/common/ResponsiveTables';
+import { ScrollReveal } from './components/common/ScrollReveal';
 import { AdminLayout } from './components/admin/AdminLayout';
 
 // Public Pages
@@ -219,7 +220,9 @@ const AppContent: React.FC = () => {
               : 'p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto'
           }`}
         >
+          <ScrollReveal />
           <Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center text-xs text-slate-500">Loading...</div>}>
+          <div key={location.pathname} className="page-enter">
           <Routes>
             {/* Public Marketing & Informational */}
             <Route path="/" element={<HomePage />} />
@@ -429,6 +432,7 @@ const AppContent: React.FC = () => {
 
             <Route path="*" element={<Navigate to="/home" replace />} />
           </Routes>
+          </div>
           </Suspense>
         </main>
         {/* Portal pages keep the footer beside the sidebar, so the sidebar stays put all the way down */}

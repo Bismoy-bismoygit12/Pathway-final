@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Sun,
@@ -23,6 +23,38 @@ import { api } from '../services/api';
 import { GoalPlayerModal } from '../components/goals/GoalPlayerModal';
 import { Celebration } from '../components/common/Celebration';
 import { Appointment, Goal } from '../types';
+
+/** Counts smoothly from the previous value to the new one. */
+const useCountUp = (target: number, duration = 900) => {
+  const [value, setValue] = useState(target);
+  const fromRef = useRef(0);
+  useEffect(() => {
+    const reduce =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      document.documentElement.classList.contains('reduced-motion');
+    const from = fromRef.current;
+    if (reduce || from === target) {
+      fromRef.current = target;
+      setValue(target);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setValue(Math.round(from + (target - from) * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+      else fromRef.current = target;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      fromRef.current = target;
+    };
+  }, [target, duration]);
+  return value;
+};
 
 export const Dashboard: React.FC = () => {
   const { currentUser } = useAuth();
@@ -114,6 +146,8 @@ export const Dashboard: React.FC = () => {
   ];
   const nextMilestone = milestones.find((m) => m.days > streakDays);
   const level = Math.floor(progressSummary.totalPoints / 100) + 1;
+  const shownDays = useCountUp(streakDays);
+  const shownPoints = useCountUp(progressSummary.totalPoints);
 
   const moods = [
     { key: 'peaceful', label: isBn ? 'শান্ত' : 'Peaceful', note: 'Lovely. Hold onto this feeling.' },
@@ -140,7 +174,7 @@ export const Dashboard: React.FC = () => {
                 : `Hi ${currentUser?.nickname || currentUser?.fullName}, you're doing it`}
             </span>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-              {isBn ? `আপনার পথে ${streakDays} দিন` : `${streakDays} ${streakDays === 1 ? 'day' : 'days'} on your path`}
+              {isBn ? `আপনার পথে ${shownDays} দিন` : `${shownDays} ${streakDays === 1 ? 'day' : 'days'} on your path`}
             </h1>
             <p className="text-sm text-[#2b1200] leading-relaxed">
               {nextMilestone
@@ -156,13 +190,13 @@ export const Dashboard: React.FC = () => {
             <div className="bg-white/90 dark:bg-black/80 rounded-2xl px-4 py-3 text-center min-w-[92px]">
               <div className="flex items-center justify-center gap-1 text-xl sm:text-2xl font-extrabold text-orange-700 dark:text-orange-300">
                 <Sparkles className="w-5 h-5" />
-                {progressSummary.totalPoints}
+                {shownPoints}
               </div>
               <div className="text-[11px] text-stone-600 dark:text-stone-300">{t('common.points')}</div>
             </div>
             <div className="bg-white/90 dark:bg-black/80 rounded-2xl px-4 py-3 text-center min-w-[92px]">
               <div className="flex items-center justify-center gap-1 text-xl sm:text-2xl font-extrabold text-orange-700 dark:text-orange-300">
-                <Flame className="w-5 h-5" />
+                <span className="anim-flame"><Flame className="w-5 h-5" /></span>
                 Lv {level}
               </div>
               <div className="text-[11px] text-stone-600 dark:text-stone-300">{isBn ? 'লেভেল' : 'Level'}</div>
@@ -178,16 +212,21 @@ export const Dashboard: React.FC = () => {
               <li key={m.days} className="flex-1 last:flex-none flex items-start">
                 <div className="flex flex-col items-center gap-1.5 w-12 sm:w-16 shrink-0">
                   <span
-                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-[#1c0a00] flex items-center justify-center text-[11px] sm:text-xs font-bold transition ${
+                    style={{ animationDelay: `${200 + idx * 120}ms` }}
+                    className={`anim-pop w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-[#1c0a00] flex items-center justify-center text-[11px] sm:text-xs font-bold transition ${
                       reached ? 'bg-[#1c0a00] text-orange-300' : 'bg-white/35 text-[#1c0a00]'
-                    }`}
+                    } ${nextMilestone?.days === m.days ? 'anim-pulse' : ''}`}
                   >
                     {reached ? <CheckCircle2 className="w-4 h-4" /> : m.days}
                   </span>
                   <span className="text-[10px] sm:text-[11px] font-semibold text-center leading-tight">{m.label}</span>
                 </div>
                 {idx < milestones.length - 1 && (
-                  <div className={`flex-1 h-1 rounded-full mt-4 ${nextReached ? 'bg-[#1c0a00]' : 'bg-[#1c0a00]/25'}`} />
+                  <div className="flex-1 h-1 rounded-full mt-4 bg-[#1c0a00]/25 overflow-hidden">
+                    {nextReached && (
+                      <div className="anim-fill h-full w-full bg-[#1c0a00] rounded-full" style={{ animationDelay: `${300 + idx * 120}ms` }} />
+                    )}
+                  </div>
                 )}
               </li>
             );
@@ -225,13 +264,14 @@ export const Dashboard: React.FC = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-            {goals.slice(0, 4).map((goal) => (
+            {goals.slice(0, 4).map((goal, gi) => (
               <button
                 key={goal.id}
+                style={{ animationDelay: `${gi * 80}ms` }}
                 type="button"
                 disabled={goal.completed}
                 onClick={() => handleStartGoal(goal)}
-                className={`glow-tile text-left min-h-[140px] rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-3 border disabled:cursor-default ${
+                className={`glow-tile anim-rise text-left min-h-[140px] rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-3 border disabled:cursor-default ${
                   goal.completed
                     ? 'bg-gradient-to-br from-amber-100 to-orange-50 dark:from-amber-500/20 dark:to-orange-600/5 border-orange-300 dark:border-orange-500/50'
                     : 'bg-white dark:bg-white/[0.04] border-stone-200/80 dark:border-white/[0.08] hover:border-orange-400 dark:hover:border-orange-500/60'
@@ -239,7 +279,7 @@ export const Dashboard: React.FC = () => {
               >
                 <span className="flex items-center justify-between w-full">
                   <span className="w-9 h-9 rounded-xl bg-orange-100 dark:bg-orange-500/15 text-orange-700 dark:text-orange-300 flex items-center justify-center">
-                    {goal.completed ? <CheckCircle2 className="w-5 h-5" /> : <Clock className="w-5 h-5" />}
+                    {goal.completed ? <CheckCircle2 className="w-5 h-5 anim-pop" /> : <Clock className="w-5 h-5" />}
                   </span>
                   <span
                     className={`text-xs font-bold rounded-full px-2.5 py-1 ${

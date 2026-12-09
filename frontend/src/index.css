@@ -270,9 +270,6 @@
 }
 
 /* Sunrise Glow helpers */
-.glow-hero {
-  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 55%, #7c2d12 100%);
-}
 .glow-tile {
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -280,3 +277,85 @@
   transform: translateY(-3px);
   box-shadow: 0 12px 28px -16px rgba(234, 88, 12, 0.45);
 }
+
+/* ---------- Calm motion system ---------- */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes glow-drift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.6); }
+  70% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes flame-flicker {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.12) rotate(-4deg); }
+}
+@keyframes soft-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.45); }
+  50% { box-shadow: 0 0 0 8px rgba(249, 115, 22, 0); }
+}
+@keyframes fill-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.page-enter {
+  animation: page-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Sections fade up as they scroll into view (added by ScrollReveal) */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/* Gentle press feedback on every button */
+button {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter;
+  transition-duration: 0.18s;
+}
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* Hero slowly shifts its warm light */
+.glow-hero {
+  background: linear-gradient(120deg, #fbbf24 0%, #f59e0b 20%, #ea580c 55%, #9a3412 85%, #7c2d12 100%);
+  background-size: 200% 200%;
+  animation: glow-drift 14s ease-in-out infinite alternate;
+}
+
+.anim-pop {
+  animation: pop-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.anim-flame {
+  display: inline-block;
+  transform-origin: 50% 80%;
+  animation: flame-flicker 2.4s ease-in-out infinite;
+}
+.anim-pulse {
+  animation: soft-pulse 2.6s ease-out infinite;
+}
+.anim-rise {
+  animation: page-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anim-fill {
+  transform-origin: left center;
+  animation: fill-grow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
+}
+.reduced-motion .reveal { opacity: 1; transform: none; }
