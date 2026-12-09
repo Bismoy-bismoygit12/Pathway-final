@@ -39,7 +39,9 @@ app.use(
         origin: (origin, callback) => {
             if (!origin) return callback(null, true);
             if (isAllowedOrigin(origin)) return callback(null, true);
-            return callback(new Error("Origin not allowed by CORS"));
+            const err = new Error("Origin not allowed by CORS");
+            err.status = 403;
+            return callback(err);
         },
         credentials: true
     })
@@ -147,10 +149,12 @@ app.get("/api/db-health", async (req, res) => {
 
 // Global JSON error handler
 app.use((err, req, res, next) => {
+    const status = Number(err.status || err.statusCode) || 500;
     console.error("Unhandled Server Error:", err.message);
-    res.status(err.status || 500).json({
+    // Don't leak internal error details (SQL, stack, file paths) on 5xx responses.
+    res.status(status).json({
         success: false,
-        message: err.message || "Internal server error."
+        message: status >= 500 ? "Internal server error." : err.message || "Request failed."
     });
 });
 

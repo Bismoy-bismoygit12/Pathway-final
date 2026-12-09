@@ -225,7 +225,7 @@ export const WaitingRoom: React.FC = () => {
           </Link>
 
           <button
-            onClick={() => navigate(`/call/${apt.id}`)}
+            onClick={() => navigate(`/video-call/${apt.id}`)}
             className="w-full sm:flex-1 py-3.5 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2"
           >
             <Video className="w-4 h-4" />

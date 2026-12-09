@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { NotificationItem, NotificationSettings } from '../types';
 import { api } from '../services/api';
+import { useAuth } from './AuthContext';
 
 interface NotificationContextType {
   notifications: NotificationItem[];
@@ -15,56 +16,42 @@ interface NotificationContextType {
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
-const SEED_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: 'notif-1',
-    category: 'visits',
-    title: 'Upcoming visit tomorrow',
-    titleBn: 'আগামীকাল আপনার নির্ধারিত ভিজিট',
-    body: 'Your 4:30 PM appointment with Prof. Dr. Tanvir Ahmed is confirmed.',
-    bodyBn: 'অধ্যাপক ডাঃ তানভীর আহমেদের সাথে বিকাল ৪:৩০-এর অনলাইন ভিজিট নিশ্চিত রয়েছে।',
-    createdAt: '10 minutes ago',
-    read: false,
-    link: '/visits'
-  },
-  {
-    id: 'notif-2',
-    category: 'goals',
-    title: 'Daily moment is ready',
-    titleBn: 'আপনার ৫ মিনিটের রুটিন প্রস্তুত',
-    body: 'Take a gentle breath and try your Box Breathing habit.',
-    bodyBn: 'একটু শান্ত হয়ে আপনার বক্স ব্রিদিং অনুশীলনটি সম্পন্ন করুন।',
-    createdAt: '2 hours ago',
-    read: false,
-    link: '/goals'
-  },
-  {
-    id: 'notif-3',
-    category: 'security',
-    title: 'Login from active device',
-    titleBn: 'নতুন ডিভাইস থেকে নিরাপদ লগইন',
-    body: 'Pathway was accessed from Windows Chrome in Dhaka.',
-    bodyBn: 'ঢাকা থেকে ক্রোম ব্রাউজারে সফলভাবে লগ ইন করা হয়েছে।',
-    createdAt: 'Yesterday',
-    read: true,
-    link: '/me'
-  }
-];
-
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
-    const raw = localStorage.getItem('pathway_notifications');
-    return raw ? JSON.parse(raw) : SEED_NOTIFICATIONS;
-  });
+  const { currentUser } = useAuth();
+  const userId = currentUser?.id || null;
+  const storageKey = userId ? `pathway_notifications_${userId}` : null;
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
+  // Load only the signed-in user's real notifications. Logged-out visitors get none
+  // (no 401 calls), and one user's list is never shown to another on a shared device.
   useEffect(() => {
+    localStorage.removeItem('pathway_notifications');
+    if (!userId || !storageKey) {
+      setNotifications([]);
+      return;
+    }
+    let cancelled = false;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      setNotifications(raw ? JSON.parse(raw) : []);
+    } catch {
+      setNotifications([]);
+    }
     api.get('/notifications').then((res) => {
-      if (res.success && res.data?.notifications && Array.isArray(res.data.notifications) && res.data.notifications.length > 0) {
+      if (cancelled) return;
+      if (res.success && Array.isArray(res.data?.notifications)) {
         setNotifications(res.data.notifications);
-        localStorage.setItem('pathway_notifications', JSON.stringify(res.data.notifications));
+        localStorage.setItem(storageKey, JSON.stringify(res.data.notifications));
       }
     }).catch(() => {});
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, storageKey]);
+
+  const persist = (items: NotificationItem[]) => {
+    if (storageKey) localStorage.setItem(storageKey, JSON.stringify(items));
+  };
 
   const [settings, setSettings] = useState<NotificationSettings>(() => {
     const raw = localStorage.getItem('pathway_notification_settings');
@@ -88,14 +75,14 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const markAsRead = (id: string) => {
     const updated = notifications.map((n) => (n.id === id ? { ...n, read: true } : n));
     setNotifications(updated);
-    localStorage.setItem('pathway_notifications', JSON.stringify(updated));
+    persist(updated);
     api.patch(`/notifications/${id}/read`).catch(() => {});
   };
 
   const markAllAsRead = () => {
     const updated = notifications.map((n) => ({ ...n, read: true }));
     setNotifications(updated);
-    localStorage.setItem('pathway_notifications', JSON.stringify(updated));
+    persist(updated);
     api.patch('/notifications/read-all').catch(() => {});
   };
 
@@ -108,7 +95,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     };
     const updated = [newItem, ...notifications];
     setNotifications(updated);
-    localStorage.setItem('pathway_notifications', JSON.stringify(updated));
+    persist(updated);
   };
 
   const updateSettings = (newSettings: Partial<NotificationSettings>) => {
@@ -119,7 +106,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const clearAll = () => {
     setNotifications([]);
-    localStorage.removeItem('pathway_notifications');
+    if (storageKey) localStorage.removeItem(storageKey);
   };
 
   return (

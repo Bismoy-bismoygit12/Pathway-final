@@ -1166,7 +1166,7 @@ export const deleteAdmin = async (req, res) => {
         }
 
         const [result] = await pool.execute(
-            `DELETE FROM users WHERE id = ? AND role = 'admin' AND admin_subrole != 'super_admin'`,
+            `DELETE FROM users WHERE id = ? AND role = 'admin' AND (admin_subrole IS NULL OR admin_subrole <> 'super_admin')`,
             [targetId]
         );
         if (result.affectedRows === 0) {

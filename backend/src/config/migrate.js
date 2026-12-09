@@ -317,7 +317,12 @@ const migrations = [
 
 export async function runMigrations() {
     const conn = await pool.getConnection();
+    // Only one process migrates at a time (e.g. old + new container during a deploy).
+    let locked = false;
     try {
+        const [lockRows] = await conn.query(`SELECT GET_LOCK('pathway_migrations', 120) AS got`);
+        locked = Number(lockRows?.[0]?.got) === 1;
+        if (!locked) throw new Error("Timed out waiting for the migration lock.");
         await conn.execute(`
             CREATE TABLE IF NOT EXISTS migrations_history (
                 id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -345,6 +350,7 @@ export async function runMigrations() {
             console.log(`Migration applied: ${migration.name}`);
         }
     } finally {
+        if (locked) await conn.query(`SELECT RELEASE_LOCK('pathway_migrations')`).catch(() => {});
         conn.release();
     }
 }
