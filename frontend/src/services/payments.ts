@@ -96,9 +96,9 @@ export function downloadReceipt(payment: PaymentRecord) {
         <title>Pathway Receipt - ${payment.referenceId}</title>
         <style>
           body { font-family: sans-serif; padding: 2.5rem; max-width: 600px; margin: 0 auto; color: #2d3748; border: 1px solid #e2e8f0; border-radius: 8px; }
-          .header { border-bottom: 2px solid #1d4ed8; padding-bottom: 1rem; margin-bottom: 1.5rem; }
-          .logo { font-size: 24px; font-weight: bold; color: #1d4ed8; }
-          .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; background: #dbeafe; color: #1e40af; }
+          .header { border-bottom: 2px solid #ea580c; padding-bottom: 1rem; margin-bottom: 1.5rem; }
+          .logo { font-size: 24px; font-weight: bold; color: #ea580c; }
+          .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; background: #ffedd5; color: #9a3412; }
           .table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; }
           .table td { padding: 8px 0; border-bottom: 1px solid #edf2f7; }
           .total { font-size: 18px; font-weight: bold; color: #1a202c; }

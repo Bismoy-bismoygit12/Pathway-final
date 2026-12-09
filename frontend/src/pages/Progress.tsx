@@ -124,7 +124,7 @@ export const Progress: React.FC = () => {
                     <XAxis dataKey="date" stroke="#a8a29e" fontSize={10} />
                     <YAxis stroke="#a8a29e" fontSize={11} allowDecimals={false} />
                     <Tooltip />
-                    <Bar dataKey="completedCount" name="Completed" fill="#1d4ed8" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="completedCount" name="Completed" fill="#ea580c" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

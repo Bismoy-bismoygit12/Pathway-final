@@ -104,234 +104,300 @@ export const Dashboard: React.FC = () => {
     }
   };
 
+  const streakDays = progressSummary.activeDays;
+  const milestones = [
+    { days: 1, label: isBn ? 'শুরু' : 'Start' },
+    { days: 7, label: isBn ? '১ সপ্তাহ' : '1 week' },
+    { days: 14, label: isBn ? '২ সপ্তাহ' : '2 weeks' },
+    { days: 30, label: isBn ? '১ মাস' : '1 month' },
+    { days: 90, label: isBn ? '৩ মাস' : '3 months' },
+  ];
+  const nextMilestone = milestones.find((m) => m.days > streakDays);
+  const level = Math.floor(progressSummary.totalPoints / 100) + 1;
+
+  const moods = [
+    { key: 'peaceful', label: isBn ? 'শান্ত' : 'Peaceful', note: 'Lovely. Hold onto this feeling.' },
+    { key: 'good', label: isBn ? 'ভালো' : 'Good', note: 'Good to hear. Saved to your log.' },
+    { key: 'neutral', label: isBn ? 'ঠিকঠাক' : 'Okay', note: 'Okay is enough. Saved.' },
+    { key: 'struggling', label: isBn ? 'কষ্ট হচ্ছে' : 'Struggling', note: 'Thanks for being honest. A breathing break might help.' },
+    { key: 'heavy', label: isBn ? 'ভারী' : 'Heavy', note: 'That sounds hard. Support is one tap away.' },
+  ];
+  const activeMood = moods.find((m) => m.key === todaysMood);
+
+  const cardClass =
+    'bg-white dark:bg-white/[0.04] border border-stone-200/80 dark:border-white/[0.08] rounded-3xl';
+
   return (
-    <div className="space-y-8 pb-12">
-      <div className="bg-gradient-to-r from-blue-800 via-blue-700 to-blue-700 text-white rounded-3xl p-6 sm:p-8 shadow-md">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-xs font-medium backdrop-blur-sm">
-              <Sun className="w-3.5 h-3.5 text-amber-300" />
-              <span>{isBn ? 'শুভ দিন' : 'Patient Recovery Dashboard'}</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+    <div className="space-y-6 sm:space-y-8 pb-12">
+      {/* Sunrise hero: streak, points, milestone track */}
+      <section className="glow-hero text-[#1c0a00] rounded-[2rem] p-5 sm:p-8 shadow-lg shadow-orange-900/20 space-y-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
+          <div className="space-y-1.5 max-w-xl">
+            <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+              <Sun className="w-4 h-4" />
               {isBn
-                ? `স্বাগতম, ${currentUser?.fullName || currentUser?.nickname}!`
-                : `Welcome back, ${currentUser?.fullName || currentUser?.nickname}!`}
+                ? `হাই ${currentUser?.nickname || currentUser?.fullName}, আপনি পারছেন`
+                : `Hi ${currentUser?.nickname || currentUser?.fullName}, you're doing it`}
+            </span>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+              {isBn ? `আপনার পথে ${streakDays} দিন` : `${streakDays} ${streakDays === 1 ? 'day' : 'days'} on your path`}
             </h1>
-            <p className="text-blue-100 text-xs sm:text-sm max-w-lg leading-relaxed">
-              Your private space for daily calming habits, appointments, and secure medical reports.
+            <p className="text-sm text-[#2b1200] leading-relaxed">
+              {nextMilestone
+                ? isBn
+                  ? `পরের মাইলফলক পর্যন্ত আর ${nextMilestone.days - streakDays} দিন। ধীরে ধীরে।`
+                  : `${nextMilestone.days - streakDays} more ${nextMilestone.days - streakDays === 1 ? 'day' : 'days'} to your ${nextMilestone.label} milestone. Keep it gentle.`
+                : isBn
+                  ? 'আপনি সব মাইলফলক পার করেছেন। অসাধারণ!'
+                  : 'You passed every milestone. Amazing work.'}
             </p>
           </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 text-center min-w-[100px]">
-              <div className="flex items-center justify-center gap-1 text-amber-300 font-bold text-lg sm:text-xl">
-                <Flame className="w-5 h-5 fill-amber-400" />
-                <span>{progressSummary.activeDays}</span>
-              </div>
-              <span className="text-[10px] text-blue-100 block uppercase tracking-wider font-semibold mt-0.5">
-                Active Days
-              </span>
-            </div>
-
-            <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 text-center min-w-[100px]">
-              <div className="flex items-center justify-center gap-1 text-blue-200 font-bold text-lg sm:text-xl">
+          <div className="flex gap-2.5 shrink-0">
+            <div className="bg-white/90 dark:bg-black/80 rounded-2xl px-4 py-3 text-center min-w-[92px]">
+              <div className="flex items-center justify-center gap-1 text-xl sm:text-2xl font-extrabold text-orange-700 dark:text-orange-300">
                 <Sparkles className="w-5 h-5" />
-                <span>{progressSummary.totalPoints}</span>
+                {progressSummary.totalPoints}
               </div>
-              <span className="text-[10px] text-blue-100 block uppercase tracking-wider font-semibold mt-0.5">
-                {t('common.points')}
-              </span>
+              <div className="text-[11px] text-stone-600 dark:text-stone-300">{t('common.points')}</div>
+            </div>
+            <div className="bg-white/90 dark:bg-black/80 rounded-2xl px-4 py-3 text-center min-w-[92px]">
+              <div className="flex items-center justify-center gap-1 text-xl sm:text-2xl font-extrabold text-orange-700 dark:text-orange-300">
+                <Flame className="w-5 h-5" />
+                Lv {level}
+              </div>
+              <div className="text-[11px] text-stone-600 dark:text-stone-300">{isBn ? 'লেভেল' : 'Level'}</div>
             </div>
           </div>
         </div>
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-5">
-            <div className="space-y-1 text-center sm:text-left">
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
-                Today's Rhythms
-              </span>
-              <h2 className="text-xl font-bold text-stone-900 dark:text-stone-100">
-                {completedCount} of {totalGoals} Goals Completed
-              </h2>
-              <p className="text-xs text-stone-500">
-                Small 2-to-10 minute habits stored directly in your Pathway account.
-              </p>
-            </div>
+        <ol className="flex items-start" aria-label={isBn ? 'মাইলফলক' : 'Recovery milestones'}>
+          {milestones.map((m, idx) => {
+            const reached = streakDays >= m.days;
+            const nextReached = idx < milestones.length - 1 && streakDays >= milestones[idx + 1].days;
+            return (
+              <li key={m.days} className="flex-1 last:flex-none flex items-start">
+                <div className="flex flex-col items-center gap-1.5 w-12 sm:w-16 shrink-0">
+                  <span
+                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-[#1c0a00] flex items-center justify-center text-[11px] sm:text-xs font-bold transition ${
+                      reached ? 'bg-[#1c0a00] text-orange-300' : 'bg-white/35 text-[#1c0a00]'
+                    }`}
+                  >
+                    {reached ? <CheckCircle2 className="w-4 h-4" /> : m.days}
+                  </span>
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-center leading-tight">{m.label}</span>
+                </div>
+                {idx < milestones.length - 1 && (
+                  <div className={`flex-1 h-1 rounded-full mt-4 ${nextReached ? 'bg-[#1c0a00]' : 'bg-[#1c0a00]/25'}`} />
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
 
-            <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
-              <svg className="w-20 h-20 -rotate-90">
-                <circle cx="40" cy="40" r="32" className="stroke-stone-100 dark:stroke-stone-800" strokeWidth="8" fill="transparent" />
-                <circle
-                  cx="40"
-                  cy="40"
-                  r="32"
-                  className="stroke-blue-600 transition-all duration-700"
-                  strokeWidth="8"
-                  strokeDasharray={201}
-                  strokeDashoffset={201 - (201 * progressPercent) / 100}
-                  strokeLinecap="round"
-                  fill="transparent"
-                />
-              </svg>
-              <span className="absolute font-bold text-sm">{progressPercent}%</span>
-            </div>
+      {/* Today's small wins */}
+      <section className="space-y-3">
+        <div className="flex items-end justify-between gap-3 flex-wrap">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-stone-900 dark:text-stone-50">
+              {isBn ? 'আজকের ছোট জয়' : "Today's small wins"}
+            </h2>
+            <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400">
+              {isBn ? 'একটি কার্ডে ট্যাপ করে শুরু করুন। প্রতিটি ২ থেকে ১০ মিনিট।' : 'Tap a card to begin. Each one takes 2 to 10 minutes.'}
+            </p>
           </div>
-
-          <div className="space-y-3">
-            {goals.slice(0, 4).map((goal) => (
+          <div className="flex items-center gap-3">
+            <div className="w-28 sm:w-36 h-2 rounded-full bg-stone-200 dark:bg-white/10 overflow-hidden">
               <div
-                key={goal.id}
-                className="p-4 sm:p-5 rounded-2xl border bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 shadow-xs flex items-center justify-between gap-4"
-              >
-                <div className="flex items-start gap-3.5">
-                  <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 flex items-center justify-center shrink-0">
-                    {goal.completed ? <CheckCircle2 className="w-5 h-5" /> : <Clock className="w-5 h-5" />}
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-sm text-stone-900 dark:text-stone-100">{goal.title}</h4>
-                    <p className="text-xs text-stone-500 mt-0.5 line-clamp-1">{goal.description}</p>
-                    <span className="text-[11px] text-stone-400 mt-1 block">+{goal.pointsReward} pts</span>
-                  </div>
-                </div>
-                <div className="shrink-0">
-                  {goal.completed ? (
-                    <span className="text-xs font-semibold text-blue-600 flex items-center gap-1">
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>{t('common.done')}</span>
-                    </span>
-                  ) : (
-                    <button
-                      onClick={() => handleStartGoal(goal)}
-                      className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-xs"
-                    >
-                      {t('common.start')}
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-            <div className="text-right pt-1">
-              <Link to="/goals" className="text-xs font-semibold text-blue-700 hover:underline inline-flex items-center gap-1">
-                <span>View all Daily Goals</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </Link>
+                className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-600 transition-all duration-700"
+                style={{ width: `${progressPercent}%` }}
+              />
             </div>
-          </div>
-
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-5 sm:p-6 shadow-xs space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm flex items-center gap-2">
-                <Smile className="w-4 h-4 text-blue-600" />
-                <span>How are you feeling right now?</span>
-              </h3>
-              {moodSaved && <span className="text-xs font-semibold text-emerald-600">Saved to your log</span>}
-            </div>
-            <div className="grid grid-cols-5 gap-2 pt-1">
-              {[
-                { key: 'peaceful', label: 'Peaceful', emoji: '🌿' },
-                { key: 'good', label: 'Good', emoji: '☀️' },
-                { key: 'neutral', label: 'Neutral', emoji: '☁️' },
-                { key: 'struggling', label: 'Struggling', emoji: '🌊' },
-                { key: 'heavy', label: 'Heavy', emoji: '🌧️' },
-              ].map((m) => (
-                <button
-                  key={m.key}
-                  type="button"
-                  onClick={() => handleMoodSelect(m.key)}
-                  className={`p-2.5 rounded-2xl border text-center transition flex flex-col items-center gap-1 ${
-                    todaysMood === m.key
-                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40 font-bold'
-                      : 'border-stone-200 dark:border-stone-800 hover:bg-stone-50'
-                  }`}
-                >
-                  <span className="text-xl">{m.emoji}</span>
-                  <span className="text-[11px]">{m.label}</span>
-                </button>
-              ))}
-            </div>
+            <span className="text-xs sm:text-sm font-bold text-orange-700 dark:text-orange-400 whitespace-nowrap">
+              {completedCount}/{totalGoals}
+            </span>
           </div>
         </div>
 
-        <div className="space-y-6">
+        {goals.length === 0 ? (
+          <div className={`${cardClass} p-6 text-center text-sm text-stone-600 dark:text-stone-400`}>
+            {isBn ? 'আজকের লক্ষ্য লোড হচ্ছে...' : 'Your goals for today are loading...'}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+            {goals.slice(0, 4).map((goal) => (
+              <button
+                key={goal.id}
+                type="button"
+                disabled={goal.completed}
+                onClick={() => handleStartGoal(goal)}
+                className={`glow-tile text-left min-h-[140px] rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-3 border disabled:cursor-default ${
+                  goal.completed
+                    ? 'bg-gradient-to-br from-amber-100 to-orange-50 dark:from-amber-500/20 dark:to-orange-600/5 border-orange-300 dark:border-orange-500/50'
+                    : 'bg-white dark:bg-white/[0.04] border-stone-200/80 dark:border-white/[0.08] hover:border-orange-400 dark:hover:border-orange-500/60'
+                }`}
+              >
+                <span className="flex items-center justify-between w-full">
+                  <span className="w-9 h-9 rounded-xl bg-orange-100 dark:bg-orange-500/15 text-orange-700 dark:text-orange-300 flex items-center justify-center">
+                    {goal.completed ? <CheckCircle2 className="w-5 h-5" /> : <Clock className="w-5 h-5" />}
+                  </span>
+                  <span
+                    className={`text-xs font-bold rounded-full px-2.5 py-1 ${
+                      goal.completed
+                        ? 'bg-orange-500 text-[#1c0a00]'
+                        : 'bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300'
+                    }`}
+                  >
+                    {goal.completed ? t('common.done') : `+${goal.pointsReward}`}
+                  </span>
+                </span>
+                <span>
+                  <span className="block font-bold text-sm sm:text-base text-stone-900 dark:text-stone-50">{goal.title}</span>
+                  <span className="block text-xs text-stone-600 dark:text-stone-400 mt-1 line-clamp-2">{goal.description}</span>
+                  {!goal.completed && (
+                    <span className="inline-flex items-center gap-1 mt-2 text-xs font-semibold text-orange-700 dark:text-orange-400">
+                      {t('common.start')} <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="text-right">
+          <Link to="/goals" className="text-xs font-semibold text-orange-700 dark:text-orange-400 hover:underline inline-flex items-center gap-1">
+            <span>{isBn ? 'সব লক্ষ্য দেখুন' : 'View all Daily Goals'}</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-6">
+        {/* Mood check-in */}
+        <section className={`${cardClass} lg:col-span-3 p-5 sm:p-6 space-y-4`}>
+          <h3 className="font-bold text-base flex items-center gap-2 text-stone-900 dark:text-stone-50">
+            <Smile className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+            <span>{isBn ? 'এখন কেমন লাগছে?' : 'How are you feeling right now?'}</span>
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {moods.map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                onClick={() => handleMoodSelect(m.key)}
+                aria-pressed={todaysMood === m.key}
+                className={`flex-1 basis-[calc(33%-0.5rem)] sm:basis-0 min-h-[44px] px-3 rounded-full border text-sm font-semibold transition ${
+                  todaysMood === m.key
+                    ? 'bg-orange-500 border-orange-500 text-[#1c0a00]'
+                    : 'border-stone-300 dark:border-white/15 text-stone-800 dark:text-stone-200 hover:border-orange-400 hover:bg-orange-50 dark:hover:bg-orange-500/10'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-stone-600 dark:text-stone-400 min-h-[1.25rem]" aria-live="polite">
+            {moodSaved && activeMood
+              ? activeMood.note
+              : activeMood
+                ? activeMood.note
+                : isBn
+                  ? 'একটি বেছে নিন। আপনার উত্তর গোপন থাকবে।'
+                  : 'Pick one. Your answer stays private.'}
+          </p>
+        </section>
+
+        {/* Next visit */}
+        <section className={`${cardClass} lg:col-span-2 p-5 sm:p-6 flex flex-col gap-3`}>
           {nextVisit ? (
-            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Upcoming Doctor Visit</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 font-semibold uppercase">
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-orange-700 dark:text-orange-400">
+                  {isBn ? 'পরের ডাক্তার ভিজিট' : 'Next doctor visit'}
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-500/15 text-orange-800 dark:text-orange-300 font-semibold uppercase">
                   {nextVisit.status}
                 </span>
               </div>
               <div>
-                <h4 className="font-bold text-sm">{nextVisit.doctorName}</h4>
-                <p className="text-xs text-stone-500">{nextVisit.time} &bull; {nextVisit.date}</p>
+                <h4 className="font-bold text-base text-stone-900 dark:text-stone-50">{nextVisit.doctorName}</h4>
+                <p className="text-sm text-stone-600 dark:text-stone-400">{nextVisit.time} &bull; {nextVisit.date}</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 mt-auto">
                 <Link
                   to={`/waiting-room/${nextVisit.id}`}
-                  className="flex-1 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-xs text-center flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-[44px] rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-[#1c0a00] font-bold text-sm flex items-center justify-center gap-1.5 hover:brightness-105"
                 >
-                  <Video className="w-3.5 h-3.5" />
-                  <span>Waiting Room</span>
+                  <Video className="w-4 h-4" />
+                  <span>{isBn ? 'ওয়েটিং রুম' : 'Waiting room'}</span>
                 </Link>
-                <Link to="/dashboard/appointments" className="px-3.5 py-2.5 rounded-xl border border-stone-300 text-xs font-semibold">
-                  Details
+                <Link
+                  to="/dashboard/appointments"
+                  className="min-h-[44px] px-4 rounded-full border border-stone-300 dark:border-white/15 text-sm font-semibold flex items-center"
+                >
+                  {isBn ? 'বিস্তারিত' : 'Details'}
                 </Link>
               </div>
-            </div>
+            </>
           ) : (
-            <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-5 shadow-xs text-center space-y-3">
-              <Calendar className="w-8 h-8 text-stone-400 mx-auto" />
-              <h4 className="font-bold text-sm">No upcoming visits scheduled</h4>
-              <Link to="/doctors" className="inline-block px-4 py-2 rounded-xl bg-blue-700 text-white font-semibold text-xs">
+            <div className="text-center space-y-3 my-auto">
+              <Calendar className="w-8 h-8 text-orange-500 mx-auto" />
+              <h4 className="font-bold text-sm text-stone-900 dark:text-stone-50">
+                {isBn ? 'কোনো ভিজিট নির্ধারিত নেই' : 'No upcoming visits scheduled'}
+              </h4>
+              <Link
+                to="/doctors"
+                className="inline-flex min-h-[44px] items-center px-5 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-[#1c0a00] font-bold text-sm"
+              >
                 {t('doctors.bookVisit')}
               </Link>
             </div>
           )}
+        </section>
+      </div>
 
-          <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-5 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-bold">
-              <FileText className="w-4 h-4 text-blue-600" />
-              <span>Medical Reports ({reportsCount})</span>
-            </div>
-            <p className="text-xs text-stone-500">Upload lab panels and manage doctor sharing permissions.</p>
-            <Link to="/dashboard/reports" className="text-xs font-semibold text-blue-700 hover:underline inline-flex items-center gap-1">
-              <span>Manage Reports</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+      {/* Quick support row */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+        <Link to="/relapse-support" className={`${cardClass} glow-tile p-5 space-y-2 block hover:border-orange-400 dark:hover:border-orange-500/60`}>
+          <div className="flex items-center gap-2 text-orange-700 dark:text-orange-300">
+            <HeartHandshake className="w-5 h-5 shrink-0" />
+            <h4 className="font-bold text-sm">{isBn ? 'আজ কঠিন লাগছে?' : 'Having a hard time today?'}</h4>
           </div>
+          <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+            {isBn ? 'শান্ত হওয়ার টুল বা জরুরি হেল্পলাইন, কোনো বিচার ছাড়া।' : 'Calming tools or crisis helplines, without judgment.'}
+          </p>
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-orange-700 dark:text-orange-400">
+            {isBn ? 'সাপোর্ট খুলুন' : 'Open gentle support'} <ArrowRight className="w-3.5 h-3.5" />
+          </span>
+        </Link>
 
-          <div className="bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/60 rounded-3xl p-5 space-y-3">
-            <div className="flex items-center gap-2 text-rose-800 dark:text-rose-300">
-              <HeartHandshake className="w-4 h-4 shrink-0" />
-              <h4 className="font-bold text-sm">Having a hard time today?</h4>
-            </div>
-            <p className="text-xs text-rose-900/80 dark:text-rose-200/80 leading-relaxed">
-              Access calming coping tools or immediate crisis helplines without judgment.
-            </p>
-            <Link to="/relapse-support" className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700 hover:underline">
-              <span>Open Gentle Support</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+        <Link to="/chat" className={`${cardClass} glow-tile p-5 space-y-2 block hover:border-orange-400 dark:hover:border-orange-500/60`}>
+          <div className="flex items-center gap-2 text-orange-700 dark:text-orange-300">
+            <MessageSquareHeart className="w-5 h-5" />
+            <h4 className="font-bold text-sm">Pathway AI Companion</h4>
           </div>
+          <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+            {isBn ? 'ক্রেভিং, স্ট্রেস বা মন খারাপ নিয়ে কথা বলুন।' : 'Talk through cravings, grounding, or stress.'}
+          </p>
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-orange-700 dark:text-orange-400">
+            {isBn ? 'চ্যাট খুলুন' : 'Open AI chat'} <ArrowRight className="w-3.5 h-3.5" />
+          </span>
+        </Link>
 
-          <div className="bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 rounded-3xl p-5 space-y-2">
-            <div className="flex items-center gap-2 text-blue-800 dark:text-blue-200">
-              <MessageSquareHeart className="w-4 h-4" />
-              <h4 className="font-bold text-sm">Pathway AI Companion</h4>
-            </div>
-            <p className="text-xs text-stone-600 dark:text-stone-400">
-              Talk through cravings, grounding, or stress with Pathway AI.
-            </p>
-            <Link to="/chat" className="text-xs font-semibold text-blue-700 hover:underline inline-flex items-center gap-1 pt-1">
-              <span>Open AI Chat</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
+        <Link to="/dashboard/reports" className={`${cardClass} glow-tile p-5 space-y-2 block hover:border-orange-400 dark:hover:border-orange-500/60`}>
+          <div className="flex items-center gap-2 text-orange-700 dark:text-orange-300">
+            <FileText className="w-5 h-5" />
+            <h4 className="font-bold text-sm">
+              {isBn ? 'মেডিকেল রিপোর্ট' : 'Medical Reports'} ({reportsCount})
+            </h4>
           </div>
-        </div>
+          <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+            {isBn ? 'ল্যাব রিপোর্ট আপলোড ও ডাক্তারের সাথে শেয়ার করুন।' : 'Upload lab panels and manage doctor sharing.'}
+          </p>
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-orange-700 dark:text-orange-400">
+            {isBn ? 'রিপোর্ট দেখুন' : 'Manage reports'} <ArrowRight className="w-3.5 h-3.5" />
+          </span>
+        </Link>
       </div>
 
       <GoalPlayerModal goal={selectedGoal} isOpen={isPlayerOpen} onClose={() => setIsPlayerOpen(false)} onComplete={handleGoalDone} />

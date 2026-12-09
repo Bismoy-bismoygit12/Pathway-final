@@ -2,18 +2,81 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Sunrise Glow theme: brand palette remapped to warm orange, dark neutrals to deep black */
+@theme {
+  --color-blue-50: #fff7ed;
+  --color-blue-100: #ffedd5;
+  --color-blue-200: #fed7aa;
+  --color-blue-300: #fdba74;
+  --color-blue-400: #fb923c;
+  --color-blue-500: #f97316;
+  --color-blue-600: #ea580c;
+  --color-blue-700: #c2410c;
+  --color-blue-800: #9a3412;
+  --color-blue-900: #7c2d12;
+  --color-blue-950: #431407;
+
+  --color-indigo-50: #fff7ed;
+  --color-indigo-100: #ffedd5;
+  --color-indigo-200: #fed7aa;
+  --color-indigo-300: #fdba74;
+  --color-indigo-400: #fb923c;
+  --color-indigo-500: #f97316;
+  --color-indigo-600: #ea580c;
+  --color-indigo-700: #c2410c;
+  --color-indigo-800: #9a3412;
+  --color-indigo-900: #7c2d12;
+  --color-indigo-950: #431407;
+
+  --color-sky-50: #fffbeb;
+  --color-sky-100: #fef3c7;
+  --color-sky-200: #fde68a;
+  --color-sky-300: #fcd34d;
+  --color-sky-400: #fbbf24;
+  --color-sky-500: #f59e0b;
+  --color-sky-600: #d97706;
+  --color-sky-700: #b45309;
+  --color-sky-800: #92400e;
+  --color-sky-900: #78350f;
+  --color-sky-950: #451a03;
+
+  --color-cyan-400: #fbbf24;
+
+  --color-slate-50: #fffbf7;
+  --color-slate-100: #f7efe7;
+  --color-slate-200: #eee2d6;
+  --color-slate-300: #dccbbb;
+  --color-slate-400: #a8a29e;
+  --color-slate-500: #78716c;
+  --color-slate-600: #57534e;
+  --color-slate-700: #3a3430;
+  --color-slate-800: #24201d;
+  --color-slate-900: #121010;
+  --color-slate-950: #050505;
+
+  --color-stone-50: #fffbf7;
+  --color-stone-100: #f7efe7;
+  --color-stone-200: #eee2d6;
+  --color-stone-300: #dccbbb;
+  --color-stone-700: #3a3430;
+  --color-stone-800: #24201d;
+  --color-stone-850: #1a1715;
+  --color-stone-900: #121010;
+  --color-stone-950: #050505;
+}
+
 @layer base {
   :root {
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --font-bn: 'Noto Sans Bengali', 'Inter', sans-serif;
 
     /* Theme Palette Inspired by Medical Reference */
-    --color-primary: #1d4ed8;       /* Deep Royal Blue */
-    --color-primary-hover: #1e40af; /* Midnight Blue */
-    --color-accent: #0284c7;        /* Clinical Sky / Cyan Blue */
-    --color-bg-light: #f8fafc;      /* Crisp Medical Off-White */
+    --color-primary: #ea580c;
+    --color-primary-hover: #c2410c;
+    --color-accent: #f59e0b;
+    --color-bg-light: #fffbf7;
     --color-surface-light: #ffffff; /* Pure White */
-    --color-border-light: #e2e8f0;  /* Slate Border */
+    --color-border-light: #eee2d6;
   }
 
   html, body {
@@ -25,12 +88,12 @@
     margin: 0;
     min-height: 100dvh;
     background-color: var(--color-bg-light);
-    color: #0f172a;
+    color: #1c1917;
     transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   html.dark body {
-    background-color: #0a0f1d;
+    background-color: #000000;
     color: #f8fafc;
   }
 
@@ -45,8 +108,8 @@
 
   /* Ensure all form inputs, textareas, and selects always display typed text clearly */
   input, textarea, select {
-    color: #0f172a !important;
-    caret-color: #1d4ed8 !important;
+    color: #1c1917 !important;
+    caret-color: #ea580c !important;
   }
 
   input::placeholder,
@@ -62,7 +125,7 @@
   html.dark textarea,
   html.dark select {
     color: #f8fafc !important;
-    caret-color: #60a5fa !important;
+    caret-color: #fb923c !important;
   }
 
   .dark input::placeholder,
@@ -76,11 +139,11 @@
 
 /* Custom Clinical Glassmorphism & Card Elevation */
 .pharma-card-shadow {
-  box-shadow: 0 4px 20px -2px rgba(29, 78, 216, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 4px 20px -2px rgba(194, 65, 12, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
 }
 
 .dark .pharma-card-shadow {
-  box-shadow: 0 4px 25px -2px rgba(0, 0, 0, 0.4), 0 0 15px rgba(29, 78, 216, 0.12);
+  box-shadow: 0 4px 25px -2px rgba(0, 0, 0, 0.4), 0 0 15px rgba(249, 115, 22, 0.12);
 }
 
 /* Custom Scrollbar */
@@ -94,20 +157,20 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #e7d5c5;
   border-radius: 9999px;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #3a3430;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #fdba74;
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #9a3412;
 }
 
 /* Reduced motion preference */
@@ -204,4 +267,16 @@
     min-width: 0;
     max-width: 100%;
   }
+}
+
+/* Sunrise Glow helpers */
+.glow-hero {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 55%, #7c2d12 100%);
+}
+.glow-tile {
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.glow-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px -16px rgba(234, 88, 12, 0.45);
 }

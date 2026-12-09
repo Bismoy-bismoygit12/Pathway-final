@@ -76,8 +76,8 @@ const AnalyticsContent: React.FC = () => {
                   <XAxis dataKey="month" fontSize={11} />
                   <YAxis fontSize={11} allowDecimals={false} />
                   <Tooltip />
-                  <Bar dataKey="patients" name="Patients" fill="#1d4ed8" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="doctors" name="Doctors" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="patients" name="Patients" fill="#ea580c" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="doctors" name="Doctors" fill="#f59e0b" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -96,7 +96,7 @@ const AnalyticsContent: React.FC = () => {
                   <XAxis dataKey="month" fontSize={11} />
                   <YAxis fontSize={11} allowDecimals={false} />
                   <Tooltip />
-                  <Area type="monotone" dataKey="appointments" name="Appointments" stroke="#2563eb" fill="#dbeafe" />
+                  <Area type="monotone" dataKey="appointments" name="Appointments" stroke="#ea580c" fill="#ffedd5" />
                   <Area type="monotone" dataKey="revenueBDT" name="Revenue (BDT)" stroke="#059669" fill="#d1fae5" />
                 </AreaChart>
               </ResponsiveContainer>

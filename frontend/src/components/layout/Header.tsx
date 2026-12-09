@@ -76,7 +76,7 @@ export const Header: React.FC = () => {
       )}
 
       {showAnnouncement && (
-        <div className="bg-[#0f172a] text-slate-300 text-[10px] sm:text-[11px] font-medium py-1.5 px-3 sm:px-6 lg:px-8 border-b border-slate-800">
+        <div className="bg-black text-slate-300 text-[10px] sm:text-[11px] font-medium py-1.5 px-3 sm:px-6 lg:px-8 border-b border-slate-800">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shrink-0" />

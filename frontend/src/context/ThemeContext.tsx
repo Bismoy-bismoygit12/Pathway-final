@@ -15,7 +15,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    return (localStorage.getItem('pathway_theme') as 'light' | 'dark') || 'light';
+    return (localStorage.getItem('pathway_theme') as 'light' | 'dark') || 'dark';
   });
 
   const [textSize, setTextSizeState] = useState<'normal' | 'large'>(() => {

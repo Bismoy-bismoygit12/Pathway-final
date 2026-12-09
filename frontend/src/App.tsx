@@ -196,7 +196,7 @@ const AppContent: React.FC = () => {
     portalPaths.some((path) => location.pathname.startsWith(path));
 
   return (
-    <div className="min-h-dvh bg-slate-50 dark:bg-[#0a0f1d] text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
+    <div className="min-h-dvh bg-slate-50 dark:bg-black text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
       <OfflineBanner onOpenEmergency={() => setIsEmergencyModalOpen(true)} />
       {!isVideoCallRoute && <Header />}
 
