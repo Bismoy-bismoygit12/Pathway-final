@@ -45,7 +45,7 @@ export const Sidebar: React.FC = () => {
   const navItems = currentUser?.role === 'doctor' ? doctorItems : patientItems;
 
   return (
-    <aside className="hidden md:flex flex-col w-64 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 min-h-[calc(100dvh-4rem)] p-4 space-y-6 transition-colors">
+    <aside className="hidden md:flex flex-col w-64 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 min-h-full p-4 space-y-6 transition-colors">
       {currentUser && (
         <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/40 dark:to-indigo-950/20 border border-blue-100 dark:border-blue-900/40 rounded-2xl p-3.5">
           <div className="text-xs font-bold text-blue-900 dark:text-blue-200 truncate">

@@ -202,13 +202,14 @@ const AppContent: React.FC = () => {
 
       <div className="flex-1 flex w-full">
         {isPortalRoute && !isVideoCallRoute && (
-          <aside className="hidden lg:block w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
-            <div className="sticky top-16 p-4">
+          <aside className="hidden lg:block w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0 self-stretch">
+            <div className="sticky top-16 h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain p-4">
               <Sidebar />
             </div>
           </aside>
         )}
 
+        <div className="flex-1 min-w-0 flex flex-col">
         <main
           className={`flex-1 w-full min-w-0 ${
             isVideoCallRoute
@@ -430,14 +431,17 @@ const AppContent: React.FC = () => {
           </Routes>
           </Suspense>
         </main>
+        {/* Portal pages keep the footer beside the sidebar, so the sidebar stays put all the way down */}
+        {isPortalRoute && !isVideoCallRoute && (
+          <div className="pb-16 lg:pb-0">
+            <Footer />
+          </div>
+        )}
+        </div>
       </div>
 
       {isPortalRoute && !isVideoCallRoute && <BottomNav />}
-      {!isVideoCallRoute && (
-        <div className={isPortalRoute ? 'pb-16 lg:pb-0' : ''}>
-          <Footer />
-        </div>
-      )}
+      {!isVideoCallRoute && !isPortalRoute && <Footer />}
 
       {!isVideoCallRoute && (
         <>
