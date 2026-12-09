@@ -24,7 +24,9 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
 
   useEffect(() => {
     if (isOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      const end = messagesEndRef.current;
+    const box = end?.parentElement;
+    if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
     }
   }, [messages, isOpen, isTyping]);
 
@@ -112,21 +114,21 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
               <button
                 onClick={handleNewConversation}
                 title="New conversation"
-                className="p-1.5 rounded-full hover:bg-white/20 text-white transition"
+                className="p-2 rounded-full hover:bg-white/20 text-white transition"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setIsOpen(false)}
                 aria-label="Close chat"
-                className="p-1.5 rounded-full hover:bg-white/20 text-white transition"
+                className="p-2 rounded-full hover:bg-white/20 text-white transition"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+          <div className="flex-1 overflow-y-auto overscroll-contain min-h-0 p-4 space-y-3 text-xs">
             {messages.map((m) => (
               <div key={m.id} className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div
@@ -186,7 +188,7 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
             <button
               onClick={() => handleSend()}
               disabled={!input.trim() || isTyping}
-              className="p-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-40 transition"
+              className="p-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-40 transition"
             >
               <Send className="w-4 h-4" />
             </button>

@@ -321,7 +321,7 @@ export const SubscriptionPage: React.FC = () => {
         ) : (
           <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl overflow-hidden shadow-xs">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="rtable w-full text-left text-sm">
                 <thead className="bg-stone-50 dark:bg-stone-800/50 text-stone-600 dark:text-stone-400 text-xs font-semibold uppercase tracking-wider border-b border-stone-200 dark:border-stone-800">
                   <tr>
                     <th className="py-3 px-4">{language === 'bn' ? 'তারিখ' : 'Date'}</th>

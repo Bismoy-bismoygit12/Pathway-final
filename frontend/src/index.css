@@ -38,6 +38,11 @@
     font-family: var(--font-bn);
   }
 
+  /* Let fields shrink inside flex rows on small screens */
+  input, textarea, select {
+    min-width: 0;
+  }
+
   /* Ensure all form inputs, textareas, and selects always display typed text clearly */
   input, textarea, select {
     color: #0f172a !important;
@@ -138,5 +143,65 @@
     border: 1px solid #ccc !important;
     box-shadow: none !important;
     page-break-inside: avoid;
+  }
+}
+
+/* Phones: stop iOS zooming in when a small form field gets focus */
+@media (max-width: 767px) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* Phones and tablets: tables marked "rtable" turn into one labelled card per row */
+@media (max-width: 1023px) {
+  table.rtable,
+  table.rtable tbody,
+  table.rtable tr,
+  table.rtable td {
+    display: block;
+    width: 100%;
+  }
+
+  table.rtable thead {
+    display: none;
+  }
+
+  table.rtable tbody tr {
+    padding: 0.5rem 0.25rem;
+  }
+
+  table.rtable td {
+    text-align: left !important;
+    padding: 0.375rem 0.75rem !important;
+    overflow-wrap: anywhere;
+    white-space: normal !important;
+  }
+
+  table.rtable td[data-label] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.375rem 0.5rem;
+  }
+
+  table.rtable td[data-label]::before {
+    content: attr(data-label);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #64748b;
+    padding-top: 0.15rem;
+    overflow-wrap: normal;
+    flex: 0 0 30%;
+    max-width: 7.5rem;
+  }
+
+  table.rtable td[data-label] > * {
+    min-width: 0;
+    max-width: 100%;
   }
 }

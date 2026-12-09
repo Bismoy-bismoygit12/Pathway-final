@@ -17,6 +17,7 @@ import { CookieBanner } from './components/common/CookieBanner';
 import { OfflineBanner } from './components/common/OfflineBanner';
 import { SessionTimeoutModal } from './components/common/SessionTimeoutModal';
 import { FloatingChatWidget } from './components/chat/FloatingChatWidget';
+import { ResponsiveTables } from './components/common/ResponsiveTables';
 import { AdminLayout } from './components/admin/AdminLayout';
 
 // Public Pages
@@ -441,10 +442,12 @@ const AppContent: React.FC = () => {
       {!isVideoCallRoute && (
         <>
           <QuickExitButton variant="floating" hasBottomNav={isPortalRoute} />
-          <FloatingChatWidget
-            hasBottomNav={isPortalRoute}
-            onOpenEmergency={() => setIsEmergencyModalOpen(true)}
-          />
+          {location.pathname !== '/chat' && (
+            <FloatingChatWidget
+              hasBottomNav={isPortalRoute}
+              onOpenEmergency={() => setIsEmergencyModalOpen(true)}
+            />
+          )}
         </>
       )}
 
@@ -463,6 +466,7 @@ export default function App() {
           <AuthProvider>
             <CmsProvider>
               <NotificationProvider>
+                <ResponsiveTables />
                 <AppContent />
               </NotificationProvider>
             </CmsProvider>

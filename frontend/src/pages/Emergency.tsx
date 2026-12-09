@@ -187,9 +187,9 @@ export const Emergency: React.FC = () => {
               className="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs space-y-3"
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <Building2 className="w-4 h-4 text-blue-600 shrink-0" />
-                  <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100">
+                  <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100 break-words min-w-0">
                     {isBn ? center.nameBn : center.name}
                   </h3>
                 </div>
