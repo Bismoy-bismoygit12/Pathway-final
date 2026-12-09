@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 import { LanguageProvider } from './context/LanguageContext';
@@ -21,64 +21,64 @@ import { AdminLayout } from './components/admin/AdminLayout';
 
 // Public Pages
 import { Home as HomePage } from './pages/Home';
-import { About as AboutPage } from './pages/About';
-import { Services as ServicesPage } from './pages/Services';
-import { Emergency as EmergencyPage } from './pages/Emergency';
-import { Pricing as PricingPage } from './pages/Pricing';
-import { HowItWorks as HowItWorksPage } from './pages/HowItWorks';
-import { Faq as FaqPage } from './pages/Faq';
-import { Contact as ContactPage } from './pages/Contact';
-import { PrivacyPolicy as PrivacyPolicyPage } from './pages/PrivacyPolicy';
-import { Terms as TermsPage } from './pages/Terms';
-import { CookiePolicy as CookiePolicyPage } from './pages/CookiePolicy';
-import { WeatherQuickExitPage } from './pages/WeatherQuickExitPage';
-import { FindPsychiatrist as FindPsychiatristPage } from './pages/FindPsychiatrist';
-import { DoctorProfile as DoctorProfilePage } from './pages/DoctorProfile';
-import { Library as LibraryPage } from './pages/Library';
-import { ArticleDetail as ArticleDetailPage } from './pages/ArticleDetail';
+const AboutPage = lazy(() => import('./pages/About').then((m) => ({ default: m.About })));
+const ServicesPage = lazy(() => import('./pages/Services').then((m) => ({ default: m.Services })));
+const EmergencyPage = lazy(() => import('./pages/Emergency').then((m) => ({ default: m.Emergency })));
+const PricingPage = lazy(() => import('./pages/Pricing').then((m) => ({ default: m.Pricing })));
+const HowItWorksPage = lazy(() => import('./pages/HowItWorks').then((m) => ({ default: m.HowItWorks })));
+const FaqPage = lazy(() => import('./pages/Faq').then((m) => ({ default: m.Faq })));
+const ContactPage = lazy(() => import('./pages/Contact').then((m) => ({ default: m.Contact })));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicy').then((m) => ({ default: m.PrivacyPolicy })));
+const TermsPage = lazy(() => import('./pages/Terms').then((m) => ({ default: m.Terms })));
+const CookiePolicyPage = lazy(() => import('./pages/CookiePolicy').then((m) => ({ default: m.CookiePolicy })));
+const WeatherQuickExitPage = lazy(() => import('./pages/WeatherQuickExitPage').then((m) => ({ default: m.WeatherQuickExitPage })));
+const FindPsychiatristPage = lazy(() => import('./pages/FindPsychiatrist').then((m) => ({ default: m.FindPsychiatrist })));
+const DoctorProfilePage = lazy(() => import('./pages/DoctorProfile').then((m) => ({ default: m.DoctorProfile })));
+const LibraryPage = lazy(() => import('./pages/Library').then((m) => ({ default: m.Library })));
+const ArticleDetailPage = lazy(() => import('./pages/ArticleDetail').then((m) => ({ default: m.ArticleDetail })));
 
 // Auth Pages
-import { Login as LoginPage } from './pages/Login';
-import { SignUp as SignUpPage } from './pages/SignUp';
-import { DoctorRegister as DoctorRegisterPage } from './pages/DoctorRegister';
-import { VerifyEmail as VerifyEmailPage } from './pages/VerifyEmail';
-import { ForgotPassword as ForgotPasswordPage } from './pages/ForgotPassword';
-import { ResetPassword as ResetPasswordPage } from './pages/ResetPassword';
+const LoginPage = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })));
+const SignUpPage = lazy(() => import('./pages/SignUp').then((m) => ({ default: m.SignUp })));
+const DoctorRegisterPage = lazy(() => import('./pages/DoctorRegister').then((m) => ({ default: m.DoctorRegister })));
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmail').then((m) => ({ default: m.VerifyEmail })));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPassword').then((m) => ({ default: m.ForgotPassword })));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPassword').then((m) => ({ default: m.ResetPassword })));
 
 // Patient & Doctor Portal Pages
-import { Dashboard as DashboardPage } from './pages/Dashboard';
-import { DoctorDashboard as DoctorDashboardPage } from './pages/DoctorDashboard';
-import { DailyGoals as DailyGoalsPage } from './pages/DailyGoals';
-import { Appointments as AppointmentsPage } from './pages/Appointments';
-import { BookVisit as BookVisitPage } from './pages/BookVisit';
-import { WaitingRoom as WaitingRoomPage } from './pages/WaitingRoom';
-import { VideoCall as VideoCallPage } from './pages/VideoCall';
-import { PostVisit as PostVisitPage } from './pages/PostVisit';
-import { MedicalReports as MedicalReportsPage } from './pages/MedicalReports';
-import { Progress as ProgressPage } from './pages/Progress';
-import { Rewards as RewardsPage } from './pages/Rewards';
-import { Chat as ChatPage } from './pages/Chat';
-import { Profile as ProfilePage } from './pages/Profile';
-import { RelapseSupport as RelapseSupportPage } from './pages/RelapseSupport';
-import { SubscriptionPage } from './pages/Subscription';
-import { PaymentGatewayPage } from './pages/PaymentGateway';
-import { NotificationsPage } from './pages/NotificationsPage';
-import { CommunityPage } from './pages/Community';
+const DashboardPage = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
+const DoctorDashboardPage = lazy(() => import('./pages/DoctorDashboard').then((m) => ({ default: m.DoctorDashboard })));
+const DailyGoalsPage = lazy(() => import('./pages/DailyGoals').then((m) => ({ default: m.DailyGoals })));
+const AppointmentsPage = lazy(() => import('./pages/Appointments').then((m) => ({ default: m.Appointments })));
+const BookVisitPage = lazy(() => import('./pages/BookVisit').then((m) => ({ default: m.BookVisit })));
+const WaitingRoomPage = lazy(() => import('./pages/WaitingRoom').then((m) => ({ default: m.WaitingRoom })));
+const VideoCallPage = lazy(() => import('./pages/VideoCall').then((m) => ({ default: m.VideoCall })));
+const PostVisitPage = lazy(() => import('./pages/PostVisit').then((m) => ({ default: m.PostVisit })));
+const MedicalReportsPage = lazy(() => import('./pages/MedicalReports').then((m) => ({ default: m.MedicalReports })));
+const ProgressPage = lazy(() => import('./pages/Progress').then((m) => ({ default: m.Progress })));
+const RewardsPage = lazy(() => import('./pages/Rewards').then((m) => ({ default: m.Rewards })));
+const ChatPage = lazy(() => import('./pages/Chat').then((m) => ({ default: m.Chat })));
+const ProfilePage = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
+const RelapseSupportPage = lazy(() => import('./pages/RelapseSupport').then((m) => ({ default: m.RelapseSupport })));
+const SubscriptionPage = lazy(() => import('./pages/Subscription').then((m) => ({ default: m.SubscriptionPage })));
+const PaymentGatewayPage = lazy(() => import('./pages/PaymentGateway').then((m) => ({ default: m.PaymentGatewayPage })));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
+const CommunityPage = lazy(() => import('./pages/Community').then((m) => ({ default: m.CommunityPage })));
 
 // Admin Pages
-import { AdminLogin } from './pages/admin/AdminLogin';
-import { AdminDashboard } from './pages/admin/AdminDashboard';
-import { AdminAnalytics } from './pages/admin/AdminAnalytics';
-import { AdminUsers } from './pages/admin/AdminUsers';
-import { AdminDoctors } from './pages/admin/AdminDoctors';
-import { AdminAppointments } from './pages/admin/AdminAppointments';
-import { AdminCms } from './pages/admin/AdminCms';
-import { AdminMedia } from './pages/admin/AdminMedia';
-import { AdminAdmins } from './pages/admin/AdminAdmins';
-import { AdminLogs } from './pages/admin/AdminLogs';
-import { AdminSettings } from './pages/admin/AdminSettings';
-import { AdminPayments } from './pages/admin/AdminPayments';
-import { AdminGateways } from './pages/admin/AdminGateways';
+const AdminLogin = lazy(() => import('./pages/admin/AdminLogin').then((m) => ({ default: m.AdminLogin })));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const AdminAnalytics = lazy(() => import('./pages/admin/AdminAnalytics').then((m) => ({ default: m.AdminAnalytics })));
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers').then((m) => ({ default: m.AdminUsers })));
+const AdminDoctors = lazy(() => import('./pages/admin/AdminDoctors').then((m) => ({ default: m.AdminDoctors })));
+const AdminAppointments = lazy(() => import('./pages/admin/AdminAppointments').then((m) => ({ default: m.AdminAppointments })));
+const AdminCms = lazy(() => import('./pages/admin/AdminCms').then((m) => ({ default: m.AdminCms })));
+const AdminMedia = lazy(() => import('./pages/admin/AdminMedia').then((m) => ({ default: m.AdminMedia })));
+const AdminAdmins = lazy(() => import('./pages/admin/AdminAdmins').then((m) => ({ default: m.AdminAdmins })));
+const AdminLogs = lazy(() => import('./pages/admin/AdminLogs').then((m) => ({ default: m.AdminLogs })));
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings').then((m) => ({ default: m.AdminSettings })));
+const AdminPayments = lazy(() => import('./pages/admin/AdminPayments').then((m) => ({ default: m.AdminPayments })));
+const AdminGateways = lazy(() => import('./pages/admin/AdminGateways').then((m) => ({ default: m.AdminGateways })));
 
 import { UserRole } from './types';
 
@@ -144,6 +144,7 @@ const AppContent: React.FC = () => {
   // Dedicated Admin Shell (isolated from public header/footer/chat)
   if (isAdminRoute) {
     return (
+      <Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center text-xs text-slate-500">Loading...</div>}>
       <Routes>
         <Route path="/admin" element={<AdminLogin />} />
         <Route path="/admin/login" element={<AdminLogin />} />
@@ -170,6 +171,7 @@ const AppContent: React.FC = () => {
         </Route>
         <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
       </Routes>
+      </Suspense>
     );
   }
 
@@ -215,6 +217,7 @@ const AppContent: React.FC = () => {
               : 'p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto'
           }`}
         >
+          <Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center text-xs text-slate-500">Loading...</div>}>
           <Routes>
             {/* Public Marketing & Informational */}
             <Route path="/" element={<HomePage />} />
@@ -424,6 +427,7 @@ const AppContent: React.FC = () => {
 
             <Route path="*" element={<Navigate to="/home" replace />} />
           </Routes>
+          </Suspense>
         </main>
       </div>
 
