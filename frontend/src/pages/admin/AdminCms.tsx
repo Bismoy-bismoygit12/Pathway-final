@@ -12,7 +12,9 @@ import {
   Upload,
   CheckCircle2,
   AlertCircle,
-  RotateCcw
+  RotateCcw,
+  ChevronDown,
+  ChevronsUpDown
 } from 'lucide-react';
 import { api, resolveMediaUrl } from '../../services/api';
 import { useCms } from '../../context/CmsContext';
@@ -41,6 +43,67 @@ const PREVIEW_ROUTES: Record<string, string> = {
   seo: '/home?cmsPreview=1',
 };
 
+type CollapsibleProps = {
+  id: string;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  count?: number;
+  openIds: Set<string>;
+  onToggle: (id: string) => void;
+  actions?: React.ReactNode;
+  nested?: boolean;
+  muted?: boolean;
+  children: React.ReactNode;
+};
+
+/** Accordion row: header is always visible, fields show only after a click. */
+const Collapsible: React.FC<CollapsibleProps> = ({ id, title, subtitle, count, openIds, onToggle, actions, nested, muted, children }) => {
+  const open = openIds.has(id);
+  const panelId = `cms-panel-${id}`;
+  return (
+    <div
+      className={`${nested ? 'rounded-xl bg-slate-50 dark:bg-slate-800/40' : 'rounded-2xl bg-white dark:bg-slate-900 shadow-sm'} border transition-colors ${
+        open ? 'border-blue-400/70 dark:border-blue-500/60' : 'border-slate-200 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-700'
+      } ${muted ? 'opacity-70' : ''}`}
+    >
+      <div className={`flex items-center gap-2 ${nested ? 'px-3 py-2.5' : 'px-4 py-3.5'}`}>
+        <button
+          type="button"
+          onClick={() => onToggle(id)}
+          aria-expanded={open}
+          aria-controls={panelId}
+          className="flex-1 min-w-0 flex items-center gap-3 text-left"
+        >
+          <span
+            className={`shrink-0 w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
+              open ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+            }`}
+          >
+            <ChevronDown className={`w-4 h-4 transition-transform ${open ? '' : '-rotate-90'}`} />
+          </span>
+          <span className="min-w-0">
+            <span className={`block font-bold truncate ${nested ? 'text-xs' : 'text-sm'}`}>
+              {title}
+              {typeof count === 'number' && (
+                <span className="ml-2 px-1.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-[10px] font-bold align-middle">
+                  {count}
+                </span>
+              )}
+            </span>
+            {subtitle && <span className="block text-[11px] text-slate-500 truncate">{subtitle}</span>}
+          </span>
+        </button>
+        {actions && <div className="shrink-0 flex items-center gap-1.5">{actions}</div>}
+      </div>
+      {open && (
+        <div id={panelId} className={`border-t border-slate-200 dark:border-slate-800 space-y-3 ${nested ? 'p-3' : 'p-4 sm:p-5'}`}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const AdminCms: React.FC = () => {
   const { refreshCms } = useCms();
 
@@ -55,6 +118,15 @@ export const AdminCms: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
+  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
+  const togglePanel = (id: string) =>
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const collapseAll = () => setOpenIds(new Set());
 
   // Media Picker Modal & Direct Upload
   const [mediaAssets, setMediaAssets] = useState<any[]>([]);
@@ -113,6 +185,7 @@ export const AdminCms: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    setOpenIds(new Set());
     loadSection(activeKey);
   }, [activeKey]);
 
@@ -255,14 +328,14 @@ export const AdminCms: React.FC = () => {
       )}
 
       {/* Section Tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 sm:flex-wrap sm:overflow-visible">
         {Object.keys(SECTION_LABELS).map((key) => {
           const meta = sectionsList.find((s) => s.sectionKey === key);
           return (
             <button
               key={key}
               onClick={() => setActiveKey(key)}
-              className={`px-3.5 py-2 rounded-xl font-semibold border transition flex items-center gap-1.5 ${
+              className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl font-semibold border transition flex items-center gap-1.5 ${
                 activeKey === key
                   ? 'bg-blue-700 text-white border-blue-700'
                   : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
@@ -283,9 +356,9 @@ export const AdminCms: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-          <div className="xl:col-span-3 space-y-6">
+          <div className="xl:col-span-3 space-y-4">
             {/* Section Enable Toggle */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap gap-3 items-center justify-between">
               <div>
                 <span className="font-bold text-sm">{SECTION_LABELS[activeKey] || activeKey}</span>
                 {hasUnpublished && (
@@ -294,17 +367,29 @@ export const AdminCms: React.FC = () => {
                   </span>
                 )}
               </div>
-              <label className="flex items-center gap-2 font-semibold cursor-pointer">
-                <input type="checkbox" checked={isEnabled} onChange={(e) => setIsEnabled(e.target.checked)} />
-                <span>Section Enabled Publicly</span>
-              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                {openIds.size > 0 && (
+                  <button
+                    type="button"
+                    onClick={collapseAll}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 font-semibold flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:border-blue-400"
+                  >
+                    <ChevronsUpDown className="w-3.5 h-3.5" />
+                    <span>Collapse all</span>
+                  </button>
+                )}
+                <label className="flex items-center gap-2 font-semibold cursor-pointer">
+                  <input type="checkbox" checked={isEnabled} onChange={(e) => setIsEnabled(e.target.checked)} />
+                  <span>Section Enabled Publicly</span>
+                </label>
+              </div>
             </div>
+            <p className="text-[11px] text-slate-500 -mt-3 px-1">Click a section below to open and edit its content.</p>
 
             {/* HOMEPAGE EDITOR */}
             {activeKey === 'homepage' && (
-              <div className="space-y-6">
-                <div className="bg-white dark:bg-slate-900 border rounded-2xl p-5 space-y-4">
-                  <h2 className="font-bold text-sm">Hero Section</h2>
+              <div className="space-y-3">
+                <Collapsible id="hero" title="Hero Section" subtitle={draft.heroHeadingLine1En || 'Tag, heading, description and buttons'} openIds={openIds} onToggle={togglePanel}>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="font-semibold block mb-1">Hero Tag (EN)</label>
@@ -347,17 +432,21 @@ export const AdminCms: React.FC = () => {
                       <input value={draft.secondaryCtaLink || ''} onChange={(e) => setDraft({ ...draft, secondaryCtaLink: e.target.value })} className="w-full p-2.5 rounded-xl border" />
                     </div>
                   </div>
-                </div>
+                </Collapsible>
 
                 {/* Carousel Slides */}
-                <div className="bg-white dark:bg-slate-900 border rounded-2xl p-5 space-y-4">
+                <Collapsible
+                  id="carousel"
+                  title="Hero Carousel Slides"
+                  subtitle="Images, titles and stats for the homepage slider"
+                  count={(draft.carouselSlides || []).length}
+                  openIds={openIds}
+                  onToggle={togglePanel}
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h2 className="font-bold text-sm">Hero Carousel Slides</h2>
-                      <p className="text-[11px] text-slate-500">
-                        Upload your own images (JPG/PNG/WebP), pick from the Media Library, reorder slides, then click Publish Live.
-                      </p>
-                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      Upload your own images (JPG/PNG/WebP), pick from the Media Library, reorder slides, then click Publish Live.
+                    </p>
                     <button
                       type="button"
                       onClick={() =>
@@ -399,11 +488,18 @@ export const AdminCms: React.FC = () => {
                       setDraft({ ...draft, carouselSlides: next });
                     };
                     return (
-                      <div key={slide.id || idx} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-3 border">
-                        <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
-                          <div className="flex items-center gap-3">
-                            <span>Slide #{idx + 1}</span>
-                            <label className="flex items-center gap-1.5 font-medium text-[11px] cursor-pointer">
+                      <Collapsible
+                        key={slide.id || idx}
+                        id={`slide-${slide.id || idx}`}
+                        nested
+                        muted={slide.enabled === false}
+                        title={`Slide #${idx + 1}${slide.titleEn ? ` · ${slide.titleEn}` : ''}`}
+                        subtitle={slide.enabled === false ? 'Hidden' : slide.subtitleEn}
+                        openIds={openIds}
+                        onToggle={togglePanel}
+                        actions={
+                          <>
+                            <label className="hidden sm:flex items-center gap-1.5 font-medium text-[11px] cursor-pointer mr-1">
                               <input
                                 type="checkbox"
                                 checked={slide.enabled !== false}
@@ -411,8 +507,6 @@ export const AdminCms: React.FC = () => {
                               />
                               <span>Enabled</span>
                             </label>
-                          </div>
-                          <div className="flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() =>
@@ -447,14 +541,22 @@ export const AdminCms: React.FC = () => {
                                   carouselSlides: draft.carouselSlides.filter((_: any, i: number) => i !== idx),
                                 })
                               }
-                              className="px-2 py-1 rounded text-rose-600 hover:bg-rose-50 inline-flex items-center gap-1"
+                              title="Remove slide"
+                              className="p-1.5 rounded text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                              <span>Remove</span>
                             </button>
-                          </div>
-                        </div>
-
+                          </>
+                        }
+                      >
+                        <label className="sm:hidden flex items-center gap-1.5 font-semibold cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={slide.enabled !== false}
+                            onChange={(e) => updateSlide({ enabled: e.target.checked })}
+                          />
+                          <span>Slide enabled</span>
+                        </label>
                         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
                           <div className="md:col-span-4 space-y-2">
                             <div className="w-full aspect-16/10 rounded-xl overflow-hidden border bg-slate-200 dark:bg-slate-900 flex items-center justify-center">
@@ -567,14 +669,20 @@ export const AdminCms: React.FC = () => {
                             />
                           </div>
                         </div>
-                      </div>
+                      </Collapsible>
                     );
                   })}
-                </div>
+                </Collapsible>
 
                 {/* Section Order & Enable/Disable */}
-                <div className="bg-white dark:bg-slate-900 border rounded-2xl p-5 space-y-3">
-                  <h2 className="font-bold text-sm">Homepage Section Ordering & Visibility</h2>
+                <Collapsible
+                  id="order"
+                  title="Homepage Section Ordering & Visibility"
+                  subtitle="Show, hide and reorder homepage blocks"
+                  count={(draft.sectionOrder || []).length}
+                  openIds={openIds}
+                  onToggle={togglePanel}
+                >
                   {(draft.sectionOrder || []).map((blk: any, idx: number) => (
                     <div key={blk.key} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border">
                       <label className="flex items-center gap-2 font-semibold cursor-pointer">
@@ -599,24 +707,23 @@ export const AdminCms: React.FC = () => {
                       </div>
                     </div>
                   ))}
-                </div>
+                </Collapsible>
 
                 {/* Bottom CTA */}
-                <div className="bg-white dark:bg-slate-900 border rounded-2xl p-5 space-y-3">
-                  <h2 className="font-bold text-sm">Bottom Call-To-Action</h2>
+                <Collapsible id="bottom-cta" title="Bottom Call-To-Action" subtitle={draft.bottomCtaHeadingEn || 'Heading, description and button'} openIds={openIds} onToggle={togglePanel}>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <input placeholder="Heading (EN)" value={draft.bottomCtaHeadingEn || ''} onChange={(e) => setDraft({ ...draft, bottomCtaHeadingEn: e.target.value })} className="p-2.5 rounded-xl border" />
                     <input placeholder="Button Text (EN)" value={draft.bottomCtaButtonTextEn || ''} onChange={(e) => setDraft({ ...draft, bottomCtaButtonTextEn: e.target.value })} className="p-2.5 rounded-xl border" />
                     <input placeholder="Description (EN)" value={draft.bottomCtaDescriptionEn || ''} onChange={(e) => setDraft({ ...draft, bottomCtaDescriptionEn: e.target.value })} className="sm:col-span-2 p-2.5 rounded-xl border" />
                   </div>
-                </div>
+                </Collapsible>
               </div>
             )}
 
             {/* ABOUT EDITOR */}
             {activeKey === 'about' && (
-              <div className="bg-white dark:bg-slate-900 border rounded-2xl p-5 space-y-4">
-                <h2 className="font-bold text-sm">About Page Content</h2>
+              <div className="space-y-3">
+                <Collapsible id="about-header" title="Page Header" subtitle={draft.pageTitleEn || 'Badge, title and description'} openIds={openIds} onToggle={togglePanel}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input placeholder="Badge (EN)" value={draft.badgeEn || ''} onChange={(e) => setDraft({ ...draft, badgeEn: e.target.value })} className="p-2.5 rounded-xl border" />
                   <input placeholder="Badge (BN)" value={draft.badgeBn || ''} onChange={(e) => setDraft({ ...draft, badgeBn: e.target.value })} className="p-2.5 rounded-xl border" />
@@ -624,7 +731,13 @@ export const AdminCms: React.FC = () => {
                   <input placeholder="Page Title (BN)" value={draft.pageTitleBn || ''} onChange={(e) => setDraft({ ...draft, pageTitleBn: e.target.value })} className="p-2.5 rounded-xl border" />
                   <textarea rows={2} placeholder="Description (EN)" value={draft.pageDescriptionEn || ''} onChange={(e) => setDraft({ ...draft, pageDescriptionEn: e.target.value })} className="p-2.5 rounded-xl border" />
                   <textarea rows={2} placeholder="Description (BN)" value={draft.pageDescriptionBn || ''} onChange={(e) => setDraft({ ...draft, pageDescriptionBn: e.target.value })} className="p-2.5 rounded-xl border" />
-                  <div className="sm:col-span-2 flex flex-wrap gap-2 items-center">
+                </div>
+                </Collapsible>
+                <Collapsible id="about-image" title="Hero Image" subtitle={draft.heroImageUrl ? 'Image set' : 'No image yet'} openIds={openIds} onToggle={togglePanel}>
+                  {draft.heroImageUrl && (
+                    <img src={resolveMediaUrl(draft.heroImageUrl)} alt="About hero" className="w-full max-w-sm aspect-16/10 object-cover rounded-xl border" />
+                  )}
+                  <div className="flex flex-wrap gap-2 items-center">
                     <input placeholder="Hero Image URL" value={draft.heroImageUrl || ''} onChange={(e) => setDraft({ ...draft, heroImageUrl: e.target.value })} className="flex-1 min-w-[200px] p-2.5 rounded-xl border" />
                     <label className="px-3 py-2.5 rounded-xl bg-blue-700 text-white font-semibold inline-flex items-center gap-1 cursor-pointer">
                       <Upload className="w-3.5 h-3.5" />
@@ -647,23 +760,35 @@ export const AdminCms: React.FC = () => {
                       <span>Pick Media</span>
                     </button>
                   </div>
+                </Collapsible>
+                <Collapsible id="about-mission" title="Mission" subtitle={draft.missionTitleEn} openIds={openIds} onToggle={togglePanel}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input placeholder="Mission Title (EN)" value={draft.missionTitleEn || ''} onChange={(e) => setDraft({ ...draft, missionTitleEn: e.target.value })} className="p-2.5 rounded-xl border" />
                   <input placeholder="Mission Title (BN)" value={draft.missionTitleBn || ''} onChange={(e) => setDraft({ ...draft, missionTitleBn: e.target.value })} className="p-2.5 rounded-xl border" />
                   <textarea rows={2} placeholder="Mission Body (EN)" value={draft.missionBodyEn || ''} onChange={(e) => setDraft({ ...draft, missionBodyEn: e.target.value })} className="p-2.5 rounded-xl border" />
                   <textarea rows={2} placeholder="Mission Body (BN)" value={draft.missionBodyBn || ''} onChange={(e) => setDraft({ ...draft, missionBodyBn: e.target.value })} className="p-2.5 rounded-xl border" />
+                </div>
+                </Collapsible>
+                <Collapsible id="about-vision" title="Vision" subtitle={draft.visionTitleEn} openIds={openIds} onToggle={togglePanel}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input placeholder="Vision Title (EN)" value={draft.visionTitleEn || ''} onChange={(e) => setDraft({ ...draft, visionTitleEn: e.target.value })} className="p-2.5 rounded-xl border" />
                   <input placeholder="Vision Title (BN)" value={draft.visionTitleBn || ''} onChange={(e) => setDraft({ ...draft, visionTitleBn: e.target.value })} className="p-2.5 rounded-xl border" />
                   <textarea rows={2} placeholder="Vision Body (EN)" value={draft.visionBodyEn || ''} onChange={(e) => setDraft({ ...draft, visionBodyEn: e.target.value })} className="p-2.5 rounded-xl border" />
                   <textarea rows={2} placeholder="Vision Body (BN)" value={draft.visionBodyBn || ''} onChange={(e) => setDraft({ ...draft, visionBodyBn: e.target.value })} className="p-2.5 rounded-xl border" />
                 </div>
+                </Collapsible>
               </div>
             )}
 
             {/* SERVICES EDITOR */}
             {activeKey === 'services' && (
-              <div className="bg-white dark:bg-slate-900 border rounded-2xl p-5 space-y-4">
-                <div className="flex justify-between items-center">
-                  <h2 className="font-bold text-sm">Services & Recovery Programs</h2>
+              <div className="space-y-3">
+                <Collapsible id="services-header" title="Section Heading & Description" subtitle={draft.pageTitleEn} openIds={openIds} onToggle={togglePanel}>
+                  <input placeholder="Section Heading (EN)" value={draft.pageTitleEn || ''} onChange={(e) => setDraft({ ...draft, pageTitleEn: e.target.value })} className="w-full p-2.5 rounded-xl border" />
+                  <textarea rows={2} placeholder="Section Description (EN)" value={draft.pageDescriptionEn || ''} onChange={(e) => setDraft({ ...draft, pageDescriptionEn: e.target.value })} className="w-full p-2.5 rounded-xl border" />
+                </Collapsible>
+                <div className="flex justify-between items-center px-1 pt-1">
+                  <h2 className="font-bold text-sm">Services & Recovery Programs ({(draft.services || []).length})</h2>
                   <button
                     type="button"
                     onClick={() =>
@@ -692,19 +817,23 @@ export const AdminCms: React.FC = () => {
                     + Add Service Card
                   </button>
                 </div>
-                <input placeholder="Section Heading (EN)" value={draft.pageTitleEn || ''} onChange={(e) => setDraft({ ...draft, pageTitleEn: e.target.value })} className="w-full p-2.5 rounded-xl border" />
-                <textarea rows={2} placeholder="Section Description (EN)" value={draft.pageDescriptionEn || ''} onChange={(e) => setDraft({ ...draft, pageDescriptionEn: e.target.value })} className="w-full p-2.5 rounded-xl border" />
 
                 {(draft.services || []).map((srv: any, idx: number) => (
-                  <div key={srv.id || idx} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border space-y-2">
-                    <div className="flex justify-between items-center font-bold">
-                      <span>Service #{idx + 1}</span>
-                      <div className="flex items-center gap-2">
-                        <button type="button" onClick={() => moveArrayItem(draft.services, idx, -1, (n) => setDraft({ ...draft, services: n }))}><ArrowUp className="w-3.5 h-3.5" /></button>
-                        <button type="button" onClick={() => moveArrayItem(draft.services, idx, 1, (n) => setDraft({ ...draft, services: n }))}><ArrowDown className="w-3.5 h-3.5" /></button>
-                        <button type="button" onClick={() => setDraft({ ...draft, services: draft.services.filter((_: any, i: number) => i !== idx) })} className="text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
-                      </div>
-                    </div>
+                  <Collapsible
+                    key={srv.id || idx}
+                    id={`srv-${srv.id || idx}`}
+                    title={`#${idx + 1} · ${srv.titleEn || 'Untitled service'}`}
+                    subtitle={srv.ctaLink}
+                    openIds={openIds}
+                    onToggle={togglePanel}
+                    actions={
+                      <>
+                        <button type="button" title="Move up" className="p-1.5 rounded border" onClick={() => moveArrayItem(draft.services, idx, -1, (n) => setDraft({ ...draft, services: n }))}><ArrowUp className="w-3.5 h-3.5" /></button>
+                        <button type="button" title="Move down" className="p-1.5 rounded border" onClick={() => moveArrayItem(draft.services, idx, 1, (n) => setDraft({ ...draft, services: n }))}><ArrowDown className="w-3.5 h-3.5" /></button>
+                        <button type="button" title="Delete" onClick={() => setDraft({ ...draft, services: draft.services.filter((_: any, i: number) => i !== idx) })} className="p-1.5 rounded text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"><Trash2 className="w-3.5 h-3.5" /></button>
+                      </>
+                    }
+                  >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <input placeholder="Title (EN)" value={srv.titleEn || ''} onChange={(e) => { const n = [...draft.services]; n[idx] = { ...srv, titleEn: e.target.value }; setDraft({ ...draft, services: n }); }} className="p-2 rounded-lg border" />
                       <input placeholder="Link URL" value={srv.ctaLink || ''} onChange={(e) => { const n = [...draft.services]; n[idx] = { ...srv, ctaLink: e.target.value }; setDraft({ ...draft, services: n }); }} className="p-2 rounded-lg border" />
@@ -714,15 +843,15 @@ export const AdminCms: React.FC = () => {
                         <button type="button" onClick={() => openMediaPicker((url) => { const n = [...draft.services]; n[idx] = { ...srv, imageUrl: url }; setDraft({ ...draft, services: n }); })} className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 font-semibold">Pick Media</button>
                       </div>
                     </div>
-                  </div>
+                  </Collapsible>
                 ))}
               </div>
             )}
 
             {/* FAQS EDITOR */}
             {activeKey === 'faqs' && Array.isArray(draft) && (
-              <div className="bg-white dark:bg-slate-900 border rounded-2xl p-5 space-y-4">
-                <div className="flex justify-between items-center">
+              <div className="space-y-3">
+                <div className="flex justify-between items-center px-1">
                   <h2 className="font-bold text-sm">FAQ Items ({draft.length})</h2>
                   <button
                     type="button"
@@ -739,31 +868,39 @@ export const AdminCms: React.FC = () => {
                 </div>
 
                 {draft.map((faq: any, idx: number) => (
-                  <div key={faq.id || idx} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 font-bold">
-                        <input type="checkbox" checked={faq.enabled !== false} onChange={(e) => { const n = [...draft]; n[idx] = { ...faq, enabled: e.target.checked }; setDraft(n); }} />
-                        <span>Question #{idx + 1}</span>
-                      </label>
-                      <div className="flex items-center gap-2">
-                        <button type="button" onClick={() => moveArrayItem(draft, idx, -1, setDraft)}><ArrowUp className="w-3.5 h-3.5" /></button>
-                        <button type="button" onClick={() => moveArrayItem(draft, idx, 1, setDraft)}><ArrowDown className="w-3.5 h-3.5" /></button>
-                        <button type="button" onClick={() => setDraft(draft.filter((_: any, i: number) => i !== idx))} className="text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
-                      </div>
-                    </div>
+                  <Collapsible
+                    key={faq.id || idx}
+                    id={`faq-${faq.id || idx}`}
+                    title={`Q${idx + 1} · ${faq.questionEn || 'New question'}`}
+                    subtitle={faq.enabled === false ? 'Hidden' : faq.questionBn}
+                    muted={faq.enabled === false}
+                    openIds={openIds}
+                    onToggle={togglePanel}
+                    actions={
+                      <>
+                        <label className="flex items-center gap-1 text-[11px] font-medium cursor-pointer mr-1" title="Show on website">
+                          <input type="checkbox" checked={faq.enabled !== false} onChange={(e) => { const n = [...draft]; n[idx] = { ...faq, enabled: e.target.checked }; setDraft(n); }} />
+                          <span className="hidden sm:inline">Enabled</span>
+                        </label>
+                        <button type="button" title="Move up" className="p-1.5 rounded border" onClick={() => moveArrayItem(draft, idx, -1, setDraft)}><ArrowUp className="w-3.5 h-3.5" /></button>
+                        <button type="button" title="Move down" className="p-1.5 rounded border" onClick={() => moveArrayItem(draft, idx, 1, setDraft)}><ArrowDown className="w-3.5 h-3.5" /></button>
+                        <button type="button" title="Delete" onClick={() => setDraft(draft.filter((_: any, i: number) => i !== idx))} className="p-1.5 rounded text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"><Trash2 className="w-3.5 h-3.5" /></button>
+                      </>
+                    }
+                  >
                     <input placeholder="Question (EN)" value={faq.questionEn || ''} onChange={(e) => { const n = [...draft]; n[idx] = { ...faq, questionEn: e.target.value }; setDraft(n); }} className="w-full p-2 rounded-lg border" />
                     <textarea rows={2} placeholder="Answer (EN)" value={faq.answerEn || ''} onChange={(e) => { const n = [...draft]; n[idx] = { ...faq, answerEn: e.target.value }; setDraft(n); }} className="w-full p-2 rounded-lg border" />
                     <input placeholder="Question (BN)" value={faq.questionBn || ''} onChange={(e) => { const n = [...draft]; n[idx] = { ...faq, questionBn: e.target.value }; setDraft(n); }} className="w-full p-2 rounded-lg border" />
                     <textarea rows={2} placeholder="Answer (BN)" value={faq.answerBn || ''} onChange={(e) => { const n = [...draft]; n[idx] = { ...faq, answerBn: e.target.value }; setDraft(n); }} className="w-full p-2 rounded-lg border" />
-                  </div>
+                  </Collapsible>
                 ))}
               </div>
             )}
 
             {/* ARTICLES EDITOR */}
             {activeKey === 'articles' && Array.isArray(draft) && (
-              <div className="bg-white dark:bg-slate-900 border rounded-2xl p-5 space-y-4">
-                <div className="flex justify-between items-center">
+              <div className="space-y-3">
+                <div className="flex justify-between items-center px-1">
                   <h2 className="font-bold text-sm">Educational Library Articles ({draft.length})</h2>
                   <button
                     type="button"
@@ -796,10 +933,15 @@ export const AdminCms: React.FC = () => {
                 </div>
 
                 {draft.map((art: any, idx: number) => (
-                  <div key={art.id || idx} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border space-y-2">
-                    <div className="flex justify-between items-center">
-                      <span className="font-bold">{art.titleEn || `Article #${idx + 1}`}</span>
-                      <div className="flex items-center gap-2">
+                  <Collapsible
+                    key={art.id || idx}
+                    id={`art-${art.id || idx}`}
+                    title={art.titleEn || `Article #${idx + 1}`}
+                    subtitle={`${art.category || 'Uncategorized'} · ${art.status === 'published' ? 'Published' : 'Draft'}`}
+                    openIds={openIds}
+                    onToggle={togglePanel}
+                    actions={
+                      <>
                         <select
                           value={art.status || 'draft'}
                           onChange={(e) => {
@@ -812,9 +954,10 @@ export const AdminCms: React.FC = () => {
                           <option value="published">Published</option>
                           <option value="draft">Draft</option>
                         </select>
-                        <button type="button" onClick={() => setDraft(draft.filter((_: any, i: number) => i !== idx))} className="text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
-                      </div>
-                    </div>
+                        <button type="button" title="Delete" onClick={() => setDraft(draft.filter((_: any, i: number) => i !== idx))} className="p-1.5 rounded text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"><Trash2 className="w-3.5 h-3.5" /></button>
+                      </>
+                    }
+                  >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <input placeholder="Title (EN)" value={art.titleEn || ''} onChange={(e) => { const n = [...draft]; n[idx] = { ...art, titleEn: e.target.value }; setDraft(n); }} className="p-2 rounded-lg border" />
                       <input placeholder="Title (BN)" value={art.titleBn || ''} onChange={(e) => { const n = [...draft]; n[idx] = { ...art, titleBn: e.target.value }; setDraft(n); }} className="p-2 rounded-lg border" />
@@ -855,34 +998,57 @@ export const AdminCms: React.FC = () => {
                       <textarea rows={3} placeholder="Content (EN)" value={art.contentEn || ''} onChange={(e) => { const n = [...draft]; n[idx] = { ...art, contentEn: e.target.value }; setDraft(n); }} className="sm:col-span-2 p-2 rounded-lg border" />
                       <textarea rows={3} placeholder="Content (BN)" value={art.contentBn || ''} onChange={(e) => { const n = [...draft]; n[idx] = { ...art, contentBn: e.target.value }; setDraft(n); }} className="sm:col-span-2 p-2 rounded-lg border" />
                     </div>
-                  </div>
+                  </Collapsible>
                 ))}
               </div>
             )}
 
             {/* CONTACT EDITOR */}
             {activeKey === 'contact' && (
-              <div className="bg-white dark:bg-slate-900 border rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input placeholder="Page Title (EN)" value={draft.pageTitleEn || ''} onChange={(e) => setDraft({ ...draft, pageTitleEn: e.target.value })} className="p-2.5 rounded-xl border" />
+              <div className="space-y-3">
+                <Collapsible id="contact-page" title="Page Title" subtitle={draft.pageTitleEn} openIds={openIds} onToggle={togglePanel}>
+                <input placeholder="Page Title (EN)" value={draft.pageTitleEn || ''} onChange={(e) => setDraft({ ...draft, pageTitleEn: e.target.value })} className="w-full p-2.5 rounded-xl border" />
+                </Collapsible>
+                <Collapsible id="contact-email" title="Email Addresses" subtitle={draft.supportEmail} openIds={openIds} onToggle={togglePanel}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input placeholder="Support Email" value={draft.supportEmail || ''} onChange={(e) => setDraft({ ...draft, supportEmail: e.target.value })} className="p-2.5 rounded-xl border" />
                 <input placeholder="Privacy Email" value={draft.privacyEmail || ''} onChange={(e) => setDraft({ ...draft, privacyEmail: e.target.value })} className="p-2.5 rounded-xl border" />
+                </div>
+                </Collapsible>
+                <Collapsible id="contact-phone" title="Phone Numbers" subtitle={draft.phoneNumber} openIds={openIds} onToggle={togglePanel}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input placeholder="Phone Number" value={draft.phoneNumber || ''} onChange={(e) => setDraft({ ...draft, phoneNumber: e.target.value })} className="p-2.5 rounded-xl border" />
                 <input placeholder="Crisis Helpline" value={draft.crisisPhoneNumber || ''} onChange={(e) => setDraft({ ...draft, crisisPhoneNumber: e.target.value })} className="p-2.5 rounded-xl border" />
+                </div>
+                </Collapsible>
+                <Collapsible id="contact-office" title="Office Hours & Address" subtitle={draft.officeHoursEn} openIds={openIds} onToggle={togglePanel}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input placeholder="Office Hours (EN)" value={draft.officeHoursEn || ''} onChange={(e) => setDraft({ ...draft, officeHoursEn: e.target.value })} className="p-2.5 rounded-xl border" />
                 <input placeholder="Office Address (EN)" value={draft.officeAddressEn || ''} onChange={(e) => setDraft({ ...draft, officeAddressEn: e.target.value })} className="sm:col-span-2 p-2.5 rounded-xl border" />
+                </div>
+                </Collapsible>
               </div>
             )}
 
             {/* NAVIGATION EDITOR */}
             {activeKey === 'navigation' && (
-              <div className="bg-white dark:bg-slate-900 border rounded-2xl p-5 space-y-4">
+              <div className="space-y-3">
+                <Collapsible id="nav-announce" title="Top Announcement Bar" subtitle={draft.showAnnouncementBar === false ? 'Hidden' : draft.announcementEn} openIds={openIds} onToggle={togglePanel}>
                 <label className="flex items-center gap-2 font-bold">
                   <input type="checkbox" checked={draft.showAnnouncementBar !== false} onChange={(e) => setDraft({ ...draft, showAnnouncementBar: e.target.checked })} />
                   <span>Show Top Announcement Bar</span>
                 </label>
                 <input placeholder="Announcement Text (EN)" value={draft.announcementEn || ''} onChange={(e) => setDraft({ ...draft, announcementEn: e.target.value })} className="w-full p-2.5 rounded-xl border" />
-                <div className="flex justify-between items-center pt-2">
-                  <span className="font-bold">Header Links</span>
+                </Collapsible>
+                <Collapsible
+                  id="nav-links"
+                  title="Header Links"
+                  subtitle="Menu items shown in the site header"
+                  count={(draft.items || []).length}
+                  openIds={openIds}
+                  onToggle={togglePanel}
+                >
+                <div className="flex justify-end items-center">
                   <button
                     type="button"
                     onClick={() =>
@@ -909,38 +1075,48 @@ export const AdminCms: React.FC = () => {
                     </div>
                   </div>
                 ))}
+                </Collapsible>
               </div>
             )}
 
             {/* FOOTER EDITOR */}
             {activeKey === 'footer' && (
-              <div className="bg-white dark:bg-slate-900 border rounded-2xl p-5 space-y-3">
-                <h2 className="font-bold text-sm">Footer Content & Disclaimer</h2>
+              <div className="space-y-3">
+                <Collapsible id="footer-banner" title="Footer Banner" subtitle={draft.bannerHeadingEn} openIds={openIds} onToggle={togglePanel}>
                 <input placeholder="Banner Heading (EN)" value={draft.bannerHeadingEn || ''} onChange={(e) => setDraft({ ...draft, bannerHeadingEn: e.target.value })} className="w-full p-2.5 rounded-xl border" />
                 <input placeholder="Banner Subtext (EN)" value={draft.bannerSubtextEn || ''} onChange={(e) => setDraft({ ...draft, bannerSubtextEn: e.target.value })} className="w-full p-2.5 rounded-xl border" />
+                </Collapsible>
+                <Collapsible id="footer-brand" title="Brand, Disclaimer & Copyright" subtitle={draft.brandTaglineEn} openIds={openIds} onToggle={togglePanel}>
                 <input placeholder="Brand Tagline (EN)" value={draft.brandTaglineEn || ''} onChange={(e) => setDraft({ ...draft, brandTaglineEn: e.target.value })} className="w-full p-2.5 rounded-xl border" />
                 <textarea rows={2} placeholder="Medical Disclaimer (EN)" value={draft.disclaimerEn || ''} onChange={(e) => setDraft({ ...draft, disclaimerEn: e.target.value })} className="w-full p-2.5 rounded-xl border" />
                 <input placeholder="Copyright Text" value={draft.copyrightText || ''} onChange={(e) => setDraft({ ...draft, copyrightText: e.target.value })} className="w-full p-2.5 rounded-xl border" />
+                </Collapsible>
               </div>
             )}
 
             {/* SEO EDITOR */}
             {activeKey === 'seo' && (
-              <div className="bg-white dark:bg-slate-900 border rounded-2xl p-5 space-y-4">
-                <h2 className="font-bold text-sm">SEO Metadata Per Route</h2>
+              <div className="space-y-3">
+                <h2 className="font-bold text-sm px-1">SEO Metadata Per Route ({(draft.pages || []).length})</h2>
                 {(draft.pages || []).map((page: any, idx: number) => (
-                  <div key={page.route || idx} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border space-y-2">
-                    <div className="font-bold">{page.pageName} ({page.route})</div>
+                  <Collapsible
+                    key={page.route || idx}
+                    id={`seo-${page.route || idx}`}
+                    title={`${page.pageName || 'Page'} (${page.route || '/'})`}
+                    subtitle={page.title}
+                    openIds={openIds}
+                    onToggle={togglePanel}
+                  >
                     <input placeholder="Page Title" value={page.title || ''} onChange={(e) => { const n = [...draft.pages]; n[idx] = { ...page, title: e.target.value }; setDraft({ ...draft, pages: n }); }} className="w-full p-2 rounded-lg border" />
                     <textarea rows={2} placeholder="Meta Description" value={page.description || ''} onChange={(e) => { const n = [...draft.pages]; n[idx] = { ...page, description: e.target.value }; setDraft({ ...draft, pages: n }); }} className="w-full p-2 rounded-lg border" />
-                  </div>
+                  </Collapsible>
                 ))}
               </div>
             )}
           </div>
 
           {/* Revision History Sidebar */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 h-fit">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 h-fit xl:sticky xl:top-4">
             <h2 className="font-bold text-sm flex items-center gap-1.5">
               <History className="w-4 h-4 text-blue-600" />
               <span>Revision History</span>
