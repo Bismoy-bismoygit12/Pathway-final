@@ -32,7 +32,7 @@ const ADMIN_NAV = [
   { to: '/admin/media', label: 'Media Library', icon: ImageIcon },
   { to: '/admin/admins', label: 'Admins', icon: ShieldCheck },
   { to: '/admin/activity-logs', label: 'Activity Logs', icon: ScrollText },
-  { to: '/admin/gateways', label: 'Gateways (Pay / SMS / Images)', icon: PlugZap },
+  { to: '/admin/gateways', label: 'Gateways (Pay / SMS / Images / AI)', icon: PlugZap },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 

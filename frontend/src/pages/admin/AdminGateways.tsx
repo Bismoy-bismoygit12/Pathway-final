@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, AlertCircle, CreditCard, MessageSquare, Image as ImageIcon, Plus, Trash2, Send } from 'lucide-react';
+import { CheckCircle2, AlertCircle, CreditCard, MessageSquare, Image as ImageIcon, Plus, Trash2, Send, Bot } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
@@ -544,6 +544,164 @@ const StorageCard: React.FC<{ canWrite: boolean }> = ({ canWrite }) => {
   );
 };
 
+/* ------------------------------------------------------------------ */
+/* AI Companion (Gemini / OpenAI)                                       */
+/* ------------------------------------------------------------------ */
+
+const AiChatCard: React.FC<{ canWrite: boolean }> = ({ canWrite }) => {
+  const [cfg, setCfg] = useState<any>(null);
+  const [keys, setKeys] = useState({ geminiApiKey: '', openaiApiKey: '' });
+  const [msg, setMsg] = useState<Msg>(null);
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+
+  useEffect(() => {
+    api.get('/admin/settings/ai-chat').then((res) => {
+      if (res.success) setCfg(res.data.config);
+      else setMsg({ ok: false, text: res.error || 'Failed to load.' });
+    });
+  }, []);
+
+  if (!cfg) return <div className={cardCls}>Loading AI companion...</div>;
+
+  const save = async () => {
+    setSaving(true);
+    setMsg(null);
+    const res = await api.put(
+      '/admin/settings/ai-chat',
+      {
+        enabled: cfg.enabled,
+        provider: cfg.provider,
+        geminiModel: cfg.geminiModel,
+        openaiModel: cfg.openaiModel,
+        geminiApiKey: keys.geminiApiKey,
+        openaiApiKey: keys.openaiApiKey,
+      },
+      { timeoutMs: 60000 }
+    );
+    setSaving(false);
+    if (res.success) {
+      setCfg(res.data.config);
+      setKeys({ geminiApiKey: '', openaiApiKey: '' });
+      setMsg({ ok: true, text: 'Saved and checked. The Pathway Companion chat now uses this key.' });
+    } else setMsg({ ok: false, text: res.error || 'Save failed.' });
+  };
+
+  const test = async () => {
+    setTesting(true);
+    setMsg(null);
+    const res = await api.post('/admin/settings/ai-chat/test', { message: 'Hi! How are you?' }, { timeoutMs: 60000 });
+    setTesting(false);
+    if (res.success) setMsg({ ok: true, text: `Works (${res.data.model}). Reply: ${res.data.reply}` });
+    else setMsg({ ok: false, text: res.error || 'Test failed.' });
+  };
+
+  const sourceText =
+    cfg.activeSource === 'admin_panel'
+      ? `AI chat is ON (${cfg.activeProvider === 'openai' ? 'OpenAI' : 'Gemini'} key from this page).`
+      : cfg.activeSource === 'env'
+        ? `AI chat is using the key from Railway variables (${cfg.activeProvider === 'openai' ? 'OpenAI' : 'Gemini'}). Save a key here to replace it.`
+        : 'AI chat is OFF. Add an API key below.';
+
+  const isGemini = cfg.provider !== 'openai';
+
+  return (
+    <div className={cardCls}>
+      <div className="flex items-center gap-2">
+        <Bot className="w-5 h-5 text-blue-600" />
+        <h2 className="text-lg font-bold">AI Companion (chat)</h2>
+      </div>
+      <div
+        className={`p-3 rounded-xl text-xs font-semibold ${
+          cfg.activeSource === 'none' ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'
+        }`}
+      >
+        {sourceText}
+      </div>
+      <p className="text-xs text-slate-500">
+        Recommended: Google Gemini (free). Open aistudio.google.com/apikey, sign in with a Google account, click "Create API key",
+        copy it and paste it here. The key is tested before saving. OpenAI works too but its API is paid (platform.openai.com/api-keys).
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className={labelCls}>Provider</label>
+          <select
+            disabled={!canWrite}
+            value={cfg.provider}
+            onChange={(e) => setCfg({ ...cfg, provider: e.target.value })}
+            className={inputCls}
+          >
+            <option value="gemini">Google Gemini (free tier)</option>
+            <option value="openai">OpenAI (paid)</option>
+          </select>
+        </div>
+        {isGemini ? (
+          <div>
+            <label className={labelCls}>Model (optional)</label>
+            <input
+              disabled={!canWrite}
+              value={cfg.geminiModel}
+              placeholder={cfg.defaultGeminiModel}
+              onChange={(e) => setCfg({ ...cfg, geminiModel: e.target.value })}
+              className={inputCls}
+            />
+          </div>
+        ) : (
+          <div>
+            <label className={labelCls}>Model (optional)</label>
+            <input
+              disabled={!canWrite}
+              value={cfg.openaiModel}
+              placeholder={cfg.defaultOpenaiModel}
+              onChange={(e) => setCfg({ ...cfg, openaiModel: e.target.value })}
+              className={inputCls}
+            />
+          </div>
+        )}
+      </div>
+      {isGemini ? (
+        <SecretInput
+          label="Gemini API key"
+          isSet={cfg.geminiApiKeySet}
+          preview={cfg.geminiApiKeyPreview}
+          value={keys.geminiApiKey}
+          disabled={!canWrite}
+          onChange={(v) => setKeys({ ...keys, geminiApiKey: v })}
+        />
+      ) : (
+        <SecretInput
+          label="OpenAI API key"
+          isSet={cfg.openaiApiKeySet}
+          preview={cfg.openaiApiKeyPreview}
+          value={keys.openaiApiKey}
+          disabled={!canWrite}
+          onChange={(v) => setKeys({ ...keys, openaiApiKey: v })}
+        />
+      )}
+      <label className="flex items-center gap-2 text-xs font-semibold">
+        <input type="checkbox" disabled={!canWrite} checked={cfg.enabled} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} />
+        Use these settings
+      </label>
+      <Notice msg={msg} />
+      {canWrite && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={saving} onClick={save} className="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold">
+            {saving ? 'Checking key...' : 'Save AI settings'}
+          </button>
+          <button
+            type="button"
+            disabled={testing}
+            onClick={test}
+            className="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold"
+          >
+            {testing ? 'Testing...' : 'Send a test message'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const AdminGateways: React.FC = () => {
   const { currentUser } = useAuth();
   const canWrite = currentUser?.adminSubrole === 'super_admin' || !currentUser?.adminSubrole;
@@ -553,13 +711,14 @@ export const AdminGateways: React.FC = () => {
       <div>
         <h1 className="text-2xl font-bold">Gateways</h1>
         <p className="text-sm text-slate-500 mt-1">
-          Payment, SMS and image storage settings. Secret keys are encrypted and never shown again after saving.
+          Payment, SMS, image storage and AI chat settings. Secret keys are encrypted and never shown again after saving.
           {!canWrite && ' Only the Super Admin can change these.'}
         </p>
       </div>
       <PaymentGatewayCard canWrite={canWrite} />
       <SmsGatewayCard canWrite={canWrite} />
       <StorageCard canWrite={canWrite} />
+      <AiChatCard canWrite={canWrite} />
     </div>
   );
 };

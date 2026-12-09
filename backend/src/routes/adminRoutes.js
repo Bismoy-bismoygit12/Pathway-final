@@ -48,6 +48,9 @@ import {
     testSmsGateway,
     updatePaymentGatewayConfig,
     updateSmsGatewayConfig,
+    getAiChatConfig,
+    updateAiChatConfig,
+    testAiChat,
     updateStorageConfig
 } from "../controllers/gatewayAdminController.js";
 import { authorize, protect, requireAdminPermission } from "../middleware/authMiddleware.js";
@@ -129,6 +132,9 @@ router.put("/settings/sms-gateway", requireAdminPermission("settings:write"), up
 router.post("/settings/sms-gateway/test", requireAdminPermission("settings:write"), testSmsGateway);
 router.get("/settings/storage", requireAdminPermission("settings:read"), getStorageConfig);
 router.put("/settings/storage", requireAdminPermission("settings:write"), updateStorageConfig);
+router.get("/settings/ai-chat", requireAdminPermission("settings:read"), getAiChatConfig);
+router.put("/settings/ai-chat", requireAdminPermission("settings:write"), updateAiChatConfig);
+router.post("/settings/ai-chat/test", requireAdminPermission("settings:write"), testAiChat);
 
 // Payments verification
 router.get("/payments", requireAdminPermission("payments:read"), listPaymentsAdmin);

@@ -59,11 +59,11 @@ export const sendChatMessage = async (req, res) => {
 
         const crisisDetected = isCrisisMessage(message);
 
-        if (!isGeminiConfigured()) {
+        if (!(await isGeminiConfigured())) {
             return res.status(503).json({
                 success: false,
                 crisisDetected,
-                message: "Gemini AI assistant is not configured yet (missing GEMINI_API_KEY on server)."
+                message: "Pathway AI is not set up yet. An admin needs to add an API key in Admin > Gateways > AI Companion."
             });
         }
 
@@ -87,7 +87,7 @@ export const sendChatMessage = async (req, res) => {
             message:
                 error.publicMessage ||
                 (statusCode === 503
-                    ? "Gemini AI assistant is not configured yet (missing GEMINI_API_KEY on server)."
+                    ? "Pathway AI is not set up yet. An admin needs to add an API key in Admin > Gateways > AI Companion."
                     : "Unable to get a response from the AI assistant right now. Please try again.")
         });
     }

@@ -324,7 +324,7 @@ export const Dashboard: React.FC = () => {
               <h4 className="font-bold text-sm">Pathway AI Companion</h4>
             </div>
             <p className="text-xs text-stone-600 dark:text-stone-400">
-              Talk through cravings, grounding, or stress with Gemini AI.
+              Talk through cravings, grounding, or stress with Pathway AI.
             </p>
             <Link to="/chat" className="text-xs font-semibold text-blue-700 hover:underline inline-flex items-center gap-1 pt-1">
               <span>Open AI Chat</span>

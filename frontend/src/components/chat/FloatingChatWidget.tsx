@@ -105,7 +105,7 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
               </div>
               <div>
                 <h4 className="font-bold text-xs sm:text-sm">Pathway Companion</h4>
-                <p className="text-[10px] text-blue-200">Gemini AI helper &bull; Not a doctor</p>
+                <p className="text-[10px] text-blue-200">AI companion &bull; Not a doctor</p>
               </div>
             </div>
             <div className="flex items-center gap-1">

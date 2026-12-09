@@ -16,6 +16,7 @@ import {
     testCloudinaryCredentials
 } from "../services/storageService.js";
 import { markPaymentPaid } from "./paymentController.js";
+import { aiChatConfigForAdmin, generatePathwayChatReply, saveAiChatSetting } from "../services/geminiService.js";
 
 const actor = (req) => req.user?.full_name || "Admin";
 
@@ -171,6 +172,39 @@ export const updateStorageConfig = async (req, res) => {
     } catch (error) {
         console.error("Update Storage Config Error:", error);
         return res.status(500).json({ success: false, message: "Failed to save storage settings." });
+    }
+};
+
+/* ---------------- AI Companion (Gemini / OpenAI) ---------------- */
+
+export const getAiChatConfig = async (req, res) => {
+    try {
+        return res.json({ success: true, config: await aiChatConfigForAdmin() });
+    } catch (error) {
+        console.error("Get AI Chat Config Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to load AI companion settings." });
+    }
+};
+
+export const updateAiChatConfig = async (req, res) => {
+    try {
+        const result = await saveAiChatSetting(req.body || {}, actor(req));
+        if (result.error) return res.status(400).json({ success: false, message: result.error });
+        await log(req, "AI Companion Updated", "Updated AI companion provider/key (secrets not logged).");
+        return res.json({ success: true, message: "AI companion saved.", config: await aiChatConfigForAdmin() });
+    } catch (error) {
+        console.error("Update AI Chat Config Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to save AI companion settings." });
+    }
+};
+
+export const testAiChat = async (req, res) => {
+    try {
+        const message = String(req.body?.message || "Hi! How are you?").slice(0, 500);
+        const result = await generatePathwayChatReply({ message, history: [], language: "en" });
+        return res.json({ success: true, reply: result.reply, model: result.model, provider: result.provider });
+    } catch (error) {
+        return res.status(400).json({ success: false, message: error.publicMessage || error.message });
     }
 };
 

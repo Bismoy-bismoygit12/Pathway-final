@@ -23,8 +23,8 @@ export function createInitialAssistantMessage(isBn = false): ChatMessage {
     id: `msg-welcome-${Date.now()}`,
     sender: 'assistant',
     text: isBn
-      ? 'হ্যালো। আমি পাথওয়ে এআই সহায়ক। আমি আপনার কথা শুনতে এবং শান্ত থাকার কৌশল শেয়ার করতে এখানে আছি। মনে রাখবেন: আমি একজন এআই সহায়ক, কোনো চিকিৎসক নই।'
-      : 'Hello. I am the Pathway AI Companion. I can help you navigate Pathway, explore recovery support services, and share calm coping tools. Remember: I am an AI assistant, not a doctor.',
+      ? 'হাই! আমি পাথওয়ে, আপনার এআই সঙ্গী। আজ কেমন লাগছে? মন খুলে বলতে পারেন, আমি শুনছি। (আমি এআই, ডাক্তার নই।)'
+      : "Hi, I'm Pathway, your AI companion. How are you feeling today? You can tell me anything, I'm listening. (I'm an AI, not a doctor.)",
     timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
   };
 }
@@ -49,7 +49,7 @@ export async function sendChatMessageToGemini(params: {
       history: formattedHistory,
       language: params.language,
     },
-    { timeoutMs: 25000 }
+    { timeoutMs: 45000 }
   );
 
   if (res.success && res.data?.reply) {
