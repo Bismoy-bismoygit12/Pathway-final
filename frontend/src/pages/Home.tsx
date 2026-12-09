@@ -21,6 +21,7 @@ import { fetchDoctorsFromBackend } from '../services/doctors';
 import { resolveMediaUrl } from '../services/api';
 import { Doctor } from '../types';
 import { GetHelpModal } from '../components/common/GetHelpModal';
+import { HeroBackground } from '../components/home/HeroBackground';
 import { HeroPharmaCarousel } from '../components/home/HeroPharmaCarousel';
 
 const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
@@ -83,7 +84,8 @@ export const Home: React.FC = () => {
             key="hero"
             className="relative overflow-hidden pt-6 sm:pt-10 pb-8 sm:pb-16 bg-gradient-to-b from-blue-50/60 via-slate-50/50 to-white dark:from-slate-900/60 dark:via-slate-900/40 dark:to-slate-950 rounded-3xl"
           >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <HeroBackground />
+            <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
                 <div className="lg:col-span-6 space-y-6 text-left">
                   <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100/80 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 text-xs font-semibold border border-blue-200/80 dark:border-blue-800">
