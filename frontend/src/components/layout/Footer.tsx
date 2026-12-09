@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ShieldCheck, PhoneCall, ArrowRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useCms } from '../../context/CmsContext';
+import { LogoMark } from '../common/Logo';
 
 export const Footer: React.FC = () => {
   const { language, t } = useLanguage();
@@ -102,12 +103,7 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="space-y-3.5 md:col-span-1">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-700 to-indigo-700 flex items-center justify-center p-1.5 shadow-sm shadow-blue-700/20">
-                <div className="w-full h-full relative flex items-center justify-center">
-                  <div className="absolute w-full h-1.5 bg-cyan-400 rounded-full" />
-                  <div className="absolute h-full w-1.5 bg-white rounded-full" />
-                </div>
-              </div>
+              <LogoMark className="w-8 h-8 text-stone-900 dark:text-white shrink-0" />
               <span className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white">
                 {t('app.name')}
               </span>

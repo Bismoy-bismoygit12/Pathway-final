@@ -21,6 +21,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useCms } from '../../context/CmsContext';
 import { QuickExitButton } from '../common/QuickExit';
+import { LogoMark } from '../common/Logo';
 import { GetHelpModal } from '../common/GetHelpModal';
 import avatarList from '../../data/avatars.json';
 
@@ -105,19 +106,14 @@ export const Header: React.FC = () => {
               to="/home"
               className="flex items-center gap-2 sm:gap-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg group shrink-0"
             >
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-blue-700 via-blue-600 to-indigo-700 flex items-center justify-center p-1.5 shadow-sm shadow-blue-700/20 group-hover:scale-105 transition shrink-0">
-                <div className="w-full h-full relative flex items-center justify-center">
-                  <div className="absolute w-full h-2 bg-cyan-400 rounded-full" />
-                  <div className="absolute h-full w-2 bg-white rounded-full" />
-                </div>
-              </div>
+              <LogoMark className="w-8 h-8 sm:w-9 sm:h-9 text-stone-900 dark:text-white group-hover:scale-105 transition shrink-0" />
 
               <div className="flex flex-col">
                 <div className="flex items-center gap-1">
                   <span className="font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
                     {t('app.name')}
                   </span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-orange-500 dark:bg-orange-400 shrink-0" />
                 </div>
                 <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium -mt-1 hidden md:block lg:hidden xl:block whitespace-nowrap">
                   {isBn ? 'শান্ত পদক্ষেপে সুস্থতা' : 'Gentle Recovery Support'}

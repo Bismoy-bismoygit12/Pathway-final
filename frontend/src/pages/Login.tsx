@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
-  Heart,
   ArrowRight,
   Eye,
   EyeOff,
@@ -11,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
+import { LogoMark } from '../components/common/Logo';
 import { fetchEmailVerificationConfig, resendVerificationEmail } from '../services/auth';
 
 export const Login: React.FC = () => {
@@ -92,9 +92,7 @@ export const Login: React.FC = () => {
     <div className="max-w-md mx-auto px-4 sm:px-6 py-12 sm:py-20">
       <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 sm:p-9 shadow-lg space-y-6">
         <div className="text-center space-y-2">
-          <div className="w-10 h-10 rounded-2xl bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 mx-auto flex items-center justify-center">
-            <Heart className="w-5 h-5 fill-blue-600/20" />
-          </div>
+          <LogoMark className="w-12 h-12 mx-auto text-stone-900 dark:text-white" title="Pathway" />
           <h1 className="text-2xl font-bold text-stone-900 dark:text-stone-100">
             {t('auth.loginTitle')}
           </h1>
