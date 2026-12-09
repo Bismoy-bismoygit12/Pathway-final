@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, Plus } from 'lucide-react';
+import { ShieldCheck, Plus, Trash2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
@@ -53,6 +53,19 @@ export const AdminAdmins: React.FC = () => {
     const res = await api.patch(`/admin/admins/${id}/status`, { is_active: !currentActive });
     if (res.success) loadAdmins();
     else setError(res.error || 'Failed to update admin status.');
+  };
+
+  const removeAdmin = async (admin: any) => {
+    if (!window.confirm(`Remove ${admin.full_name} (${admin.email}) as an admin? This permanently deletes the account and cannot be undone.`)) return;
+    setError('');
+    setFeedback('');
+    const res = await api.delete(`/admin/admins/${admin.id}`);
+    if (res.success) {
+      setFeedback(`${admin.full_name} has been removed.`);
+      loadAdmins();
+    } else {
+      setError(res.error || 'Failed to remove admin.');
+    }
   };
 
   return (
@@ -119,13 +132,22 @@ export const AdminAdmins: React.FC = () => {
                 <td className="p-3">{a.is_active ? 'Active' : 'Disabled'}</td>
                 <td className="p-3">{a.last_login_at ? new Date(a.last_login_at).toLocaleString() : 'Never'}</td>
                 <td className="p-3 text-right">
-                  {isSuperAdmin && a.admin_subrole !== 'super_admin' && (
-                    <button
-                      onClick={() => toggleStatus(a.id, a.is_active)}
-                      className="px-3 py-1 rounded-lg border font-semibold"
-                    >
-                      {a.is_active ? 'Disable' : 'Activate'}
-                    </button>
+                  {isSuperAdmin && a.admin_subrole !== 'super_admin' && a.id !== currentUser?.numericId && (
+                    <div className="inline-flex flex-wrap justify-end gap-2">
+                      <button
+                        onClick={() => toggleStatus(a.id, a.is_active)}
+                        className="px-3 py-1 rounded-lg border font-semibold"
+                      >
+                        {a.is_active ? 'Disable' : 'Activate'}
+                      </button>
+                      <button
+                        onClick={() => removeAdmin(a)}
+                        className="px-3 py-1 rounded-lg border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-semibold inline-flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    </div>
                   )}
                 </td>
               </tr>

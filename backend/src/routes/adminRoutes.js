@@ -2,6 +2,7 @@ import express from "express";
 import {
     createAdmin,
     createDoctorByAdmin,
+    deleteAdmin,
     deleteOrArchiveDoctor,
     getActivityLogs,
     getAdminAppointments,
@@ -110,6 +111,7 @@ router.delete("/media/:id", requireAdminPermission("media:write"), deleteMediaAs
 router.get("/admins", requireAdminPermission("admins:read"), getAdmins);
 router.post("/admins", requireAdminPermission("admins:write"), createAdmin);
 router.patch("/admins/:id/status", requireAdminPermission("admins:write"), updateAdminStatus);
+router.delete("/admins/:id", requireAdminPermission("admins:write"), deleteAdmin);
 
 // Activity Logs
 router.get("/logs", requireAdminPermission("logs:read"), getActivityLogs);

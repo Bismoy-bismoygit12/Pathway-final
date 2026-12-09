@@ -1140,6 +1140,62 @@ export const updateAdminStatus = async (req, res) => {
     }
 };
 
+// DELETE /api/admin/admins/:id (Super Admin only)
+// Permanently removes a delegated admin account. Super Admin accounts and the
+// caller's own account can never be removed here.
+export const deleteAdmin = async (req, res) => {
+    try {
+        const targetId = Number(req.params.id);
+        if (!Number.isInteger(targetId) || targetId <= 0) {
+            return res.status(400).json({ success: false, message: "Invalid admin id." });
+        }
+        if (targetId === req.user.id) {
+            return res.status(400).json({ success: false, message: "You cannot remove your own account." });
+        }
+
+        const [rows] = await pool.execute(
+            `SELECT id, email, full_name, admin_subrole FROM users WHERE id = ? AND role = 'admin' LIMIT 1`,
+            [targetId]
+        );
+        const target = rows[0];
+        if (!target) {
+            return res.status(404).json({ success: false, message: "Admin not found." });
+        }
+        if (target.admin_subrole === "super_admin") {
+            return res.status(403).json({ success: false, message: "Super Admin accounts cannot be removed." });
+        }
+
+        const [result] = await pool.execute(
+            `DELETE FROM users WHERE id = ? AND role = 'admin' AND admin_subrole != 'super_admin'`,
+            [targetId]
+        );
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ success: false, message: "Admin not found or cannot be removed." });
+        }
+
+        await logAdminActivity({
+            category: "admin_action",
+            action: "Removed Admin Account",
+            target: target.email,
+            details: `Removed ${target.full_name} (${target.admin_subrole}).`,
+            actorUserId: req.user.id,
+            actorName: req.user.full_name,
+            actorRole: req.user.admin_subrole || "super_admin"
+        });
+
+        return res.json({ success: true, message: "Administrator removed." });
+    } catch (error) {
+        if (error.code === "ER_ROW_IS_REFERENCED_2" || error.code === "ER_ROW_IS_REFERENCED") {
+            return res.status(409).json({
+                success: false,
+                message: "This admin is linked to other records and cannot be removed. Disable the account instead."
+            });
+        }
+        console.error("Delete Admin Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to remove admin." });
+    }
+};
+
 // GET /api/admin/logs
 export const getActivityLogs = async (req, res) => {
     try {

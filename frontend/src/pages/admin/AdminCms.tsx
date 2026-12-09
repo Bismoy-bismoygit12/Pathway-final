@@ -3,7 +3,6 @@ import {
   Save,
   Send,
   Eye,
-  History,
   Plus,
   Trash2,
   ArrowUp,
@@ -12,7 +11,6 @@ import {
   Upload,
   CheckCircle2,
   AlertCircle,
-  RotateCcw,
   ChevronDown,
   ChevronsUpDown
 } from 'lucide-react';
@@ -112,7 +110,6 @@ export const AdminCms: React.FC = () => {
   const [draft, setDraft] = useState<any>(null);
   const [isEnabled, setIsEnabled] = useState(true);
   const [hasUnpublished, setHasUnpublished] = useState(false);
-  const [revisions, setRevisions] = useState<any[]>([]);
   const [publishSummary, setPublishSummary] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -173,7 +170,6 @@ export const AdminCms: React.FC = () => {
       setDraft(structuredClone(res.data.section.draft));
       setIsEnabled(Boolean(res.data.section.isEnabled));
       setHasUnpublished(Boolean(res.data.section.hasUnpublishedChanges));
-      setRevisions(res.data.revisions || []);
     } else {
       setError(res.error || 'Failed to load CMS section.');
     }
@@ -245,18 +241,6 @@ export const AdminCms: React.FC = () => {
     }
   };
 
-  const handleRollback = async (revId: number) => {
-    if (!window.confirm('Roll back live website content to this revision?')) return;
-    const res = await api.post(`/admin/cms/sections/${activeKey}/rollback/${revId}`);
-    if (res.success) {
-      setFeedback(res.data?.message || 'Rolled back successfully.');
-      await refreshCms();
-      loadSection(activeKey);
-    } else {
-      setError(res.error || 'Rollback failed.');
-    }
-  };
-
   const moveArrayItem = (arr: any[], idx: number, dir: -1 | 1, onUpdate: (next: any[]) => void) => {
     const target = idx + dir;
     if (target < 0 || target >= arr.length) return;
@@ -272,7 +256,7 @@ export const AdminCms: React.FC = () => {
         <div>
           <h1 className="text-2xl font-extrabold">Dynamic Website CMS</h1>
           <p className="text-slate-500">
-            Edit drafts, preview privately, publish live to MySQL, and roll back revisions.
+            Edit drafts, preview privately, and publish live to the website.
           </p>
         </div>
 
@@ -355,8 +339,8 @@ export const AdminCms: React.FC = () => {
           Loading section editor...
         </div>
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-          <div className="xl:col-span-3 space-y-4">
+        <div className="max-w-5xl">
+          <div className="space-y-4">
             {/* Section Enable Toggle */}
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap gap-3 items-center justify-between">
               <div>
@@ -1115,38 +1099,6 @@ export const AdminCms: React.FC = () => {
             )}
           </div>
 
-          {/* Revision History Sidebar */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 h-fit xl:sticky xl:top-4">
-            <h2 className="font-bold text-sm flex items-center gap-1.5">
-              <History className="w-4 h-4 text-blue-600" />
-              <span>Revision History</span>
-            </h2>
-            {revisions.length === 0 ? (
-              <p className="text-slate-400">No published revisions yet.</p>
-            ) : (
-              <div className="space-y-2.5 max-h-[540px] overflow-y-auto">
-                {revisions.map((rev) => (
-                  <div key={rev.id} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border space-y-1">
-                    <div className="flex items-center justify-between font-bold">
-                      <span>v{rev.version_number}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleRollback(rev.id)}
-                        className="text-blue-600 hover:underline flex items-center gap-1 text-[11px]"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        <span>Restore</span>
-                      </button>
-                    </div>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300">{rev.summary}</p>
-                    <p className="text-[10px] text-slate-400">
-                      {rev.published_by} &bull; {new Date(rev.published_at).toLocaleString()}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       )}
 
