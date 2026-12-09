@@ -2,94 +2,89 @@ import { api } from './api';
 
 export interface PaymentRecord {
   id: string;
+  dbId?: number;
   userId: string;
   type: 'subscription' | 'consultation';
   title: string;
   titleBn: string;
   amountBDT: number;
-  method: 'bkash' | 'nagad' | 'card' | 'clinic';
-  status: 'completed' | 'refunded';
+  method: 'bkash' | 'nagad' | 'card' | 'cash' | 'other';
+  gatewayMode?: 'manual' | 'api';
+  payerNumber?: string | null;
+  // completed = verified/paid, pending = waiting for admin check, failed = rejected or cancelled
+  status: 'completed' | 'pending' | 'failed' | 'refunded';
+  adminNote?: string | null;
+  appointmentId?: string | null;
   date: string;
   referenceId: string;
 }
 
-const PAYMENTS_KEY = 'pathway_payment_records';
-
-function getSeedPayments(): PaymentRecord[] {
-  return [
-    {
-      id: 'pay-1',
-      userId: 'user-shanto',
-      type: 'consultation',
-      title: 'Consultation with Prof. Dr. Tanvir Ahmed',
-      titleBn: 'অধ্যাপক ডাঃ তানভীর আহমেদের অনলাইন ভিজিট ফি',
-      amountBDT: 2000,
-      method: 'bkash',
-      status: 'completed',
-      date: '2026-11-09',
-      referenceId: 'BKASH-TXN-884912'
-    }
-  ];
+export interface PublicPaymentMethod {
+  id: 'bkash' | 'nagad' | 'cash';
+  displayName: string;
+  mode: 'manual' | 'api';
+  accountType: 'personal' | 'agent' | 'merchant' | null;
+  merchantNumber: string;
+  instructionsEn: string;
+  instructionsBn: string;
 }
 
-export function getAllPayments(): PaymentRecord[] {
-  const raw = localStorage.getItem(PAYMENTS_KEY);
-  if (!raw) {
-    const seeds = getSeedPayments();
-    localStorage.setItem(PAYMENTS_KEY, JSON.stringify(seeds));
-    return seeds;
-  }
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return getSeedPayments();
-  }
+export interface SubscriptionPlan {
+  id: string;
+  months: number;
+  priceBdt: number;
+  labelEn: string;
+  labelBn: string;
+  badge?: string;
 }
 
-export function savePayments(payments: PaymentRecord[]) {
-  localStorage.setItem(PAYMENTS_KEY, JSON.stringify(payments));
+export interface PublicPaymentConfig {
+  currency: 'BDT';
+  methods: PublicPaymentMethod[];
+  subscriptionPlans: SubscriptionPlan[];
 }
 
-export function getUserPayments(userId: string): PaymentRecord[] {
-  const all = getAllPayments();
-  return all.filter((p) => p.userId === userId || String(p.userId).includes('shanto'));
-}
+const PAYMENTS_CACHE_KEY = 'pathway_payment_records';
 
+/** Payments always come from the server. The old browser-only demo records are removed. */
 export async function fetchPaymentsFromBackend(): Promise<PaymentRecord[]> {
-  try {
-    const res = await api.get('/payments/my');
-    if (res.success && res.data?.payments && Array.isArray(res.data.payments) && res.data.payments.length > 0) {
-      savePayments(res.data.payments);
-      return res.data.payments;
-    }
-  } catch (e) {
-    console.warn('Backend payments unreachable, using local storage cache', e);
+  localStorage.removeItem(PAYMENTS_CACHE_KEY);
+  const res = await api.get('/payments/my');
+  if (res.success && Array.isArray(res.data?.payments)) {
+    return res.data.payments as PaymentRecord[];
   }
-  return getAllPayments();
+  return [];
 }
 
-export async function recordPayment(payment: Omit<PaymentRecord, 'id' | 'date'>): Promise<PaymentRecord> {
-  const newRecord: PaymentRecord = {
-    ...payment,
-    id: `pay-${Date.now()}`,
-    date: new Date().toISOString().split('T')[0]
-  };
-
-  try {
-    await api.post('/payments', {
-      appointmentId: payment.referenceId || '1',
-      amount: payment.amountBDT,
-      paymentMethod: payment.method,
-      transactionReference: payment.referenceId
-    });
-  } catch (e) {
-    console.warn('Payment recording API pending', e);
+export async function fetchPaymentConfig(): Promise<PublicPaymentConfig | null> {
+  const res = await api.get('/payments/config');
+  if (res.success && res.data) {
+    return {
+      currency: 'BDT',
+      methods: res.data.methods || [],
+      subscriptionPlans: res.data.subscriptionPlans || [],
+    };
   }
+  return null;
+}
 
-  const all = getAllPayments();
-  all.unshift(newRecord);
-  savePayments(all);
-  return newRecord;
+export interface PaymentTarget {
+  purpose: 'consultation' | 'subscription';
+  appointmentId?: string;
+  planId?: string;
+}
+
+export async function submitManualPayment(
+  target: PaymentTarget,
+  method: 'bkash' | 'nagad' | 'cash',
+  transactionId?: string,
+  payerNumber?: string
+) {
+  return api.post('/payments', { ...target, paymentMethod: method, transactionId, payerNumber });
+}
+
+export async function startBkashCheckout(target: PaymentTarget) {
+  return api.post<{ bkashURL: string }>('/payments/bkash/create', target);
 }
 
 // Download receipt printable summary

@@ -972,7 +972,10 @@ export const getAdminAppointments = async (req, res) => {
             JOIN users pu ON a.patient_id = pu.id
             JOIN doctor_profiles dp ON a.doctor_id = dp.id
             JOIN users du ON dp.user_id = du.id
-            LEFT JOIN payments p ON a.id = p.appointment_id
+            LEFT JOIN payments p ON p.id = (
+                SELECT p2.id FROM payments p2 WHERE p2.appointment_id = a.id
+                ORDER BY FIELD(p2.status, 'paid', 'pending', 'refunded', 'failed'), p2.id DESC LIMIT 1
+             )
             WHERE 1 = 1
         `;
         const params = [];

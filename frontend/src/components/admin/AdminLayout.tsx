@@ -14,7 +14,9 @@ import {
   LogOut,
   ExternalLink,
   Menu,
-  X
+  X,
+  Wallet,
+  PlugZap
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { ErrorBoundary } from '../common/ErrorBoundary';
@@ -25,10 +27,12 @@ const ADMIN_NAV = [
   { to: '/admin/users', label: 'Users', icon: Users },
   { to: '/admin/doctors', label: 'Doctors', icon: Stethoscope },
   { to: '/admin/appointments', label: 'Appointments', icon: Calendar },
+  { to: '/admin/payments', label: 'Payments', icon: Wallet },
   { to: '/admin/cms', label: 'Website CMS', icon: FileEdit },
   { to: '/admin/media', label: 'Media Library', icon: ImageIcon },
   { to: '/admin/admins', label: 'Admins', icon: ShieldCheck },
   { to: '/admin/activity-logs', label: 'Activity Logs', icon: ScrollText },
+  { to: '/admin/gateways', label: 'Gateways (Pay / SMS / Images)', icon: PlugZap },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 

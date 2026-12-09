@@ -2,25 +2,62 @@ import fs from "fs/promises";
 import path from "path";
 import crypto from "crypto";
 import { v2 as cloudinary } from "cloudinary";
+import { loadSetting } from "./secureSettingsStore.js";
 
 const UPLOADS_ROOT = path.resolve(process.cwd(), "uploads");
 const PRIVATE_UPLOADS_ROOT = path.resolve(process.cwd(), "private_uploads");
 
-function isCloudinaryConfigured() {
-    return Boolean(
-        process.env.CLOUDINARY_CLOUD_NAME &&
-            process.env.CLOUDINARY_API_KEY &&
-            process.env.CLOUDINARY_API_SECRET
-    );
+export const STORAGE_SETTING_KEY = "storage_cloudinary";
+export const STORAGE_SECRET_PATHS = ["apiSecret"];
+
+let cachedCreds = { at: 0, value: null };
+
+export function invalidateStorageCache() {
+    cachedCreds = { at: 0, value: null };
 }
 
-function configureCloudinary() {
+/**
+ * Cloudinary credentials: Admin panel (Settings stored in DB) first, then env vars.
+ * Cached for 60s so uploads don't hit the DB every time.
+ */
+export async function getCloudinaryCredentials() {
+    if (cachedCreds.value && Date.now() - cachedCreds.at < 60000) return cachedCreds.value;
+    const { value: db } = await loadSetting(STORAGE_SETTING_KEY, STORAGE_SECRET_PATHS);
+    const creds =
+        db?.enabled !== false && db?.cloudName && db?.apiKey && db?.apiSecret
+            ? { cloudName: db.cloudName, apiKey: db.apiKey, apiSecret: db.apiSecret, source: "admin_panel" }
+            : process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET
+            ? {
+                  cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+                  apiKey: process.env.CLOUDINARY_API_KEY,
+                  apiSecret: process.env.CLOUDINARY_API_SECRET,
+                  source: "env"
+              }
+            : null;
+    cachedCreds = { at: Date.now(), value: creds };
+    return creds;
+}
+
+async function isCloudinaryConfigured() {
+    return Boolean(await getCloudinaryCredentials());
+}
+
+async function configureCloudinary(override) {
+    const creds = override || (await getCloudinaryCredentials());
     cloudinary.config({
-        cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-        api_key: process.env.CLOUDINARY_API_KEY,
-        api_secret: process.env.CLOUDINARY_API_SECRET,
+        cloud_name: creds?.cloudName,
+        api_key: creds?.apiKey,
+        api_secret: creds?.apiSecret,
         secure: true
     });
+}
+
+/** Used by the admin "Test connection" button. */
+export async function testCloudinaryCredentials(creds) {
+    await configureCloudinary(creds);
+    const result = await cloudinary.api.ping();
+    await configureCloudinary();
+    return result?.status === "ok";
 }
 
 function sanitizeExt(originalName, mimeType) {
@@ -32,8 +69,8 @@ function sanitizeExt(originalName, mimeType) {
     return ".jpg";
 }
 
-function uploadBufferToCloudinary(buffer, options) {
-    configureCloudinary();
+async function uploadBufferToCloudinary(buffer, options) {
+    await configureCloudinary();
     return new Promise((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream(options, (error, result) => {
             if (error) return reject(error);
@@ -50,7 +87,7 @@ export async function storePublicMedia(file) {
     const ext = sanitizeExt(file.originalname, file.mimetype);
     const uniqueName = `${Date.now()}_${crypto.randomBytes(6).toString("hex")}${ext}`;
 
-    if (isCloudinaryConfigured()) {
+    if (await isCloudinaryConfigured()) {
         const result = await uploadBufferToCloudinary(file.buffer, {
             folder: "pathway_cms",
             resource_type: "image",
@@ -80,8 +117,8 @@ export async function storePublicMedia(file) {
 
 export async function deletePublicMediaAsset(publicId, storageProvider) {
     if (!publicId) return;
-    if (storageProvider === "cloudinary" && isCloudinaryConfigured()) {
-        configureCloudinary();
+    if (storageProvider === "cloudinary" && (await isCloudinaryConfigured())) {
+        await configureCloudinary();
         await cloudinary.uploader.destroy(publicId).catch(() => {});
         return;
     }
@@ -102,7 +139,7 @@ export async function storePrivateDocument(file, subfolder = "documents") {
     const uniqueName = `${Date.now()}_${crypto.randomBytes(8).toString("hex")}${ext}`;
 
     // Store on protected private disk locally, or Cloudinary authenticated storage in production/serverless
-    if (isCloudinaryConfigured() && (process.env.VERCEL || process.env.NODE_ENV === "production")) {
+    if (await isCloudinaryConfigured()) {
         const isPdf = file.mimetype === "application/pdf";
         const result = await uploadBufferToCloudinary(file.buffer, {
             folder: `pathway_private/${safeFolder}`,
@@ -131,8 +168,8 @@ export async function storePrivateDocument(file, subfolder = "documents") {
 }
 
 export async function readPrivateDocumentStreamInfo(storagePath, storageProvider) {
-    if (storageProvider === "cloudinary" && isCloudinaryConfigured()) {
-        configureCloudinary();
+    if (storageProvider === "cloudinary" && (await isCloudinaryConfigured())) {
+        await configureCloudinary();
         const isPdf = storagePath.toLowerCase().endsWith(".pdf");
         const signedUrl = cloudinary.url(storagePath, {
             resource_type: isPdf ? "raw" : "image",

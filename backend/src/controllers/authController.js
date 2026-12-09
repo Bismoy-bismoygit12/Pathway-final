@@ -84,7 +84,17 @@ async function issueEmailVerificationToken(conn, userId) {
     return rawToken;
 }
 
+function effectivePlan(row) {
+    if (row.plan !== "premium") return { plan: row.plan || "free", renewal: null };
+    if (!row.plan_expires_at) return { plan: "premium", renewal: null };
+    const expires = new Date(row.plan_expires_at);
+    const renewal = Number.isNaN(expires.getTime()) ? null : expires.toISOString().split("T")[0];
+    const endOfExpiryDay = new Date(expires.getTime() + 24 * 60 * 60 * 1000);
+    return { plan: endOfExpiryDay > new Date() ? "premium" : "free", renewal };
+}
+
 function sanitizeUser(row, doctorProfile = null) {
+    const { plan, renewal } = effectivePlan(row);
     return {
         id: row.id,
         full_name: row.full_name,
@@ -93,7 +103,8 @@ function sanitizeUser(row, doctorProfile = null) {
         city: row.city || null,
         role: row.role,
         admin_subrole: row.admin_subrole || null,
-        plan: row.plan || "free",
+        plan,
+        plan_expires_at: renewal,
         profile_image: row.profile_image || null,
         email_verified: Boolean(row.email_verified),
         account_status: row.account_status || "active",
@@ -695,7 +706,7 @@ export const loginUser = async (req, res) => {
 
         const [rows] = await pool.execute(
             `SELECT id, full_name, email, phone, city, password_hash, role, admin_subrole,
-                    plan, profile_image, is_active, account_status, email_verified, created_at
+                    plan, plan_expires_at, profile_image, is_active, account_status, email_verified, created_at
              FROM users
              WHERE email = ?
              LIMIT 1`,
@@ -967,7 +978,7 @@ export const getCurrentUser = async (req, res) => {
     try {
         const [rows] = await pool.execute(
             `SELECT id, full_name, email, phone, city, role, admin_subrole,
-                    plan, profile_image, is_active, account_status, email_verified, created_at
+                    plan, plan_expires_at, profile_image, is_active, account_status, email_verified, created_at
              FROM users
              WHERE id = ? AND is_active = TRUE
              LIMIT 1`,

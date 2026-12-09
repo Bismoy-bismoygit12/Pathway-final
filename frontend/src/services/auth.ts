@@ -37,6 +37,7 @@ export function mapBackendUserToFrontend(backendUser: any): User {
     customAvatarUrl: backendUser.profile_image || undefined,
     status: backendUser.account_status === 'paused' ? 'paused' : backendUser.account_status === 'locked' ? 'locked' : 'active',
     plan: backendUser.plan === 'premium' ? 'premium' : 'free',
+    planRenewalDate: backendUser.plan_expires_at || undefined,
     consents: {
       terms: true,
       aiHelp: true,

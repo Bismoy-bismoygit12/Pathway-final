@@ -20,6 +20,9 @@ const pool = connectionUri
           connectionLimit: Number(process.env.DB_POOL_LIMIT) || 10,
           queueLimit: 0,
           charset: "utf8mb4",
+          enableKeepAlive: true,
+          keepAliveInitialDelay: 10000,
+          connectTimeout: 20000,
           ssl: sslConfig
       })
     : mysql.createPool({
@@ -32,7 +35,17 @@ const pool = connectionUri
           connectionLimit: Number(process.env.DB_POOL_LIMIT) || 10,
           queueLimit: 0,
           charset: "utf8mb4",
+          enableKeepAlive: true,
+          keepAliveInitialDelay: 10000,
+          connectTimeout: 20000,
           ssl: sslConfig
       });
+
+// Without this listener a dropped idle connection can emit an unhandled 'error' and kill the process.
+pool.on?.("connection", (connection) => {
+    connection.on?.("error", (err) => {
+        console.error("MySQL connection error:", err.code || err.message);
+    });
+});
 
 export default pool;

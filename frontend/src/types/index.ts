@@ -174,7 +174,7 @@ export interface Appointment {
   status: AppointmentStatus;
   feeBDT: number;
   paymentMethod: 'bkash' | 'nagad' | 'card' | 'pay_at_clinic';
-  paymentStatus: 'paid' | 'pending' | 'refunded';
+  paymentStatus: 'paid' | 'pending' | 'refunded' | 'failed' | 'unpaid';
   reason?: string;
   concernsList?: string[];
   sharedData: {

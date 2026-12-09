@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import pool from "../config/db.js";
 import { logAdminActivity } from "../services/adminLogService.js";
 import { deletePublicMediaAsset, storePublicMedia } from "../services/storageService.js";
@@ -28,7 +30,13 @@ export const listMediaAssets = async (req, res) => {
             success: true,
             assets: rows.map((r) => ({
                 ...r,
-                tags: typeof r.tags_json === "string" ? JSON.parse(r.tags_json || "[]") : r.tags_json || []
+                tags: typeof r.tags_json === "string" ? JSON.parse(r.tags_json || "[]") : r.tags_json || [],
+                // Files saved on the server disk disappear when Railway redeploys. Flag them so the
+                // admin knows which images to upload again (they go to Cloudinary once it is set up).
+                fileMissing:
+                    r.storage_provider === "local_asset" &&
+                    String(r.url || "").startsWith("/uploads/media/") &&
+                    !fs.existsSync(path.resolve(process.cwd(), "uploads", "media", path.basename(r.url)))
             }))
         });
     } catch (error) {

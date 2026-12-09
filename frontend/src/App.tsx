@@ -77,6 +77,8 @@ import { AdminMedia } from './pages/admin/AdminMedia';
 import { AdminAdmins } from './pages/admin/AdminAdmins';
 import { AdminLogs } from './pages/admin/AdminLogs';
 import { AdminSettings } from './pages/admin/AdminSettings';
+import { AdminPayments } from './pages/admin/AdminPayments';
+import { AdminGateways } from './pages/admin/AdminGateways';
 
 import { UserRole } from './types';
 
@@ -162,6 +164,8 @@ const AppContent: React.FC = () => {
           <Route path="media" element={<AdminMedia />} />
           <Route path="admins" element={<AdminAdmins />} />
           <Route path="activity-logs" element={<AdminLogs />} />
+          <Route path="payments" element={<AdminPayments />} />
+          <Route path="gateways" element={<AdminGateways />} />
           <Route path="settings" element={<AdminSettings />} />
         </Route>
         <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />

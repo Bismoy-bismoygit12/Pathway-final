@@ -11,6 +11,7 @@ import {
 import { fetchDoctorByIdFromBackend, fetchDoctorSlotsFromBackend } from '../services/doctors';
 import { createAppointment, downloadAppointmentIcs } from '../services/appointments';
 import { resolveMediaUrl } from '../services/api';
+import { fetchPaymentConfig, submitManualPayment, PublicPaymentMethod } from '../services/payments';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { ConsentSwitch } from '../components/common/ConsentSwitch';
@@ -34,10 +35,19 @@ export const BookVisit: React.FC = () => {
   const [reason, setReason] = useState('');
   const [consentShare, setConsentShare] = useState(false);
   const [agreedPolicy, setAgreedPolicy] = useState(false);
-  const [paymentChoice, setPaymentChoice] = useState<'bkash' | 'nagad' | 'card' | 'cash'>('bkash');
+  const [paymentChoice, setPaymentChoice] = useState<'bkash' | 'nagad' | 'cash' | 'later'>('later');
+  const [payMethods, setPayMethods] = useState<PublicPaymentMethod[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [confirmedBooking, setConfirmedBooking] = useState<Appointment | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchPaymentConfig().then((cfg) => {
+      const list = cfg?.methods || [];
+      setPayMethods(list);
+      if (list.length > 0) setPaymentChoice(list[0].id);
+    });
+  }, []);
 
   useEffect(() => {
     if (!doctorId) return;
@@ -81,7 +91,7 @@ export const BookVisit: React.FC = () => {
       mode,
       concerns: reason,
       consentToShareData: consentShare,
-      paymentMethod: paymentChoice,
+      paymentMethod: paymentChoice === 'later' ? 'bkash' : paymentChoice,
     });
     setSubmitting(false);
 
@@ -92,6 +102,9 @@ export const BookVisit: React.FC = () => {
     }
 
     setConfirmedBooking(res.appointment);
+    if (paymentChoice === 'cash') {
+      await submitManualPayment({ purpose: 'consultation', appointmentId: res.appointment.id }, 'cash');
+    }
     setStep(4);
   };
 
@@ -222,12 +235,13 @@ export const BookVisit: React.FC = () => {
           <div className="space-y-4 text-xs">
             <h2 className="text-lg font-bold">3. Payment (BDT {doctor.feeBDT})</h2>
             <div className="space-y-2">
-              {[
-                { id: 'bkash', label: 'bKash Mobile Payment' },
-                { id: 'nagad', label: 'Nagad Digital Wallet' },
-                { id: 'card', label: 'Debit / Credit Card' },
-                { id: 'cash', label: 'Pay at Clinic' },
-              ].map((opt) => (
+              {(payMethods.length > 0
+                ? payMethods.map((m) => ({
+                    id: m.id,
+                    label: m.id === 'cash' ? m.displayName : `${m.displayName} (pay after booking)`,
+                  }))
+                : [{ id: 'later', label: 'Pay later (online payment is not set up yet)' }]
+              ).map((opt) => (
                 <label key={opt.id} className="flex items-center gap-3 p-3 rounded-xl border cursor-pointer">
                   <input
                     type="radio"
@@ -259,6 +273,21 @@ export const BookVisit: React.FC = () => {
             <p className="text-xs text-stone-500">
               Booking ID: <strong>{confirmedBooking.id}</strong> &bull; {confirmedBooking.date} at {confirmedBooking.time}
             </p>
+            {(paymentChoice === 'bkash' || paymentChoice === 'nagad') && (
+              <button
+                onClick={() =>
+                  navigate(
+                    `/payment-gateway?type=appointment&appointmentId=${encodeURIComponent(confirmedBooking.id)}&method=${paymentChoice}`
+                  )
+                }
+                className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm"
+              >
+                Pay ৳{doctor.feeBDT} now
+              </button>
+            )}
+            {paymentChoice === 'cash' && (
+              <p className="text-xs text-stone-600">Please pay the fee at the clinic on your visit day.</p>
+            )}
             <div className="flex justify-center gap-3">
               <button onClick={() => downloadAppointmentIcs(confirmedBooking)} className="px-4 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5">
                 <Download className="w-4 h-4" />

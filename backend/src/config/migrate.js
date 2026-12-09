@@ -1,4 +1,5 @@
 import pool from "./db.js";
+import { ensureSchema } from "./schema.js";
 
 async function columnExists(conn, tableName, columnName) {
     const [rows] = await conn.execute(
@@ -326,6 +327,9 @@ export async function runMigrations() {
                 UNIQUE KEY migration_name (migration_name)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         `);
+
+        // Create any missing tables/columns first so a brand-new database works.
+        await ensureSchema(conn);
 
         const [appliedRows] = await conn.execute(`SELECT migration_name FROM migrations_history`);
         const applied = new Set(appliedRows.map((r) => r.migration_name));

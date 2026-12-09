@@ -96,18 +96,12 @@ export const createAppointment = async (req, res) => {
 
         const appointmentId = aptResult.insertId;
         const finalFee = Number(docRows[0].consultation_fee) || 1500;
+        // No payment row is created here. The patient pays afterwards from the payment page
+        // (manual TrxID verified by admin, or bKash API), so a booking is never marked "paid" by itself.
         const validPayMethod = ["bkash", "nagad", "card", "cash", "other"].includes(paymentMethod)
             ? paymentMethod
             : "bkash";
-        const payStatus = validPayMethod === "cash" ? "pending" : "paid";
-        const txnRef = `TXN-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
-
-        await connection.execute(
-            `INSERT INTO payments
-             (appointment_id, amount, currency, payment_method, transaction_reference, status, paid_at)
-             VALUES (?, ?, 'BDT', ?, ?, ?, ${payStatus === "paid" ? "NOW()" : "NULL"})`,
-            [appointmentId, finalFee, validPayMethod, txnRef, payStatus]
-        );
+        const payStatus = "unpaid";
 
         await connection.execute(
             `INSERT INTO notifications (user_id, title, message, notification_type, is_read)
@@ -181,12 +175,17 @@ export const getMyAppointments = async (req, res) => {
                     pu.full_name AS patientName, pu.email AS patientEmail, pu.phone AS patientPhone,
                     du.full_name AS doctorName, du.profile_image AS doctorPhoto,
                     dp.hospital AS doctorHospital, dp.designation AS doctorTitle,
-                    p.amount AS feeBDT, p.payment_method, p.status AS paymentStatus
+                    COALESCE(p.amount, dp.consultation_fee) AS feeBDT, p.payment_method, p.status AS paymentStatus
                 FROM appointments a
                 JOIN doctor_profiles dp ON a.doctor_id = dp.id
                 JOIN users du ON dp.user_id = du.id
                 JOIN users pu ON a.patient_id = pu.id
-                LEFT JOIN payments p ON a.id = p.appointment_id
+                LEFT JOIN payments p ON p.id = (
+                    SELECT p2.id FROM payments p2
+                    WHERE p2.appointment_id = a.id
+                    ORDER BY FIELD(p2.status, 'paid', 'pending', 'refunded', 'failed'), p2.id DESC
+                    LIMIT 1
+                )
                 WHERE dp.user_id = ?
                 ORDER BY a.scheduled_at DESC
             `;
@@ -198,11 +197,16 @@ export const getMyAppointments = async (req, res) => {
                     a.consultation_mode, a.concerns, a.doctor_note, a.consent_to_share_data, a.status, a.created_at,
                     du.full_name AS doctorName, du.profile_image AS doctorPhoto,
                     dp.hospital AS doctorHospital, dp.designation AS doctorTitle,
-                    p.amount AS feeBDT, p.payment_method, p.status AS paymentStatus
+                    COALESCE(p.amount, dp.consultation_fee) AS feeBDT, p.payment_method, p.status AS paymentStatus
                 FROM appointments a
                 JOIN doctor_profiles dp ON a.doctor_id = dp.id
                 JOIN users du ON dp.user_id = du.id
-                LEFT JOIN payments p ON a.id = p.appointment_id
+                LEFT JOIN payments p ON p.id = (
+                    SELECT p2.id FROM payments p2
+                    WHERE p2.appointment_id = a.id
+                    ORDER BY FIELD(p2.status, 'paid', 'pending', 'refunded', 'failed'), p2.id DESC
+                    LIMIT 1
+                )
                 WHERE a.patient_id = ?
                 ORDER BY a.scheduled_at DESC
             `;
@@ -230,7 +234,7 @@ export const getMyAppointments = async (req, res) => {
                 status: r.status,
                 feeBDT: Number(r.feeBDT) || 0,
                 paymentMethod: r.payment_method || "bkash",
-                paymentStatus: r.paymentStatus || "pending",
+                paymentStatus: r.paymentStatus || "unpaid",
                 reason: r.concerns || "",
                 doctorNote: r.doctor_note || null,
                 concernsList: r.concerns ? [r.concerns] : [],

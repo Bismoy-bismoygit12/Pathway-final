@@ -131,6 +131,11 @@ export const AdminMedia: React.FC = () => {
               <div className="p-4 space-y-2">
                 <div className="font-bold truncate">{a.file_name}</div>
                 <div className="text-[11px] text-slate-500">{a.alt_text_en || 'No alt text'} &bull; {a.storage_provider}</div>
+                {a.fileMissing && (
+                  <div className="text-[11px] font-semibold text-rose-600">
+                    File missing (lost on server redeploy). Set up Cloudinary in Gateways, then use Replace to upload it again.
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-2 pt-2">
                   <button
                     type="button"

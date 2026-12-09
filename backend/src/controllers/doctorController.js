@@ -1,4 +1,24 @@
 import pool from "../config/db.js";
+import { sendEventSms } from "../services/smsService.js";
+
+async function notifyAppointmentConfirmedSms(appointmentId) {
+    const [rows] = await pool.execute(
+        `SELECT u.phone, a.scheduled_at, du.full_name AS doctorName
+         FROM appointments a
+         JOIN users u ON a.patient_id = u.id
+         JOIN doctor_profiles dp ON a.doctor_id = dp.id
+         JOIN users du ON dp.user_id = du.id
+         WHERE a.id = ? LIMIT 1`,
+        [appointmentId]
+    );
+    if (!rows[0]?.phone) return;
+    const when = new Date(rows[0].scheduled_at).toLocaleString("en-GB", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" });
+    await sendEventSms(
+        "appointmentConfirmed",
+        rows[0].phone,
+        `Pathway: your appointment with ${rows[0].doctorName} on ${when} is confirmed.`
+    );
+}
 import { isEmailVerificationBypassed } from "../middleware/authMiddleware.js";
 import { readPrivateDocumentStreamInfo, storePrivateDocument } from "../services/storageService.js";
 import { logAdminActivity } from "../services/adminLogService.js";
@@ -535,7 +555,10 @@ export const getDoctorAssignedAppointments = async (req, res) => {
                     p.amount AS feeBDT, p.payment_method, p.status AS paymentStatus
              FROM appointments a
              JOIN users pu ON a.patient_id = pu.id
-             LEFT JOIN payments p ON a.id = p.appointment_id
+             LEFT JOIN payments p ON p.id = (
+                SELECT p2.id FROM payments p2 WHERE p2.appointment_id = a.id
+                ORDER BY FIELD(p2.status, 'paid', 'pending', 'refunded', 'failed'), p2.id DESC LIMIT 1
+             )
              WHERE a.doctor_id = ?
              ORDER BY a.scheduled_at DESC`,
             [req.doctorProfileId]
@@ -575,6 +598,9 @@ export const updateDoctorAppointmentStatus = async (req, res) => {
             return res.status(404).json({ success: false, message: "Appointment not found or unauthorized." });
         }
 
+        if (status === "confirmed") {
+            notifyAppointmentConfirmedSms(aptId).catch(() => {});
+        }
         return res.json({ success: true, message: `Appointment marked as ${status}.` });
     } catch (error) {
         console.error("Doctor Update Appointment Error:", error);

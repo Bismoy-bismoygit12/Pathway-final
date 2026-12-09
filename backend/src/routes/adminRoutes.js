@@ -38,6 +38,18 @@ import {
     replaceMediaAsset,
     uploadMediaAsset
 } from "../controllers/mediaController.js";
+import {
+    getPaymentGatewayConfig,
+    getSmsGatewayConfig,
+    getStorageConfig,
+    listPaymentsAdmin,
+    reviewPaymentAdmin,
+    testBkashGateway,
+    testSmsGateway,
+    updatePaymentGatewayConfig,
+    updateSmsGatewayConfig,
+    updateStorageConfig
+} from "../controllers/gatewayAdminController.js";
 import { authorize, protect, requireAdminPermission } from "../middleware/authMiddleware.js";
 import { uploadImageMiddleware } from "../middleware/uploadMiddleware.js";
 
@@ -107,5 +119,19 @@ router.put("/settings", requireAdminPermission("settings:write"), updatePlatform
 router.get("/settings/email-gateway", requireAdminPermission("settings:read"), getEmailGatewayConfig);
 router.put("/settings/email-gateway", requireAdminPermission("settings:write"), updateEmailGatewayConfig);
 router.post("/settings/email-gateway/test", requireAdminPermission("settings:write"), testEmailGatewayConfig);
+
+// Dynamic Payment Gateway (bKash / Nagad), SMS Gateway, and Image Storage (Cloudinary)
+router.get("/settings/payment-gateway", requireAdminPermission("settings:read"), getPaymentGatewayConfig);
+router.put("/settings/payment-gateway", requireAdminPermission("settings:write"), updatePaymentGatewayConfig);
+router.post("/settings/payment-gateway/test-bkash", requireAdminPermission("settings:write"), testBkashGateway);
+router.get("/settings/sms-gateway", requireAdminPermission("settings:read"), getSmsGatewayConfig);
+router.put("/settings/sms-gateway", requireAdminPermission("settings:write"), updateSmsGatewayConfig);
+router.post("/settings/sms-gateway/test", requireAdminPermission("settings:write"), testSmsGateway);
+router.get("/settings/storage", requireAdminPermission("settings:read"), getStorageConfig);
+router.put("/settings/storage", requireAdminPermission("settings:write"), updateStorageConfig);
+
+// Payments verification
+router.get("/payments", requireAdminPermission("payments:read"), listPaymentsAdmin);
+router.patch("/payments/:id", requireAdminPermission("payments:write"), reviewPaymentAdmin);
 
 export default router;

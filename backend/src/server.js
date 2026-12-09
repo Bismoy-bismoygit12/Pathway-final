@@ -5,6 +5,7 @@ import helmet from "helmet";
 import dotenv from "dotenv";
 
 import pool from "./config/db.js";
+import { isAllowedOrigin } from "./config/origins.js";
 import { runMigrations } from "./config/migrate.js";
 import { initializeSuperAdmin } from "./services/superAdminInit.js";
 
@@ -33,41 +34,11 @@ app.use(
     })
 );
 
-const configuredOrigins = [
-    process.env.FRONTEND_URL,
-    process.env.CLIENT_URL,
-    ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(",") : []),
-    ...(process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(",") : []),
-    "http://localhost:3000",
-    "http://localhost:3001",
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://127.0.0.1:3000",
-    "http://127.0.0.1:3001",
-    "http://127.0.0.1:5173"
-]
-    .map((o) => o?.trim().replace(/\/+$/, ""))
-    .filter(Boolean);
-
-const DEV_LOCAL_ORIGIN_REGEX = /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/i;
-const VERCEL_ORIGIN_REGEX = /^https:\/\/([a-z0-9-]+\.)+vercel\.app$/i;
-
 app.use(
     cors({
         origin: (origin, callback) => {
             if (!origin) return callback(null, true);
-            const normalizedOrigin = origin.replace(/\/+$/, "");
-            if (configuredOrigins.includes(normalizedOrigin) || VERCEL_ORIGIN_REGEX.test(normalizedOrigin)) {
-                return callback(null, true);
-            }
-            if (process.env.NODE_ENV !== "production") {
-                if (
-                    DEV_LOCAL_ORIGIN_REGEX.test(normalizedOrigin) ||
-                    normalizedOrigin.endsWith(".netlify.app")
-                ) {
-                    return callback(null, true);
-                }
-            }
+            if (isAllowedOrigin(origin)) return callback(null, true);
             return callback(new Error("Origin not allowed by CORS"));
         },
         credentials: true
@@ -185,22 +156,42 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-async function startServer() {
-    try {
-        const connection = await pool.getConnection();
-        console.log("MySQL Database connected successfully!");
-        connection.release();
-
-        await ensureBackendInitialized();
-
-        app.listen(PORT, () => {
-            console.log(`Pathway Backend running on port ${PORT}`);
-        });
-    } catch (error) {
-        console.error("Failed to connect to MySQL:", error.message);
-        process.exit(1);
+async function connectWithRetry() {
+    let attempt = 0;
+    // Keep retrying in the background: the API stays up and /api/health reports "Degraded"
+    // instead of the whole process exiting (which made Railway restart-loop on DB hiccups).
+    for (;;) {
+        attempt += 1;
+        try {
+            const connection = await pool.getConnection();
+            connection.release();
+            console.log("MySQL Database connected successfully!");
+            await ensureBackendInitialized();
+            console.log("Database schema and migrations are ready.");
+            return;
+        } catch (error) {
+            const waitMs = Math.min(30000, 2000 * attempt);
+            console.error(
+                `Database not ready (attempt ${attempt}): ${error.message}. Retrying in ${Math.round(waitMs / 1000)}s...`
+            );
+            await new Promise((resolve) => setTimeout(resolve, waitMs));
+        }
     }
 }
+
+function startServer() {
+    app.listen(PORT, () => {
+        console.log(`Pathway Backend running on port ${PORT}`);
+    });
+    connectWithRetry();
+}
+
+process.on("unhandledRejection", (reason) => {
+    console.error("Unhandled promise rejection:", reason?.message || reason);
+});
+process.on("uncaughtException", (error) => {
+    console.error("Uncaught exception:", error?.message || error);
+});
 
 if (!process.env.VERCEL && process.env.NODE_ENV !== "test") {
     startServer();

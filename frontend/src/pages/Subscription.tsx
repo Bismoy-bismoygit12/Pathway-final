@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useNotifications } from '../context/NotificationContext';
-import { getUserPayments, downloadReceipt, PaymentRecord } from '../services/payments';
+import { fetchPaymentsFromBackend, fetchPaymentConfig, downloadReceipt, PaymentRecord, SubscriptionPlan } from '../services/payments';
 import { Check, ShieldCheck, Download, AlertCircle, Sparkles, CreditCard } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -12,27 +12,43 @@ export const SubscriptionPage: React.FC = () => {
   const { addNotification } = useNotifications();
   const navigate = useNavigate();
 
-  const [billingCycle, setBillingCycle] = useState<'monthly' | '3month' | 'yearly'>('monthly');
+  const [billingCycle, setBillingCycle] = useState<string>('monthly');
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelFeedback, setCancelFeedback] = useState('');
+  const [history, setHistory] = useState<PaymentRecord[]>([]);
+  const [planList, setPlanList] = useState<SubscriptionPlan[]>([
+    { id: 'monthly', months: 1, priceBdt: 50, labelEn: '1 Month', labelBn: '১ মাস', badge: '' },
+    { id: '3month', months: 3, priceBdt: 135, labelEn: '3 Months', labelBn: '৩ মাস', badge: '10% OFF' },
+    { id: 'yearly', months: 12, priceBdt: 480, labelEn: '1 Year', labelBn: '১ বছর', badge: '20% OFF' },
+  ]);
+
+  useEffect(() => {
+    fetchPaymentsFromBackend().then(setHistory).catch(() => setHistory([]));
+    fetchPaymentConfig().then((cfg) => {
+      if (cfg?.subscriptionPlans?.length) {
+        setPlanList(cfg.subscriptionPlans);
+        setBillingCycle((prev) => (cfg.subscriptionPlans.some((p) => p.id === prev) ? prev : cfg.subscriptionPlans[0].id));
+      }
+    });
+  }, []);
 
   if (!user) return null;
 
   const isPremium = user.plan === 'premium';
-  const history: PaymentRecord[] = getUserPayments(user.id);
 
-  const plans = {
-    monthly: { bdt: 50, months: 1, discount: null, label: language === 'bn' ? '১ মাস' : '1 Month' },
-    '3month': { bdt: 135, months: 3, discount: '10% OFF', label: language === 'bn' ? '৩ মাস' : '3 Months' },
-    yearly: { bdt: 480, months: 12, discount: '20% OFF', label: language === 'bn' ? '১ বছর' : '1 Year' },
-  };
+  // Prices come from Admin > Payments & Gateways, so they can be changed without a code update.
+  const plans: Record<string, { bdt: number; months: number; discount: string | null; label: string }> = Object.fromEntries(
+    planList.map((p) => [
+      p.id,
+      { bdt: p.priceBdt, months: p.months, discount: p.badge || null, label: language === 'bn' ? p.labelBn : p.labelEn },
+    ])
+  );
+  const firstPlanId = planList[0]?.id || 'monthly';
+  const activeCycle: string = plans[billingCycle] ? billingCycle : firstPlanId;
 
-  const handleUpgrade = (cycle: 'monthly' | '3month' | 'yearly') => {
-    const chosen = plans[cycle];
-    const txnId = 'TXN-' + Math.floor(100000 + Math.random() * 900000);
-
-    // Navigate to payment gateway to complete
-    navigate(`/payment-gateway?txnId=${txnId}&type=subscription&amount=${chosen.bdt}&months=${chosen.months}&cycle=${cycle}`);
+  const handleUpgrade = (cycle: string) => {
+    const chosen = plans[cycle] ? cycle : firstPlanId;
+    navigate(`/payment-gateway?type=subscription&plan=${encodeURIComponent(chosen)}`);
   };
 
   const handleCancelSubscription = () => {
@@ -84,7 +100,7 @@ export const SubscriptionPage: React.FC = () => {
               </span>
             </div>
             <h2 className="text-xl font-bold text-stone-900 dark:text-stone-100 mt-2">
-              {isPremium ? '৳৫০ / মাস' : '৳০ / চিরকাল'}
+              {isPremium ? (language === 'bn' ? 'প্রিমিয়াম সক্রিয়' : 'Premium active') : (language === 'bn' ? '৳০ / চিরকাল' : '৳0 / forever')}
             </h2>
             <p className="text-sm text-stone-600 dark:text-stone-400 mt-1">
               {isPremium ? (
@@ -116,7 +132,7 @@ export const SubscriptionPage: React.FC = () => {
               </button>
             ) : (
               <button
-                onClick={() => handleUpgrade('monthly')}
+                onClick={() => handleUpgrade(firstPlanId)}
                 className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl transition-colors shadow-xs flex items-center gap-2"
               >
                 <Sparkles className="w-4 h-4" />
@@ -136,12 +152,12 @@ export const SubscriptionPage: React.FC = () => {
 
           {/* Billing cycle pill selector */}
           <div className="inline-flex p-1 bg-stone-100 dark:bg-stone-800 rounded-xl">
-            {(['monthly', '3month', 'yearly'] as const).map((cycle) => (
+            {planList.map((p) => p.id).map((cycle) => (
               <button
                 key={cycle}
                 onClick={() => setBillingCycle(cycle)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
-                  billingCycle === cycle
+                  activeCycle === cycle
                     ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs'
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
                 }`}
@@ -230,10 +246,10 @@ export const SubscriptionPage: React.FC = () => {
               </div>
               <div className="mt-4 flex items-baseline gap-1">
                 <span className="text-3xl font-extrabold text-stone-900 dark:text-stone-100">
-                  {formatBDT(plans[billingCycle].bdt)}
+                  {formatBDT(plans[activeCycle].bdt)}
                 </span>
                 <span className="text-stone-500 text-sm">
-                  / {plans[billingCycle].label}
+                  / {plans[activeCycle].label}
                 </span>
               </div>
               <p className="text-sm text-stone-600 dark:text-stone-400 mt-2">
@@ -269,12 +285,12 @@ export const SubscriptionPage: React.FC = () => {
             <div className="mt-8 pt-4 border-t border-blue-200 dark:border-blue-900/40">
               <button
                 disabled={isPremium}
-                onClick={() => handleUpgrade(billingCycle)}
+                onClick={() => handleUpgrade(activeCycle)}
                 className="w-full py-2.5 text-center text-sm font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 transition-colors shadow-xs"
               >
                 {isPremium
                   ? (language === 'bn' ? 'বর্তমান সক্রিয়' : 'Current Active Plan')
-                  : (language === 'bn' ? `আপগ্রেড করুন (${formatBDT(plans[billingCycle].bdt)})` : `Upgrade for ${formatBDT(plans[billingCycle].bdt)}`)}
+                  : (language === 'bn' ? `আপগ্রেড করুন (${formatBDT(plans[activeCycle].bdt)})` : `Upgrade for ${formatBDT(plans[activeCycle].bdt)}`)}
               </button>
             </div>
           </div>
@@ -332,8 +348,23 @@ export const SubscriptionPage: React.FC = () => {
                         {formatBDT(tx.amountBDT)}
                       </td>
                       <td className="py-3 px-4">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
-                          {tx.status}
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+                            tx.status === 'completed'
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                              : tx.status === 'pending'
+                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                          }`}
+                          title={tx.adminNote || undefined}
+                        >
+                          {tx.status === 'completed'
+                            ? (language === 'bn' ? 'সম্পন্ন' : 'Paid')
+                            : tx.status === 'pending'
+                              ? (language === 'bn' ? 'যাচাই চলছে' : 'Verifying')
+                              : tx.status === 'refunded'
+                                ? (language === 'bn' ? 'ফেরত' : 'Refunded')
+                                : (language === 'bn' ? 'বাতিল' : 'Not verified')}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right">

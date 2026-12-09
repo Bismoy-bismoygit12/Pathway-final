@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Calendar, Video, Building2, Download, Plus } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import {
@@ -10,6 +10,7 @@ import {
 import { Appointment } from '../types';
 
 export const Appointments: React.FC = () => {
+  const navigate = useNavigate();
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<'upcoming' | 'past' | 'cancelled'>('upcoming');
   const [appointmentsList, setAppointmentsList] = useState<Appointment[]>([]);
@@ -123,7 +124,17 @@ export const Appointments: React.FC = () => {
                     <span>{apt.mode === 'online' ? 'Online Consultation' : 'In Person Clinic'}</span>
                   </span>
                   <span>&bull;</span>
-                  <span>৳{apt.feeBDT} ({apt.paymentStatus})</span>
+                  <span>
+                    ৳{apt.feeBDT} (
+                    {apt.paymentStatus === 'paid'
+                      ? 'paid'
+                      : apt.paymentStatus === 'pending'
+                        ? 'payment being verified'
+                        : apt.paymentStatus === 'failed'
+                          ? 'payment not verified'
+                          : 'unpaid'}
+                    )
+                  </span>
                 </div>
                 {apt.doctorNote && (
                   <div className="mt-2 p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/20 text-xs text-blue-900 dark:text-blue-200">
@@ -135,6 +146,16 @@ export const Appointments: React.FC = () => {
               <div className="flex items-center gap-2 shrink-0">
                 {activeTab === 'upcoming' && (
                   <>
+                    {(apt.paymentStatus === 'unpaid' || apt.paymentStatus === 'failed') && (
+                      <button
+                        onClick={() =>
+                          navigate(`/payment-gateway?type=appointment&appointmentId=${encodeURIComponent(apt.id)}`)
+                        }
+                        className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white"
+                      >
+                        Pay now
+                      </button>
+                    )}
                     <button
                       onClick={() => downloadAppointmentIcs(apt)}
                       className="p-2 rounded-xl border border-stone-300 dark:border-stone-700 text-stone-600"
