@@ -24,7 +24,8 @@ import {
     updateDoctorByAdmin,
     updateEmailGatewayConfig,
     updatePlatformSettings,
-    updateUserStatus
+    updateUserStatus,
+    deleteUser
 } from "../controllers/adminController.js";
 import {
     getAllCmsSectionsAdmin,
@@ -86,6 +87,7 @@ router.get("/analytics/growth", requireAdminPermission("analytics:read"), getAna
 router.get("/users", requireAdminPermission("users:read"), getUsers);
 router.get("/users/:id", requireAdminPermission("users:read"), getUserDetail);
 router.patch("/users/:id/status", requireAdminPermission("users:write"), validate(adminUserStatusSchema), updateUserStatus);
+router.delete("/users/:id", requireAdminPermission("users:write"), deleteUser);
 
 // Doctor Management & Verification
 router.get("/doctors", requireAdminPermission("doctors:read"), getAdminDoctors);

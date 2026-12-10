@@ -206,7 +206,7 @@ export const availabilitySchema = obj({
 
 // ---------- Admin ----------
 export const adminUserStatusSchema = obj({
-    account_status: oneOf(["active", "paused", "locked", "inactive"], "Account status")
+    account_status: oneOf(["active", "paused", "locked", "suspended", "inactive"], "Account status")
 });
 
 export const adminCreateDoctorSchema = obj({

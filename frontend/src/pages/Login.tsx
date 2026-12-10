@@ -35,6 +35,12 @@ export const Login: React.FC = () => {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
+    if (new URLSearchParams(location.search).get('suspended') === '1') {
+      setErrorMsg('Your account has been suspended. Please contact support.');
+    }
+  }, [location.search]);
+
+  useEffect(() => {
     let active = true;
     fetchEmailVerificationConfig().then((required) => {
       if (active) setEmailVerificationRequired(required);

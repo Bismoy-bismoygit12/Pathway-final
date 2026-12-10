@@ -9,7 +9,7 @@ import {
   loginAdminUser,
   registerPatientAccount,
 } from '../services/auth';
-import { setAuthToken, getAuthToken } from '../services/api';
+import { setAuthToken, getAuthToken, ACCOUNT_SUSPENDED_EVENT } from '../services/api';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -88,6 +88,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     },
     [navigate]
   );
+
+  useEffect(() => {
+    const onSuspended = () => logout('/login?suspended=1');
+    window.addEventListener(ACCOUNT_SUSPENDED_EVENT, onSuspended);
+    return () => window.removeEventListener(ACCOUNT_SUSPENDED_EVENT, onSuspended);
+  }, [logout]);
 
   const resetActivityTimers = useCallback(() => {
     if (timeoutTimerRef.current) clearTimeout(timeoutTimerRef.current);

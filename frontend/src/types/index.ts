@@ -1,4 +1,4 @@
-export type UserStatus = 'new' | 'active' | 'paused' | 'locked' | 'pending_deletion' | 'deleted';
+export type UserStatus = 'new' | 'active' | 'paused' | 'locked' | 'suspended' | 'pending_deletion' | 'deleted';
 
 export type UserPlan = 'free' | 'premium';
 

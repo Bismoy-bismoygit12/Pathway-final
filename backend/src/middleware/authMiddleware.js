@@ -93,7 +93,10 @@ async function loadUserFromToken(token) {
 
     if (rows.length === 0) return null;
     const user = rows[0];
-    if (!user.is_active || ["inactive", "locked", "suspended"].includes(user.account_status)) {
+    if (user.account_status === "suspended") {
+        return { suspended: true };
+    }
+    if (!user.is_active || ["inactive", "locked"].includes(user.account_status)) {
         return null;
     }
     if (user.role !== decoded.role) {
@@ -122,6 +125,13 @@ export const protect = async (req, res, next) => {
         }
 
         const user = await loadUserFromToken(token);
+        if (user?.suspended) {
+            return res.status(403).json({
+                success: false,
+                code: "ACCOUNT_SUSPENDED",
+                message: "Your account has been suspended. Please contact support."
+            });
+        }
         if (!user) {
             return res.status(401).json({
                 success: false,
@@ -154,7 +164,7 @@ export const optionalAuth = async (req, res, next) => {
         if (authHeader && authHeader.startsWith("Bearer ")) {
             const token = authHeader.split(" ")[1];
             const user = await loadUserFromToken(token);
-            if (user) {
+            if (user && !user.suspended) {
                 req.user = {
                     id: user.id,
                     full_name: user.full_name,

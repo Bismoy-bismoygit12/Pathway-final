@@ -13,6 +13,7 @@ function resolveApiBaseUrl(): string {
 
 const API_BASE_URL = resolveApiBaseUrl();
 const TOKEN_KEY = 'pathway_jwt_token';
+export const ACCOUNT_SUSPENDED_EVENT = 'pathway:account-suspended';
 
 export function getApiBaseUrl(): string {
   return API_BASE_URL;
@@ -93,8 +94,16 @@ export async function apiRequest<T = any>(
     const data = isJson ? await response.json() : null;
 
     if (!response.ok) {
-      if (response.status === 401 && !endpoint.includes('/auth/login') && !endpoint.includes('/auth/admin/login')) {
+      const isLoginCall = endpoint.includes('/auth/login') || endpoint.includes('/auth/admin/login');
+      if (response.status === 401 && !isLoginCall) {
         setAuthToken(null);
+      }
+      if (data?.code === 'ACCOUNT_SUSPENDED' && !isLoginCall) {
+        // An admin suspended this account while it was signed in: end the session.
+        setAuthToken(null);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent(ACCOUNT_SUSPENDED_EVENT));
+        }
       }
       return {
         success: false,

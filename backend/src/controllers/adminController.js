@@ -333,7 +333,7 @@ export const updateUserStatus = async (req, res) => {
     try {
         const userId = Number(req.params.id);
         const { account_status } = req.body;
-        if (!["active", "paused", "locked", "inactive"].includes(account_status)) {
+        if (!["active", "paused", "locked", "suspended", "inactive"].includes(account_status)) {
             return res.status(400).json({ success: false, message: "Invalid account status." });
         }
 
@@ -364,6 +364,72 @@ export const updateUserStatus = async (req, res) => {
     } catch (error) {
         console.error("Update User Status Error:", error);
         return res.status(500).json({ success: false, message: "Failed to update user status." });
+    }
+};
+
+// DELETE /api/admin/users/:id
+// Permanently removes a patient/doctor account together with its appointments and payments.
+export const deleteUser = async (req, res) => {
+    const userId = Number(req.params.id);
+    if (!Number.isInteger(userId) || userId <= 0) {
+        return res.status(400).json({ success: false, message: "Invalid user id." });
+    }
+    if (userId === req.user.id) {
+        return res.status(400).json({ success: false, message: "You cannot remove your own account." });
+    }
+
+    let connection;
+    try {
+        connection = await pool.getConnection();
+        await connection.beginTransaction();
+
+        const [rows] = await connection.execute(
+            `SELECT id, email, full_name, role FROM users WHERE id = ? LIMIT 1 FOR UPDATE`,
+            [userId]
+        );
+        const target = rows[0];
+        if (!target || target.role === "admin") {
+            await connection.rollback();
+            return res.status(404).json({ success: false, message: "User not found." });
+        }
+
+        // Appointments (and their payments) do not cascade, so clear them first.
+        const [dpRows] = await connection.execute(`SELECT id FROM doctor_profiles WHERE user_id = ?`, [userId]);
+        const doctorIds = dpRows.map((r) => r.id);
+        const aptWhere = doctorIds.length
+            ? `patient_id = ? OR doctor_id IN (${doctorIds.map(() => "?").join(",")})`
+            : `patient_id = ?`;
+        const aptParams = [userId, ...doctorIds];
+
+        await connection.execute(
+            `DELETE FROM payments WHERE appointment_id IN (SELECT id FROM (SELECT id FROM appointments WHERE ${aptWhere}) AS a)`,
+            aptParams
+        );
+        await connection.execute(`DELETE FROM payments WHERE user_id = ?`, [userId]);
+        await connection.execute(`DELETE FROM appointments WHERE ${aptWhere}`, aptParams);
+        await connection.execute(`DELETE FROM users WHERE id = ? AND role != 'admin'`, [userId]);
+
+        await connection.commit();
+
+        await logAdminActivity({
+            category: "account_change",
+            action: "Removed User Account",
+            target: target.email,
+            details: `Permanently removed ${target.full_name} (${target.role}).`,
+            actorUserId: req.user.id,
+            actorName: req.user.full_name,
+            actorRole: req.user.admin_subrole || "admin"
+        });
+
+        return res.json({ success: true, message: "User account removed permanently." });
+    } catch (error) {
+        if (connection) {
+            try { await connection.rollback(); } catch { /* ignore */ }
+        }
+        console.error("Delete User Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to remove user." });
+    } finally {
+        if (connection) connection.release();
     }
 };
 

@@ -738,10 +738,18 @@ export const loginUser = async (req, res) => {
             });
         }
 
-        if (!user.is_active || ["inactive", "locked", "suspended"].includes(user.account_status)) {
+        if (user.account_status === "suspended") {
             return res.status(403).json({
                 success: false,
-                message: "Your account is currently inactive, suspended, or locked. Please contact support."
+                code: "ACCOUNT_SUSPENDED",
+                message: "Your account has been suspended. Please contact support."
+            });
+        }
+
+        if (!user.is_active || ["inactive", "locked"].includes(user.account_status)) {
+            return res.status(403).json({
+                success: false,
+                message: "Your account is currently inactive or locked. Please contact support."
             });
         }
 
