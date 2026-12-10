@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, Plus, Trash2 } from 'lucide-react';
+import { ShieldCheck, Plus, Trash2, MailCheck } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { FieldError } from '../../components/common/FieldError';
@@ -52,7 +52,11 @@ export const AdminAdmins: React.FC = () => {
       setFullName('');
       setEmail('');
       setPassword('');
-      setFeedback('Administrator account created.');
+      setFeedback(res.data?.message || 'Administrator account created.');
+      if (res.data?.requiresEmailVerification && res.data?.emailSent === false) {
+        setError(res.data?.message || 'Verification code email could not be sent.');
+        setFeedback('');
+      }
       loadAdmins();
     } else {
       setError(res.error || 'Failed to create admin.');
@@ -63,6 +67,14 @@ export const AdminAdmins: React.FC = () => {
     const res = await api.patch(`/admin/admins/${id}/status`, { is_active: !currentActive });
     if (res.success) loadAdmins();
     else setError(res.error || 'Failed to update admin status.');
+  };
+
+  const resendCode = async (admin: any) => {
+    setError('');
+    setFeedback('');
+    const res = await api.post(`/admin/admins/${admin.id}/resend-code`, {});
+    if (res.success) setFeedback(res.data?.message || `A new verification code was sent to ${admin.email}.`);
+    else setError(res.error || 'Failed to resend verification code.');
   };
 
   const removeAdmin = async (admin: any) => {
@@ -85,7 +97,7 @@ export const AdminAdmins: React.FC = () => {
           <ShieldCheck className="w-6 h-6 text-blue-600" />
           <span>Admin Management</span>
         </h1>
-        <p className="text-slate-500">Super Admin controls delegated administrative accounts.</p>
+        <p className="text-slate-500">Super Admin controls delegated administrative accounts. A new admin gets a 6-digit verification code by email and must enter it at their first sign in.</p>
       </div>
 
       {feedback && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">{feedback}</div>}
@@ -142,11 +154,27 @@ export const AdminAdmins: React.FC = () => {
                   <div className="text-slate-500">{a.email}</div>
                 </td>
                 <td className="p-3 uppercase font-semibold">{a.admin_subrole}</td>
-                <td className="p-3">{a.is_active ? 'Active' : 'Disabled'}</td>
+                <td className="p-3">
+                  <div>{a.is_active ? 'Active' : 'Disabled'}</div>
+                  {a.email_verified === false && (
+                    <div className="mt-1 inline-block px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[10px] font-semibold">
+                      Email not verified
+                    </div>
+                  )}
+                </td>
                 <td className="p-3">{a.last_login_at ? new Date(a.last_login_at).toLocaleString() : 'Never'}</td>
                 <td className="p-3 text-right">
                   {isSuperAdmin && a.admin_subrole !== 'super_admin' && a.id !== currentUser?.numericId && (
                     <div className="inline-flex flex-wrap justify-end gap-2">
+                      {a.email_verified === false && (
+                        <button
+                          onClick={() => resendCode(a)}
+                          className="px-3 py-1 rounded-lg border border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-semibold inline-flex items-center gap-1"
+                        >
+                          <MailCheck className="w-3.5 h-3.5" />
+                          <span>Resend code</span>
+                        </button>
+                      )}
                       <button
                         onClick={() => toggleStatus(a.id, a.is_active)}
                         className="px-3 py-1 rounded-lg border font-semibold"

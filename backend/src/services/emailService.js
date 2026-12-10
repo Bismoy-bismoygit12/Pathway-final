@@ -225,28 +225,60 @@ export async function sendTestEmail({ to, requestedBy = "Super Admin" }) {
     return sendEmail({ to, subject, text, html });
 }
 
-export async function sendVerificationEmail({ to, fullName, verifyUrl, role = "patient" }) {
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[<>&"]/g, "");
+}
+
+function codeBlockHtml(code) {
+    return `
+            <p style="margin: 24px 0; text-align: center;">
+                <span style="display: inline-block; background: #ffffff; border: 1px solid #cbd5e1; color: #1d4ed8; padding: 14px 28px; border-radius: 10px; font-size: 30px; font-weight: bold; letter-spacing: 8px; font-family: 'Courier New', monospace;">
+                    ${escapeHtml(code)}
+                </span>
+            </p>`;
+}
+
+// Signup email verification: sends a one-time numeric code (OTP), not a link.
+export async function sendVerificationCodeEmail({ to, fullName, code, role = "patient", expiresInMinutes = 10 }) {
     const safeName = fullName || "Member";
     const roleNote =
         role === "doctor"
             ? "After verifying your email, your professional credentials will be reviewed by our administration team before your profile is listed publicly."
             : "Once verified, you can sign in and access your private Pathway dashboard.";
 
-    const subject = "Verify your email address — Pathway Healthcare";
-    const text = `Hello ${safeName},\n\nThank you for registering with Pathway Healthcare.\nPlease verify your email address by opening the link below (valid for 24 hours):\n\n${verifyUrl}\n\n${roleNote}\n\nIf you did not create an account, you can safely ignore this email.`;
+    const subject = `${code} is your Pathway verification code`;
+    const text = `Hello ${safeName},\n\nThank you for registering with Pathway Healthcare.\nYour email verification code is: ${code}\n\nEnter this code in the Pathway app. It expires in ${expiresInMinutes} minutes and can be used once.\n\n${roleNote}\n\nIf you did not create an account, you can safely ignore this email. Never share this code with anyone.`;
     const html = `
         <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0f172a; background: #f8fafc; border-radius: 12px;">
             <h2 style="color: #1d4ed8; margin-top: 0;">Pathway Healthcare</h2>
-            <p>Hello <strong>${safeName.replace(/[<>&"]/g, "")}</strong>,</p>
-            <p>Thank you for registering with Pathway Healthcare. Please verify your email address to activate your account.</p>
-            <p style="margin: 24px 0;">
-                <a href="${verifyUrl}" style="display: inline-block; background: #1d4ed8; color: #ffffff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;">
-                    Verify Email Address
-                </a>
-            </p>
-            <p style="font-size: 13px; color: #475569;">This single-use link expires in 24 hours. ${roleNote}</p>
+            <p>Hello <strong>${escapeHtml(safeName)}</strong>,</p>
+            <p>Thank you for registering with Pathway Healthcare. Enter this code in the app to verify your email address:</p>
+            ${codeBlockHtml(code)}
+            <p style="font-size: 13px; color: #475569;">This code expires in ${expiresInMinutes} minutes and can be used once. ${roleNote}</p>
             <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-            <p style="font-size: 12px; color: #64748b;">If you did not request this, please ignore this email.</p>
+            <p style="font-size: 12px; color: #64748b;">If you did not request this, please ignore this email. Never share this code with anyone.</p>
+        </div>
+    `;
+
+    return sendEmail({ to, subject, text, html });
+}
+
+// New admin account: the Super Admin adds an admin, and this code goes to the new admin's email.
+export async function sendAdminActivationCodeEmail({ to, fullName, code, adminRole = "admin", invitedBy = "Super Admin", expiresInMinutes = 10 }) {
+    const safeName = fullName || "Administrator";
+    const roleLabel = String(adminRole).replace(/_/g, " ");
+    const subject = `${code} is your Pathway admin verification code`;
+    const text = `Hello ${safeName},\n\n${invitedBy} added you as a Pathway Healthcare administrator (${roleLabel}).\nYour admin verification code is: ${code}\n\nSign in at the Pathway Admin Portal with the email and password you were given, then enter this code to activate your account. It expires in ${expiresInMinutes} minutes and can be used once.\n\nIf you were not expecting this, please ignore this email. Never share this code with anyone.`;
+    const html = `
+        <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #0f172a; background: #f8fafc; border-radius: 12px;">
+            <h2 style="color: #1d4ed8; margin-top: 0;">Pathway Admin Portal</h2>
+            <p>Hello <strong>${escapeHtml(safeName)}</strong>,</p>
+            <p><strong>${escapeHtml(invitedBy)}</strong> added you as a Pathway Healthcare administrator (<strong>${escapeHtml(roleLabel)}</strong>).</p>
+            <p>Sign in to the Admin Portal with the email and password you were given, then enter this verification code:</p>
+            ${codeBlockHtml(code)}
+            <p style="font-size: 13px; color: #475569;">This code expires in ${expiresInMinutes} minutes and can be used once.</p>
+            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
+            <p style="font-size: 12px; color: #64748b;">If you were not expecting this, please ignore this email. Never share this code with anyone.</p>
         </div>
     `;
 

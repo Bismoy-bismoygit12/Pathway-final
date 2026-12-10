@@ -244,6 +244,23 @@ export const TABLES = [
         ) ${T}`
     },
     {
+        // One-time email codes: signup verification and new admin activation.
+        name: "email_otp_codes",
+        sql: `CREATE TABLE IF NOT EXISTS email_otp_codes (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id BIGINT UNSIGNED NOT NULL,
+            purpose VARCHAR(40) NOT NULL,
+            code_hash CHAR(64) NOT NULL,
+            attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            expires_at DATETIME NOT NULL,
+            used_at DATETIME NULL DEFAULT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            KEY idx_otp_user_purpose (user_id, purpose, used_at),
+            CONSTRAINT fk_otp_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ${T}`
+    },
+    {
         name: "platform_settings",
         sql: `CREATE TABLE IF NOT EXISTS platform_settings (
             setting_key VARCHAR(100) NOT NULL,

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, MailCheck, AlertCircle, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
@@ -12,6 +12,7 @@ import { sanitizePhoneInput, signUpSchema, validateForm, type FieldErrors } from
 export const SignUp: React.FC = () => {
   const { t } = useLanguage();
   const { register } = useAuth();
+  const navigate = useNavigate();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -69,6 +70,14 @@ export const SignUp: React.FC = () => {
 
     if (res.success) {
       const reqVerify = res.requiresEmailVerification !== false && emailVerificationRequired;
+      if (reqVerify) {
+        // Go straight to the code entry screen
+        const registeredEmail = check.data.email.toLowerCase();
+        navigate(`/verify-email?email=${encodeURIComponent(registeredEmail)}`, {
+          state: { message: res.message || 'Account created! We sent a 6-digit verification code to your email.' },
+        });
+        return;
+      }
       setSubmittedRequiresVerification(reqVerify);
       setSuccessMsg(
         res.message ||
@@ -100,7 +109,7 @@ export const SignUp: React.FC = () => {
             </Link>
             {submittedRequiresVerification && (
               <Link to="/verify-email" className="px-6 py-3 rounded-2xl border border-slate-300 text-xs font-semibold">
-                Resend Verification Link
+                Enter Verification Code
               </Link>
             )}
           </div>
@@ -243,7 +252,7 @@ export const SignUp: React.FC = () => {
           {emailVerificationRequired && (
             <div className="p-3 bg-blue-50/60 dark:bg-blue-950/20 border border-blue-100 rounded-2xl flex items-center gap-2 text-xs text-blue-800 dark:text-blue-200">
               <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>We will send a single-use verification link to confirm your email address.</span>
+              <span>We will email you a 6-digit verification code to confirm your email address.</span>
             </div>
           )}
 

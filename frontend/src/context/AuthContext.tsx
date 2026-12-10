@@ -25,7 +25,7 @@ interface AuthContextType {
   loginAdmin: (
     email: string,
     password: string
-  ) => Promise<{ success: boolean; error?: string; user?: User }>;
+  ) => Promise<{ success: boolean; error?: string; code?: string; user?: User }>;
   logout: (redirectPath?: string) => void;
   register: (params: Parameters<typeof registerPatientAccount>[0]) => Promise<{
     success: boolean;
@@ -155,7 +155,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setCurrentUserState(res.user);
       return { success: true, user: res.user };
     }
-    return { success: false, error: res.error };
+    return { success: false, error: res.error, code: res.code };
   };
 
   const register = async (params: Parameters<typeof registerPatientAccount>[0]) => {

@@ -38,6 +38,7 @@ export const DoctorRegister: React.FC = () => {
 
   const [emailVerificationRequired, setEmailVerificationRequired] = useState(true);
   const [submittedRequiresVerification, setSubmittedRequiresVerification] = useState(true);
+  const [submittedEmail, setSubmittedEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [submittedMsg, setSubmittedMsg] = useState('');
@@ -114,6 +115,7 @@ export const DoctorRegister: React.FC = () => {
     if (res.success) {
       const reqVerify = res.data?.requiresEmailVerification !== false && emailVerificationRequired;
       setSubmittedRequiresVerification(reqVerify);
+      setSubmittedEmail(String(res.data?.email || fd.get('email') || '').toLowerCase());
       setSubmittedMsg(
         res.data?.message ||
           (reqVerify
@@ -138,14 +140,29 @@ export const DoctorRegister: React.FC = () => {
             <strong>{submittedRequiresVerification ? 'Two-Step Verification:' : 'Next Step — Admin Approval:'}</strong>
             <ol className="list-decimal pl-5 mt-1 space-y-1">
               {submittedRequiresVerification && (
-                <li>Confirm your email address via the verification link sent to your inbox.</li>
+                <li>Enter the 6-digit verification code sent to your email.</li>
               )}
               <li>Wait for Super Admin review of your BMDC registration and medical degree certificates.</li>
             </ol>
           </div>
-          <Link to="/login" className="inline-block px-6 py-3 rounded-2xl bg-blue-700 text-white text-xs font-semibold">
-            Go to Login
-          </Link>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            {submittedRequiresVerification && (
+              <Link
+                to={`/verify-email?email=${encodeURIComponent(submittedEmail)}`}
+                className="inline-block px-6 py-3 rounded-2xl bg-blue-700 text-white text-xs font-semibold"
+              >
+                Enter Verification Code
+              </Link>
+            )}
+            <Link
+              to="/login"
+              className={submittedRequiresVerification
+                ? 'inline-block px-6 py-3 rounded-2xl border border-slate-300 text-xs font-semibold'
+                : 'inline-block px-6 py-3 rounded-2xl bg-blue-700 text-white text-xs font-semibold'}
+            >
+              Go to Login
+            </Link>
+          </div>
         </div>
       </div>
     );

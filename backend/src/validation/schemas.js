@@ -77,6 +77,15 @@ export const loginSchema = obj({ email, password: loginPassword });
 
 export const emailOnlySchema = obj({ email });
 
+const otpCode = z.preprocess(
+    (v) => (typeof v === "number" ? String(v) : v),
+    z.string({ error: "Verification code is required." }).trim().regex(/^\d{6}$/, "Enter the 6-digit code from your email.")
+);
+
+export const verifyEmailCodeSchema = obj({ email, code: otpCode });
+
+export const verifyAdminCodeSchema = obj({ email, password: loginPassword, code: otpCode });
+
 export const resetPasswordSchema = obj({
     token: reqText("Reset token", 500),
     password,

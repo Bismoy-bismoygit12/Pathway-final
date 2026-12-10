@@ -7,7 +7,9 @@ import {
     sanitizeEmailGatewayForAdmin,
     saveStoredEmailGateway
 } from "../services/emailGatewayStore.js";
-import { sendTestEmail } from "../services/emailService.js";
+import { isEmailProviderConfigured, sendAdminActivationCodeEmail, sendTestEmail } from "../services/emailService.js";
+import { issueOtp, OTP_PURPOSES, OTP_TTL_MINUTES } from "../services/otpService.js";
+import { isEmailVerificationBypassed } from "../middleware/authMiddleware.js";
 
 const VALID_DAYS = new Set([
     "monday",
@@ -1103,14 +1105,14 @@ export const updateAdminAppointmentStatus = async (req, res) => {
 export const getAdmins = async (req, res) => {
     try {
         const [rows] = await pool.query(`
-            SELECT id, full_name, email, admin_subrole, is_active, account_status, last_login_at, created_at
+            SELECT id, full_name, email, admin_subrole, is_active, account_status, email_verified, last_login_at, created_at
             FROM users
             WHERE role = 'admin'
             ORDER BY FIELD(admin_subrole, 'super_admin', 'admin', 'doctor_manager', 'content_manager'), id ASC
         `);
         return res.json({
             success: true,
-            admins: rows.map((r) => ({ ...r, is_active: Boolean(r.is_active) }))
+            admins: rows.map((r) => ({ ...r, is_active: Boolean(r.is_active), email_verified: Boolean(r.email_verified) }))
         });
     } catch (error) {
         console.error("Get Admins Error:", error);
@@ -1118,8 +1120,29 @@ export const getAdmins = async (req, res) => {
     }
 };
 
+async function emailAdminActivationCode(conn, { adminId, email, fullName, adminSubrole, invitedBy }) {
+    const code = await issueOtp(conn, adminId, OTP_PURPOSES.ADMIN_ACTIVATION);
+    return sendAdminActivationCodeEmail({
+        to: email,
+        fullName,
+        code,
+        adminRole: adminSubrole,
+        invitedBy: invitedBy || "Super Admin",
+        expiresInMinutes: OTP_TTL_MINUTES
+    });
+}
+
+async function mailFailureReason(mailResult) {
+    return (await isEmailProviderConfigured())
+        ? mailResult.error || "email provider rejected the request"
+        : "Email Gateway is not configured in Admin Settings";
+}
+
 // POST /api/admin/admins (Super Admin only)
+// The new admin starts unverified: a 6-digit code goes to their email, and they must
+// enter it (with their password) at the Admin Portal before they can use the account.
 export const createAdmin = async (req, res) => {
+    const connection = await pool.getConnection();
     try {
         const { full_name, email, password, admin_subrole = "admin" } = req.body;
         if (!full_name || !email || !password || String(password).length < 8) {
@@ -1137,35 +1160,118 @@ export const createAdmin = async (req, res) => {
 
         const normalizedEmail = String(email).trim().toLowerCase();
         const passwordHash = await bcrypt.hash(password, 12);
+        const bypassVerification = isEmailVerificationBypassed();
 
-        const [result] = await pool.execute(
+        await connection.beginTransaction();
+        const [result] = await connection.execute(
             `INSERT INTO users
              (full_name, email, email_verified, email_verified_at, password_hash, role, admin_subrole, is_active, account_status)
-             VALUES (?, ?, 1, NOW(), ?, 'admin', ?, 1, 'active')`,
-            [full_name.trim(), normalizedEmail, passwordHash, admin_subrole]
+             VALUES (?, ?, ?, ${bypassVerification ? "NOW()" : "NULL"}, ?, 'admin', ?, 1, 'active')`,
+            [full_name.trim(), normalizedEmail, bypassVerification ? 1 : 0, passwordHash, admin_subrole]
         );
+
+        let mailResult = { sent: false };
+        if (!bypassVerification) {
+            const code = await issueOtp(connection, result.insertId, OTP_PURPOSES.ADMIN_ACTIVATION);
+            await connection.commit();
+            mailResult = await sendAdminActivationCodeEmail({
+                to: normalizedEmail,
+                fullName: full_name.trim(),
+                code,
+                adminRole: admin_subrole,
+                invitedBy: req.user.full_name || "Super Admin",
+                expiresInMinutes: OTP_TTL_MINUTES
+            });
+        } else {
+            await connection.commit();
+        }
 
         await logAdminActivity({
             category: "admin_action",
             action: "Created Admin Account",
             target: normalizedEmail,
-            details: `Granted ${admin_subrole} role.`,
+            details: bypassVerification
+                ? `Granted ${admin_subrole} role (email verification bypassed in development mode).`
+                : `Granted ${admin_subrole} role; verification code email ${mailResult.sent ? "sent" : "not sent"}.`,
             actorUserId: req.user.id,
             actorName: req.user.full_name,
             actorRole: req.user.admin_subrole || "super_admin"
         });
 
+        let message = "Administrator account created.";
+        if (!bypassVerification) {
+            message = mailResult.sent
+                ? `Administrator account created. A 6-digit verification code was sent to ${normalizedEmail}. The new admin must enter it at the Admin Portal sign in.`
+                : `Administrator account created, but the verification code email could not be sent (${await mailFailureReason(mailResult)}). Use "Resend code" once email is working.`;
+        }
+
         return res.status(201).json({
             success: true,
-            message: "Administrator account created.",
-            adminId: result.insertId
+            message,
+            adminId: result.insertId,
+            requiresEmailVerification: !bypassVerification,
+            emailSent: bypassVerification ? false : mailResult.sent
         });
     } catch (error) {
+        await connection.rollback().catch(() => {});
         if (error.code === "ER_DUP_ENTRY") {
             return res.status(409).json({ success: false, message: "Email is already in use." });
         }
         console.error("Create Admin Error:", error);
         return res.status(500).json({ success: false, message: "Failed to create admin." });
+    } finally {
+        connection.release();
+    }
+};
+
+// POST /api/admin/admins/:id/resend-code (Super Admin only)
+export const resendAdminVerificationCode = async (req, res) => {
+    try {
+        const targetId = Number(req.params.id);
+        if (!Number.isInteger(targetId) || targetId <= 0) {
+            return res.status(400).json({ success: false, message: "Invalid admin id." });
+        }
+        const [rows] = await pool.execute(
+            `SELECT id, full_name, email, admin_subrole, email_verified, is_active
+             FROM users WHERE id = ? AND role = 'admin' LIMIT 1`,
+            [targetId]
+        );
+        const target = rows[0];
+        if (!target) {
+            return res.status(404).json({ success: false, message: "Admin not found." });
+        }
+        if (target.email_verified) {
+            return res.status(400).json({ success: false, message: "This admin has already verified their email." });
+        }
+
+        const mailResult = await emailAdminActivationCode(pool, {
+            adminId: target.id,
+            email: target.email,
+            fullName: target.full_name,
+            adminSubrole: target.admin_subrole || "admin",
+            invitedBy: req.user.full_name
+        });
+        if (!mailResult.sent) {
+            return res.status(502).json({
+                success: false,
+                message: `Verification code email could not be sent (${await mailFailureReason(mailResult)}).`
+            });
+        }
+
+        await logAdminActivity({
+            category: "admin_action",
+            action: "Resent Admin Verification Code",
+            target: target.email,
+            details: `New verification code emailed to ${target.full_name}.`,
+            actorUserId: req.user.id,
+            actorName: req.user.full_name,
+            actorRole: req.user.admin_subrole || "super_admin"
+        });
+
+        return res.json({ success: true, message: `A new verification code was sent to ${target.email}.` });
+    } catch (error) {
+        console.error("Resend Admin Code Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to resend verification code." });
     }
 };
 

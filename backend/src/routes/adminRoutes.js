@@ -3,6 +3,7 @@ import {
     createAdmin,
     createDoctorByAdmin,
     deleteAdmin,
+    resendAdminVerificationCode,
     deleteOrArchiveDoctor,
     getActivityLogs,
     getAdminAppointments,
@@ -131,6 +132,7 @@ router.get("/admins", requireAdminPermission("admins:read"), getAdmins);
 router.post("/admins", requireAdminPermission("admins:write"), validate(createAdminSchema), createAdmin);
 router.patch("/admins/:id/status", requireAdminPermission("admins:write"), validate(adminStatusSchema), updateAdminStatus);
 router.delete("/admins/:id", requireAdminPermission("admins:write"), deleteAdmin);
+router.post("/admins/:id/resend-code", requireAdminPermission("admins:write"), resendAdminVerificationCode);
 
 // Activity Logs
 router.get("/logs", requireAdminPermission("logs:read"), getActivityLogs);

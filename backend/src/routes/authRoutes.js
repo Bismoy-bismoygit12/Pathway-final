@@ -10,7 +10,9 @@ import {
     registerPatient,
     resendVerification,
     resetPassword,
-    verifyEmail
+    verifyAdminCode,
+    verifyEmail,
+    verifyEmailCode
 } from "../controllers/authController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { uploadDocumentMiddleware } from "../middleware/uploadMiddleware.js";
@@ -20,7 +22,9 @@ import {
     registerDoctorSchema,
     loginSchema,
     emailOnlySchema,
-    resetPasswordSchema
+    resetPasswordSchema,
+    verifyAdminCodeSchema,
+    verifyEmailCodeSchema
 } from "../validation/schemas.js";
 
 const router = express.Router();
@@ -38,7 +42,7 @@ const resendLimiter = rateLimit({
     max: 5,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { success: false, message: "Please wait before requesting another verification email." }
+    message: { success: false, message: "Please wait before requesting another verification code." }
 });
 
 const doctorUploadFields = uploadDocumentMiddleware.fields([
@@ -68,6 +72,8 @@ router.post("/login", authLimiter, validate(loginSchema), loginUser);
 router.post("/admin/login", authLimiter, validate(loginSchema), loginAdmin);
 router.get("/verify-email", verifyEmail);
 router.post("/verify-email", verifyEmail);
+router.post("/verify-email-code", authLimiter, validate(verifyEmailCodeSchema), verifyEmailCode);
+router.post("/admin/verify-code", authLimiter, validate(verifyAdminCodeSchema), verifyAdminCode);
 router.post("/resend-verification", resendLimiter, validate(emailOnlySchema), resendVerification);
 router.post("/forgot-password", resendLimiter, validate(emailOnlySchema), forgotPassword);
 router.post("/reset-password", authLimiter, validate(resetPasswordSchema), resetPassword);

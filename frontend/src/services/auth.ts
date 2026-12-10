@@ -117,8 +117,43 @@ export async function verifyEmailToken(token: string) {
   };
 }
 
+export async function verifyEmailCode(email: string, code: string) {
+  const res = await api.post('/auth/verify-email-code', { email: email.trim().toLowerCase(), code });
+  if (res.success && res.data?.token && res.data?.user) {
+    setAuthToken(res.data.token);
+    return {
+      success: true,
+      message: res.data.message as string | undefined,
+      user: mapBackendUserToFrontend(res.data.user),
+    };
+  }
+  return {
+    success: false,
+    error: res.error || 'Verification failed.',
+    code: res.code,
+  };
+}
+
 export async function resendVerificationEmail(email: string) {
   return api.post('/auth/resend-verification', { email });
+}
+
+export async function verifyAdminCode(email: string, password: string, code: string): Promise<{
+  success: boolean;
+  error?: string;
+  code?: string;
+  user?: User;
+}> {
+  const res = await api.post('/auth/admin/verify-code', {
+    email: email.trim().toLowerCase(),
+    password,
+    code,
+  });
+  if (res.success && res.data?.token && res.data?.user) {
+    setAuthToken(res.data.token);
+    return { success: true, user: mapBackendUserToFrontend(res.data.user) };
+  }
+  return { success: false, error: res.error || 'Verification failed.', code: res.code };
 }
 
 export async function loginUser(email: string, password: string): Promise<{
@@ -150,6 +185,7 @@ export async function loginUser(email: string, password: string): Promise<{
 export async function loginAdminUser(email: string, password: string): Promise<{
   success: boolean;
   error?: string;
+  code?: string;
   user?: User;
 }> {
   const res = await api.post('/auth/admin/login', {
@@ -168,6 +204,7 @@ export async function loginAdminUser(email: string, password: string): Promise<{
   return {
     success: false,
     error: res.error || 'Invalid administrator credentials.',
+    code: res.code,
   };
 }
 

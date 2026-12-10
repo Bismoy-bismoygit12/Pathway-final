@@ -97,7 +97,7 @@ export const Login: React.FC = () => {
     if (!emailVerificationRequired || !email.trim()) return;
     const res = await resendVerificationEmail(email.trim());
     if (res.success) {
-      setResendMessage(res.data?.message || 'Verification link requested. Please check your inbox.');
+      setResendMessage(res.data?.message || 'A new verification code has been sent. Please check your inbox.');
     } else {
       setErrorMsg(res.error || 'Unable to send verification email.');
       setResendMessage('');
@@ -124,14 +124,22 @@ export const Login: React.FC = () => {
               <div className="leading-relaxed">{errorMsg}</div>
             </div>
             {emailVerificationRequired && needsVerification && (
-              <button
-                type="button"
-                onClick={handleResend}
-                className="inline-flex items-center gap-1.5 font-semibold text-blue-700 dark:text-blue-300 underline"
-              >
-                <MailCheck className="w-3.5 h-3.5" />
-                <span>Resend verification email</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <Link
+                  to={`/verify-email?email=${encodeURIComponent(email.trim().toLowerCase())}`}
+                  className="inline-flex items-center gap-1.5 font-semibold text-blue-700 dark:text-blue-300 underline"
+                >
+                  <MailCheck className="w-3.5 h-3.5" />
+                  <span>Enter verification code</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  className="font-semibold text-blue-700 dark:text-blue-300 underline"
+                >
+                  Send a new code
+                </button>
+              </div>
             )}
           </div>
         )}

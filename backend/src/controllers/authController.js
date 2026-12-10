@@ -6,9 +6,11 @@ import { getJwtSecret, isEmailVerificationBypassed } from "../middleware/authMid
 import { logAdminActivity } from "../services/adminLogService.js";
 import {
     isEmailProviderConfigured,
+    sendAdminActivationCodeEmail,
     sendPasswordResetEmail,
-    sendVerificationEmail
+    sendVerificationCodeEmail
 } from "../services/emailService.js";
+import { consumeOtp, issueOtp, OTP_PURPOSES, OTP_TTL_MINUTES } from "../services/otpService.js";
 import { storePrivateDocument, storePublicMedia } from "../services/storageService.js";
 
 function createToken(user) {
@@ -69,19 +71,9 @@ async function getPlatformConfig() {
     }
 }
 
-async function issueEmailVerificationToken(conn, userId) {
-    const rawToken = crypto.randomBytes(32).toString("hex");
-    const tokenHash = hashToken(rawToken);
-    await conn.execute(
-        `UPDATE email_verification_tokens SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL`,
-        [userId]
-    );
-    await conn.execute(
-        `INSERT INTO email_verification_tokens (user_id, token_hash, expires_at)
-         VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 24 HOUR))`,
-        [userId, tokenHash]
-    );
-    return rawToken;
+async function sendSignupCode(conn, { userId, email, fullName, role }) {
+    const code = await issueOtp(conn, userId, OTP_PURPOSES.EMAIL_VERIFY);
+    return { code, send: () => sendVerificationCodeEmail({ to: email, fullName, code, role, expiresInMinutes: OTP_TTL_MINUTES }) };
 }
 
 function effectivePlan(row) {
@@ -197,16 +189,14 @@ export const registerPatient = async (req, res) => {
         let mailResult = { sent: false };
 
         if (!bypassVerification) {
-            const rawToken = await issueEmailVerificationToken(connection, result.insertId);
-            await connection.commit();
-
-            const verifyUrl = `${getFrontendBaseUrl(req)}/verify-email?token=${rawToken}`;
-            mailResult = await sendVerificationEmail({
-                to: normalizedEmail,
+            const signup = await sendSignupCode(connection, {
+                userId: result.insertId,
+                email: normalizedEmail,
                 fullName: full_name.trim(),
-                verifyUrl,
                 role: "patient"
             });
+            await connection.commit();
+            mailResult = await signup.send();
         } else {
             await connection.commit();
         }
@@ -226,15 +216,17 @@ export const registerPatient = async (req, res) => {
         return res.status(201).json({
             success: true,
             requiresEmailVerification: !bypassVerification,
+            verificationMethod: "otp",
+            email: normalizedEmail,
             verificationBypassed: bypassVerification,
             emailSent: bypassVerification ? false : mailResult.sent,
             emailProviderConfigured: await isEmailProviderConfigured(),
             message: bypassVerification
                 ? "Account created successfully! You can sign in right away."
                 : mailResult.sent
-                ? "Account created! Please check your email inbox for the verification link before signing in."
+                ? "Account created! We sent a 6-digit verification code to your email. Enter it to verify your account."
                 : (await isEmailProviderConfigured())
-                ? `Account created, but verification email could not be sent (${mailResult.error || "provider rejected request"}). Once resolved, click Resend Verification Link.`
+                ? `Account created, but the verification code email could not be sent (${mailResult.error || "provider rejected request"}). Once resolved, click Resend Code.`
                 : "Account created! Email delivery is not configured on this server yet; please configure Email Gateway in Admin Settings."
         });
     } catch (error) {
@@ -468,16 +460,14 @@ export const registerDoctor = async (req, res) => {
         let mailResult = { sent: false };
 
         if (!bypassVerification) {
-            const rawToken = await issueEmailVerificationToken(connection, userResult.insertId);
-            await connection.commit();
-
-            const verifyUrl = `${getFrontendBaseUrl(req)}/verify-email?token=${rawToken}`;
-            mailResult = await sendVerificationEmail({
-                to: normalizedEmail,
+            const signup = await sendSignupCode(connection, {
+                userId: userResult.insertId,
+                email: normalizedEmail,
                 fullName: full_name.trim(),
-                verifyUrl,
                 role: "doctor"
             });
+            await connection.commit();
+            mailResult = await signup.send();
         } else {
             await connection.commit();
         }
@@ -497,6 +487,8 @@ export const registerDoctor = async (req, res) => {
         return res.status(201).json({
             success: true,
             requiresEmailVerification: !bypassVerification,
+            verificationMethod: "otp",
+            email: normalizedEmail,
             verificationBypassed: bypassVerification,
             approval_status: "pending",
             emailSent: bypassVerification ? false : mailResult.sent,
@@ -504,9 +496,9 @@ export const registerDoctor = async (req, res) => {
             message: bypassVerification
                 ? "Doctor application submitted! You can sign in now to check your status while awaiting Super Admin approval."
                 : mailResult.sent
-                ? "Doctor application submitted! Please verify your email address via the link sent to your inbox. After email verification, your credentials will be reviewed by our admin team."
+                ? "Doctor application submitted! We sent a 6-digit verification code to your email. Enter it to verify your email; after that our admin team will review your credentials."
                 : (await isEmailProviderConfigured())
-                ? `Doctor application submitted, but verification email could not be sent (${mailResult.error || "provider rejected request"}). Once resolved, click Resend Verification Link.`
+                ? `Doctor application submitted, but the verification code email could not be sent (${mailResult.error || "provider rejected request"}). Once resolved, click Resend Code.`
                 : "Doctor application submitted! Please configure Email Gateway in Admin Settings to deliver verification emails."
         });
     } catch (error) {
@@ -636,14 +628,94 @@ export const verifyEmail = async (req, res) => {
     }
 };
 
-// POST /api/auth/resend-verification
+// POST /api/auth/verify-email-code  { email, code }
+// Verifies a patient/doctor email with the 6-digit code sent at signup and signs them in.
+export const verifyEmailCode = async (req, res) => {
+    const connection = await pool.getConnection();
+    try {
+        const email = String(req.body?.email || "").trim().toLowerCase();
+        const code = String(req.body?.code || "").trim();
+        const invalid = { success: false, code: "OTP_INVALID", message: "Invalid email or verification code." };
+
+        await connection.beginTransaction();
+        const [users] = await connection.execute(
+            `SELECT id, full_name, email, phone, city, role, admin_subrole, plan, plan_expires_at,
+                    profile_image, is_active, account_status, email_verified, created_at
+             FROM users WHERE email = ? LIMIT 1 FOR UPDATE`,
+            [email]
+        );
+        const user = users[0];
+        if (!user || user.role === "admin" || !user.is_active) {
+            await connection.rollback();
+            return res.status(400).json(invalid);
+        }
+        if (user.email_verified) {
+            await connection.rollback();
+            return res.status(400).json({
+                success: false,
+                code: "ALREADY_VERIFIED",
+                message: "This email is already verified. Please sign in."
+            });
+        }
+
+        const check = await consumeOtp(connection, user.id, OTP_PURPOSES.EMAIL_VERIFY, code);
+        if (!check.ok) {
+            await connection.commit(); // keep the failed-attempt counter
+            return res.status(400).json({ success: false, code: check.code, message: check.message });
+        }
+
+        await connection.execute(
+            `UPDATE users SET email_verified = 1, email_verified_at = COALESCE(email_verified_at, NOW()) WHERE id = ?`,
+            [user.id]
+        );
+
+        let doctorProfile = null;
+        if (user.role === "doctor") {
+            const [dpRows] = await connection.execute(
+                `SELECT id, approval_status FROM doctor_profiles WHERE user_id = ? LIMIT 1`,
+                [user.id]
+            );
+            doctorProfile = dpRows[0] || null;
+        }
+        await connection.commit();
+
+        await logAdminActivity({
+            category: "account_change",
+            action: "Email Verified",
+            target: user.email,
+            details: `${user.role} email verified with one-time code.`,
+            actorUserId: user.id,
+            actorName: user.full_name,
+            actorRole: user.role
+        });
+
+        return res.json({
+            success: true,
+            message:
+                user.role === "doctor"
+                    ? "Email verified successfully! Your professional application is pending administrator review."
+                    : "Email verified successfully! You can now access your Pathway dashboard.",
+            token: createToken(user),
+            user: sanitizeUser({ ...user, email_verified: 1 }, doctorProfile)
+        });
+    } catch (error) {
+        await connection.rollback().catch(() => {});
+        console.error("Verify Email Code Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to verify email." });
+    } finally {
+        connection.release();
+    }
+};
+
+// POST /api/auth/resend-verification  { email }
+// Sends a fresh 6-digit code. Unverified admins get their admin activation code.
 export const resendVerification = async (req, res) => {
     const connection = await pool.getConnection();
     try {
         const email = String(req.body?.email || "").trim().toLowerCase();
         const genericResponse = {
             success: true,
-            message: "If an unverified account exists for that email, a new verification link has been sent."
+            message: "If an unverified account exists for that email, a new verification code has been sent."
         };
 
         if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -651,7 +723,7 @@ export const resendVerification = async (req, res) => {
         }
 
         const [users] = await connection.execute(
-            `SELECT id, full_name, email, role, email_verified, is_active FROM users WHERE email = ? LIMIT 1`,
+            `SELECT id, full_name, email, role, admin_subrole, email_verified, is_active FROM users WHERE email = ? LIMIT 1`,
             [email]
         );
 
@@ -660,21 +732,31 @@ export const resendVerification = async (req, res) => {
         }
 
         const user = users[0];
-        const rawToken = await issueEmailVerificationToken(connection, user.id);
-        const verifyUrl = `${getFrontendBaseUrl(req)}/verify-email?token=${rawToken}`;
-
-        const mailResult = await sendVerificationEmail({
-            to: user.email,
-            fullName: user.full_name,
-            verifyUrl,
-            role: user.role
-        });
+        let mailResult;
+        if (user.role === "admin") {
+            const code = await issueOtp(connection, user.id, OTP_PURPOSES.ADMIN_ACTIVATION);
+            mailResult = await sendAdminActivationCodeEmail({
+                to: user.email,
+                fullName: user.full_name,
+                code,
+                adminRole: user.admin_subrole || "admin",
+                expiresInMinutes: OTP_TTL_MINUTES
+            });
+        } else {
+            const signup = await sendSignupCode(connection, {
+                userId: user.id,
+                email: user.email,
+                fullName: user.full_name,
+                role: user.role
+            });
+            mailResult = await signup.send();
+        }
 
         if (!mailResult.sent) {
             return res.status(502).json({
                 success: false,
                 message: (await isEmailProviderConfigured())
-                    ? `Verification email could not be sent (${mailResult.error || "email provider error"}).`
+                    ? `Verification code email could not be sent (${mailResult.error || "email provider error"}).`
                     : "Email delivery is not configured on this server yet."
             });
         }
@@ -840,6 +922,14 @@ export const loginAdmin = async (req, res) => {
             });
         }
 
+        if (!admin.email_verified && !isEmailVerificationBypassed()) {
+            return res.status(403).json({
+                success: false,
+                code: "ADMIN_EMAIL_NOT_VERIFIED",
+                message: "Enter the 6-digit verification code sent to your email to activate your admin account."
+            });
+        }
+
         await pool.execute(`UPDATE users SET last_login_at = NOW() WHERE id = ?`, [admin.id]);
 
         await logAdminActivity({
@@ -866,6 +956,80 @@ export const loginAdmin = async (req, res) => {
             success: false,
             message: "Administrator login failed."
         });
+    }
+};
+
+// POST /api/auth/admin/verify-code  { email, password, code }
+// A newly added admin activates the account with the code emailed by the Super Admin's invite.
+export const verifyAdminCode = async (req, res) => {
+    const connection = await pool.getConnection();
+    try {
+        const email = String(req.body?.email || "").trim().toLowerCase();
+        const { password, code } = req.body;
+        const badCreds = { success: false, message: "Invalid administrator credentials." };
+
+        await connection.beginTransaction();
+        const [rows] = await connection.execute(
+            `SELECT id, full_name, email, phone, password_hash, role, admin_subrole,
+                    profile_image, is_active, account_status, email_verified, created_at
+             FROM users
+             WHERE email = ? AND role = 'admin'
+             LIMIT 1
+             FOR UPDATE`,
+            [email]
+        );
+        const admin = rows[0];
+        if (!admin || !(await bcrypt.compare(String(password || ""), admin.password_hash))) {
+            await connection.rollback();
+            return res.status(401).json(badCreds);
+        }
+        if (!admin.is_active || admin.account_status !== "active") {
+            await connection.rollback();
+            return res.status(403).json({ success: false, message: "This administrator account is disabled." });
+        }
+        if (admin.email_verified) {
+            await connection.rollback();
+            return res.status(400).json({
+                success: false,
+                code: "ALREADY_VERIFIED",
+                message: "This admin account is already verified. Please sign in."
+            });
+        }
+
+        const check = await consumeOtp(connection, admin.id, OTP_PURPOSES.ADMIN_ACTIVATION, code);
+        if (!check.ok) {
+            await connection.commit(); // keep the failed-attempt counter
+            return res.status(400).json({ success: false, code: check.code, message: check.message });
+        }
+
+        await connection.execute(
+            `UPDATE users SET email_verified = 1, email_verified_at = COALESCE(email_verified_at, NOW()), last_login_at = NOW() WHERE id = ?`,
+            [admin.id]
+        );
+        await connection.commit();
+
+        await logAdminActivity({
+            category: "admin_action",
+            action: "Admin Email Verified",
+            target: admin.email,
+            details: `New ${admin.admin_subrole || "admin"} verified their email with the activation code and signed in.`,
+            actorUserId: admin.id,
+            actorName: admin.full_name,
+            actorRole: admin.admin_subrole || "admin"
+        });
+
+        return res.json({
+            success: true,
+            message: "Admin account verified. Welcome to the Pathway Admin Portal.",
+            token: createToken(admin),
+            user: sanitizeUser({ ...admin, email_verified: 1 })
+        });
+    } catch (error) {
+        await connection.rollback().catch(() => {});
+        console.error("Verify Admin Code Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to verify admin code." });
+    } finally {
+        connection.release();
     }
 };
 
