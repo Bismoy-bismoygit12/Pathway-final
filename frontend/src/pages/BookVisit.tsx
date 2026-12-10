@@ -15,6 +15,8 @@ import { fetchPaymentConfig, submitManualPayment, PublicPaymentMethod } from '..
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { ConsentSwitch } from '../components/common/ConsentSwitch';
+import { FieldError } from '../components/common/FieldError';
+import { bookingSchema, validateForm } from '../lib/validation';
 import { Appointment, Doctor, DoctorSlot } from '../types';
 
 export const BookVisit: React.FC = () => {
@@ -83,6 +85,12 @@ export const BookVisit: React.FC = () => {
   const handleConfirmAndBook = async () => {
     if (!currentUser) return;
     setBookingError(null);
+    const check = validateForm(bookingSchema, { date: selectedDate, time: selectedTime, concerns: reason });
+    if (!check.ok) {
+      setBookingError(check.firstError);
+      setStep(check.errors.concerns ? 2 : 1);
+      return;
+    }
     setSubmitting(true);
     const res = await createAppointment({
       doctorId: doctor.id,
@@ -203,10 +211,12 @@ export const BookVisit: React.FC = () => {
             <textarea
               rows={3}
               value={reason}
+              maxLength={2000}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Optional note for the doctor..."
               className="w-full rounded-xl border p-3"
             />
+            <FieldError message={reason.length >= 2000 ? 'Concerns cannot be more than 2000 characters.' : undefined} />
             <ConsentSwitch
               id="consent-share"
               label="Allow doctor to view my recovery progress summary"

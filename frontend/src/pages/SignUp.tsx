@@ -6,6 +6,8 @@ import { useAuth } from '../context/AuthContext';
 import { LogoMark } from '../components/common/Logo';
 import { fetchEmailVerificationConfig } from '../services/auth';
 import { PasswordMeter } from '../components/common/PasswordMeter';
+import { FieldError } from '../components/common/FieldError';
+import { sanitizePhoneInput, signUpSchema, validateForm, type FieldErrors } from '../lib/validation';
 
 export const SignUp: React.FC = () => {
   const { t } = useLanguage();
@@ -26,6 +28,7 @@ export const SignUp: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
     let active = true;
@@ -41,18 +44,13 @@ export const SignUp: React.FC = () => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (!fullName.trim() || !email.trim() || !password) {
-      setErrorMsg('Full name, email, and password are required.');
+    const check = validateForm(signUpSchema, { fullName, email, phone: phone.trim(), city, password, confirmPassword });
+    if (!check.ok) {
+      setFieldErrors(check.errors);
+      setErrorMsg(check.firstError);
       return;
     }
-    if (password.length < 8) {
-      setErrorMsg('Password must be at least 8 characters.');
-      return;
-    }
-    if (password !== confirmPassword) {
-      setErrorMsg('Passwords do not match.');
-      return;
-    }
+    setFieldErrors({});
     if (!isOver18 || !agreedTerms) {
       setErrorMsg('Please confirm you are 18+ and accept the Terms & Privacy Policy.');
       return;
@@ -60,10 +58,10 @@ export const SignUp: React.FC = () => {
 
     setLoading(true);
     const res = await register({
-      full_name: fullName.trim(),
-      email: email.trim().toLowerCase(),
-      phone: phone.trim() || undefined,
-      city: city.trim() || undefined,
+      full_name: check.data.fullName,
+      email: check.data.email.toLowerCase(),
+      phone: check.data.phone || undefined,
+      city: check.data.city || undefined,
       password,
       password_confirm: confirmPassword,
     });
@@ -134,7 +132,7 @@ export const SignUp: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider mb-1">Full Name *</label>
-            <input
+            <input aria-invalid={!!fieldErrors.fullName}
               type="text"
               required
               value={fullName}
@@ -142,12 +140,13 @@ export const SignUp: React.FC = () => {
               placeholder="Your name or preferred display name"
               className="w-full rounded-2xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-slate-900 px-4 py-3 text-sm"
             />
+            <FieldError message={fieldErrors.fullName} />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider mb-1">Email Address *</label>
-              <input
+              <input aria-invalid={!!fieldErrors.email}
                 type="email"
                 required
                 value={email}
@@ -155,28 +154,31 @@ export const SignUp: React.FC = () => {
                 placeholder="you@example.com"
                 className="w-full rounded-2xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-slate-900 px-4 py-3 text-sm"
               />
+              <FieldError message={fieldErrors.email} />
             </div>
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider mb-1">Phone (Optional)</label>
-              <input
+              <input aria-invalid={!!fieldErrors.phone} inputMode="numeric" maxLength={11}
                 type="tel"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
                 placeholder="017XXXXXXXX"
                 className="w-full rounded-2xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-slate-900 px-4 py-3 text-sm"
               />
+              <FieldError message={fieldErrors.phone} />
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider mb-1">City (Optional)</label>
-            <input
+            <input aria-invalid={!!fieldErrors.city}
               type="text"
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="e.g. Dhaka"
               className="w-full rounded-2xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-slate-900 px-4 py-3 text-sm"
             />
+            <FieldError message={fieldErrors.city} />
           </div>
 
           <div>
@@ -198,17 +200,19 @@ export const SignUp: React.FC = () => {
               </button>
             </div>
             <PasswordMeter password={password} />
+            <FieldError message={fieldErrors.password} />
           </div>
 
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider mb-1">Confirm Password *</label>
-            <input
+            <input aria-invalid={!!fieldErrors.confirmPassword}
               type={showPassword ? 'text' : 'password'}
               required
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="w-full rounded-2xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-slate-900 px-4 py-3 text-sm"
             />
+            <FieldError message={fieldErrors.confirmPassword} />
           </div>
 
           <div className="space-y-2.5 pt-1 text-xs">

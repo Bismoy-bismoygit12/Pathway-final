@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
+import { FieldError, errorRing } from '../components/common/FieldError';
+import { changePasswordSchema, profileSchema, sanitizePhoneInput, validateForm, type FieldErrors } from '../lib/validation';
 
 export const Profile: React.FC = () => {
   const { currentUser, refreshUser, updateCurrentUser } = useAuth();
@@ -31,6 +33,8 @@ export const Profile: React.FC = () => {
   const [error, setError] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPw, setSavingPw] = useState(false);
+  const [profileErrors, setProfileErrors] = useState<FieldErrors>({});
+  const [pwErrors, setPwErrors] = useState<FieldErrors>({});
 
   if (!currentUser) {
     return (
@@ -47,17 +51,20 @@ export const Profile: React.FC = () => {
     e.preventDefault();
     setError('');
     setToast('');
-    const trimmedName = fullName.trim();
-    if (!trimmedName) {
-      setError('Full name cannot be empty.');
+    const check = validateForm(profileSchema, { fullName, phone: phone.trim(), city });
+    if (!check.ok) {
+      setProfileErrors(check.errors);
+      setError(check.firstError);
       return;
     }
+    setProfileErrors({});
+    const { fullName: trimmedName, phone: cleanPhone, city: cleanCity } = check.data;
 
     setSavingProfile(true);
     const res = await api.patch('/users/profile', {
       full_name: trimmedName,
-      phone: phone.trim(),
-      city: city.trim(),
+      phone: cleanPhone,
+      city: cleanCity,
     });
     setSavingProfile(false);
     if (res.success) {
@@ -65,12 +72,13 @@ export const Profile: React.FC = () => {
         fullName: trimmedName,
         name: trimmedName,
         nickname: trimmedName.split(' ')[0] || 'Member',
-        phone: phone.trim() || undefined,
-        city: city.trim() || undefined,
+        phone: cleanPhone || undefined,
+        city: cleanCity || undefined,
       });
       await refreshUser();
       setToast('Profile updated in database.');
     } else {
+      if (res.fieldErrors) setProfileErrors({ fullName: res.fieldErrors.full_name, phone: res.fieldErrors.phone, city: res.fieldErrors.city });
       setError(res.error || 'Failed to update profile.');
     }
   };
@@ -79,14 +87,13 @@ export const Profile: React.FC = () => {
     e.preventDefault();
     setError('');
     setToast('');
-    if (newPassword.length < 8) {
-      setError('New password must be at least 8 characters.');
+    const check = validateForm(changePasswordSchema, { currentPassword, password: newPassword, confirmPassword });
+    if (!check.ok) {
+      setPwErrors(check.errors);
+      setError(check.firstError);
       return;
     }
-    if (newPassword !== confirmPassword) {
-      setError('New passwords do not match.');
-      return;
-    }
+    setPwErrors({});
     setSavingPw(true);
     const res = await api.patch('/users/password', {
       currentPassword,
@@ -133,15 +140,18 @@ export const Profile: React.FC = () => {
           </h2>
           <div>
             <label className="font-semibold block mb-1">Full Name</label>
-            <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+            <input type="text" required maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} aria-invalid={!!profileErrors.fullName} className={`w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900${errorRing(!!profileErrors.fullName)}`} />
+            <FieldError message={profileErrors.fullName} />
           </div>
           <div>
             <label className="font-semibold block mb-1">Phone Number</label>
-            <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+            <input type="tel" inputMode="numeric" maxLength={11} placeholder="01XXXXXXXXX" value={phone} onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))} aria-invalid={!!profileErrors.phone} className={`w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900${errorRing(!!profileErrors.phone)}`} />
+            <FieldError message={profileErrors.phone} />
           </div>
           <div>
             <label className="font-semibold block mb-1">City</label>
-            <input type="text" value={city} onChange={(e) => setCity(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+            <input type="text" maxLength={100} value={city} onChange={(e) => setCity(e.target.value)} className={`w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900${errorRing(!!profileErrors.city)}`} />
+            <FieldError message={profileErrors.city} />
           </div>
           <button type="submit" disabled={savingProfile} className="px-5 py-2.5 rounded-xl bg-blue-700 text-white font-semibold">
             {savingProfile ? 'Saving...' : 'Save Profile'}
@@ -156,14 +166,17 @@ export const Profile: React.FC = () => {
           <div>
             <label className="font-semibold block mb-1">Current Password</label>
             <input type="password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+            <FieldError message={pwErrors.currentPassword} />
           </div>
           <div>
             <label className="font-semibold block mb-1">New Password (min 8 chars)</label>
-            <input type="password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+            <input type="password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={`w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900${errorRing(!!pwErrors.password)}`} />
+            <FieldError message={pwErrors.password} />
           </div>
           <div>
             <label className="font-semibold block mb-1">Confirm New Password</label>
-            <input type="password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+            <input type="password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={`w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900${errorRing(!!pwErrors.confirmPassword)}`} />
+            <FieldError message={pwErrors.confirmPassword} />
           </div>
           <button type="submit" disabled={savingPw} className="px-5 py-2.5 rounded-xl bg-blue-700 text-white font-semibold">
             {savingPw ? 'Updating...' : 'Change Password'}

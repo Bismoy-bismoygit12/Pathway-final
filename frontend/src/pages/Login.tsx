@@ -11,6 +11,8 @@ import {
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { LogoMark } from '../components/common/Logo';
+import { FieldError } from '../components/common/FieldError';
+import { loginSchema, validateForm, type FieldErrors } from '../lib/validation';
 import { fetchEmailVerificationConfig, resendVerificationEmail } from '../services/auth';
 
 export const Login: React.FC = () => {
@@ -30,6 +32,7 @@ export const Login: React.FC = () => {
   const [needsVerification, setNeedsVerification] = useState(false);
   const [resendMessage, setResendMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
     let active = true;
@@ -51,6 +54,13 @@ export const Login: React.FC = () => {
       setErrorMsg(isBn ? 'ইমেইল এবং পাসওয়ার্ড দিন।' : 'Please enter your email and password.');
       return;
     }
+    const check = validateForm(loginSchema, { email, password });
+    if (!check.ok) {
+      setFieldErrors(check.errors);
+      setErrorMsg(check.firstError);
+      return;
+    }
+    setFieldErrors({});
 
     setLoading(true);
     const res = await login(email.trim(), password, isPublicComputer);
@@ -132,7 +142,7 @@ export const Login: React.FC = () => {
             <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 uppercase tracking-wider mb-1.5">
               Email Address
             </label>
-            <input
+            <input aria-invalid={!!fieldErrors.email}
               type="email"
               required
               value={email}
@@ -140,6 +150,7 @@ export const Login: React.FC = () => {
               placeholder="you@example.com"
               className="w-full rounded-2xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-slate-900 px-4 py-3 text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
+            <FieldError message={fieldErrors.email} />
           </div>
 
           <div>

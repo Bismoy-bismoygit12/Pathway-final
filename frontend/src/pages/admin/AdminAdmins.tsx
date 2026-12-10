@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Plus, Trash2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { FieldError } from '../../components/common/FieldError';
+import { adminCreateSchema, validateForm, type FieldErrors } from '../../lib/validation';
 
 export const AdminAdmins: React.FC = () => {
   const { currentUser } = useAuth();
@@ -14,6 +16,7 @@ export const AdminAdmins: React.FC = () => {
   const [subrole, setSubrole] = useState('admin');
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   const loadAdmins = async () => {
     const res = await api.get('/admin/admins');
@@ -32,6 +35,13 @@ export const AdminAdmins: React.FC = () => {
     e.preventDefault();
     setError('');
     setFeedback('');
+    const check = validateForm(adminCreateSchema, { fullName, email, password });
+    if (!check.ok) {
+      setFieldErrors(check.errors);
+      setError(check.firstError);
+      return;
+    }
+    setFieldErrors({});
     const res = await api.post('/admin/admins', {
       full_name: fullName,
       email,
@@ -85,15 +95,18 @@ export const AdminAdmins: React.FC = () => {
         <form onSubmit={handleCreate} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
           <div>
             <label className="font-semibold block mb-1">Full Name</label>
-            <input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+            <input aria-invalid={!!fieldErrors.fullName} required value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+            <FieldError message={fieldErrors.fullName} />
           </div>
           <div>
             <label className="font-semibold block mb-1">Email</label>
-            <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+            <input aria-invalid={!!fieldErrors.email} required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+            <FieldError message={fieldErrors.email} />
           </div>
           <div>
             <label className="font-semibold block mb-1">Password</label>
-            <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+            <input aria-invalid={!!fieldErrors.password} required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+            <FieldError message={fieldErrors.password} />
           </div>
           <div>
             <label className="font-semibold block mb-1">Role</label>

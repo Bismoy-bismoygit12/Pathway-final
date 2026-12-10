@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Mail, Send, CheckCircle2, Phone, MapPin, Clock } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useCms } from '../context/CmsContext';
+import { FieldError } from '../components/common/FieldError';
+import { contactSchema, validateForm, type FieldErrors } from '../lib/validation';
 
 export const Contact: React.FC = () => {
   const { language } = useLanguage();
@@ -14,10 +16,16 @@ export const Contact: React.FC = () => {
   const [contactInfo, setContactInfo] = useState('');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!message.trim() || !contactInfo.trim()) return;
+    const check = validateForm(contactSchema, { name, contactInfo, message });
+    if (!check.ok) {
+      setFieldErrors(check.errors);
+      return;
+    }
+    setFieldErrors({});
     setSubmitted(true);
   };
 
@@ -98,20 +106,21 @@ export const Contact: React.FC = () => {
             <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 uppercase tracking-wider mb-1.5">
               {isBn ? 'আপনার নাম বা ছদ্মনাম (ঐচ্ছিক)' : 'Nickname or Name (Optional)'}
             </label>
-            <input
+            <input aria-invalid={!!fieldErrors.name}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Shanto"
               className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 dark:text-stone-100"
             />
+            <FieldError message={fieldErrors.name} />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 uppercase tracking-wider mb-1.5">
               {isBn ? 'ইমেইল অথবা মোবাইল নম্বর' : 'Email or Mobile Number'} <span className="text-rose-500">*</span>
             </label>
-            <input
+            <input aria-invalid={!!fieldErrors.contactInfo}
               type="text"
               required
               value={contactInfo}
@@ -119,13 +128,14 @@ export const Contact: React.FC = () => {
               placeholder="you@example.com or 017XXXXXXXX"
               className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 dark:text-stone-100"
             />
+            <FieldError message={fieldErrors.contactInfo} />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 uppercase tracking-wider mb-1.5">
               {isBn ? 'আপনার বার্তা' : 'How can we help you?'} <span className="text-rose-500">*</span>
             </label>
-            <textarea
+            <textarea aria-invalid={!!fieldErrors.message}
               required
               rows={4}
               value={message}
@@ -133,6 +143,7 @@ export const Contact: React.FC = () => {
               placeholder={isBn ? 'আপনার কথা শান্তভাবে এখানে লিখুন...' : 'Write your thoughts or question kindly...'}
               className="w-full rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm text-stone-900 dark:text-stone-100"
             />
+            <FieldError message={fieldErrors.message} />
           </div>
 
           <button

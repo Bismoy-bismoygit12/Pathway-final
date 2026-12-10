@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { FieldError } from '../../components/common/FieldError';
+import { platformSettingsSchema, testEmailSchema, validateForm, type FieldErrors } from '../../lib/validation';
 
 type EmailProvider = 'auto' | 'webhook' | 'resend' | 'brevo_api' | 'smtp' | 'disabled';
 
@@ -115,10 +117,23 @@ export const AdminSettings: React.FC = () => {
     }
   }, [currentUser?.email, testRecipient]);
 
+  const [settingsErrors, setSettingsErrors] = useState<FieldErrors>({});
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setFeedback('');
+    const check = validateForm(platformSettingsSchema, {
+      siteName: settings.siteName || '',
+      supportEmail: settings.supportEmail || '',
+      emergencyPhone: settings.emergencyPhone || '',
+    });
+    if (!check.ok) {
+      setSettingsErrors(check.errors);
+      setError(check.firstError);
+      return;
+    }
+    setSettingsErrors({});
     setSaving(true);
     const res = await api.put('/admin/settings', settings);
     setSaving(false);
@@ -173,6 +188,11 @@ export const AdminSettings: React.FC = () => {
 
   const handleSendTest = async () => {
     if (!testRecipient.trim()) return;
+    const check = validateForm(testEmailSchema, { to: testRecipient });
+    if (!check.ok) {
+      setTestResult({ ok: false, text: check.firstError });
+      return;
+    }
     setTestingEmail(true);
     setTestResult(null);
     const res = await api.post('/admin/settings/email-gateway/test', {
@@ -241,28 +261,31 @@ export const AdminSettings: React.FC = () => {
 
               <div>
                 <label className="font-semibold block mb-1">Platform Site Name</label>
-                <input
+                <input aria-invalid={!!settingsErrors.siteName}
                   value={settings.siteName || ''}
                   onChange={(e) => setSettings({ ...settings, siteName: e.target.value })}
                   className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-950"
                 />
+                <FieldError message={settingsErrors.siteName} />
               </div>
               <div>
                 <label className="font-semibold block mb-1">Support Email</label>
-                <input
+                <input aria-invalid={!!settingsErrors.supportEmail}
                   type="email"
                   value={settings.supportEmail || ''}
                   onChange={(e) => setSettings({ ...settings, supportEmail: e.target.value })}
                   className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-950"
                 />
+                <FieldError message={settingsErrors.supportEmail} />
               </div>
               <div>
                 <label className="font-semibold block mb-1">Emergency Helpline Phone</label>
-                <input
+                <input aria-invalid={!!settingsErrors.emergencyPhone}
                   value={settings.emergencyPhone || ''}
                   onChange={(e) => setSettings({ ...settings, emergencyPhone: e.target.value })}
                   className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-950"
                 />
+                <FieldError message={settingsErrors.emergencyPhone} />
               </div>
               <div>
                 <label className="font-semibold block mb-1">Default Language</label>

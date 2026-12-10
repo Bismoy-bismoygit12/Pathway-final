@@ -2,15 +2,23 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { KeyRound, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { requestPasswordReset } from '../services/auth';
+import { FieldError } from '../components/common/FieldError';
+import { forgotPasswordSchema, validateForm } from '../lib/validation';
 
 export const ForgotPassword: React.FC = () => {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [sentMessage, setSentMessage] = useState('');
+  const [emailError, setEmailError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
+    const check = validateForm(forgotPasswordSchema, { email });
+    if (!check.ok) {
+      setEmailError(check.errors.email || check.firstError);
+      return;
+    }
+    setEmailError('');
     setLoading(true);
     const res = await requestPasswordReset(email.trim());
     setLoading(false);
@@ -42,7 +50,7 @@ export const ForgotPassword: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold uppercase mb-1">Email Address</label>
-              <input
+              <input aria-invalid={!!emailError}
                 type="email"
                 required
                 value={email}
@@ -50,6 +58,7 @@ export const ForgotPassword: React.FC = () => {
                 placeholder="you@example.com"
                 className="w-full p-3 rounded-2xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm"
               />
+              <FieldError message={emailError} />
             </div>
             <button
               type="submit"

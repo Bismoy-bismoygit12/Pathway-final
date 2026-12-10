@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Eye, CheckCircle2, XCircle, PauseCircle, Trash2, Clock } from 'lucide-react';
 import { api, getApiBaseUrl, getAuthToken } from '../../services/api';
+import { FieldError } from '../../components/common/FieldError';
+import { adminDoctorSchema, sanitizePhoneInput, validateForm, type FieldErrors } from '../../lib/validation';
 
 const DAYS = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
 
@@ -11,6 +13,7 @@ export const AdminDoctors: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
+  const [docErrors, setDocErrors] = useState<FieldErrors>({});
 
   const [detailData, setDetailData] = useState<any>(null);
   const [reviewNotes, setReviewNotes] = useState('');
@@ -108,8 +111,23 @@ export const AdminDoctors: React.FC = () => {
   const handleCreateDoctor = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const check = validateForm(adminDoctorSchema, {
+      fullName: newDoc.full_name,
+      email: newDoc.email,
+      phone: newDoc.phone.trim(),
+      password: newDoc.password,
+      licenseNumber: newDoc.license_number,
+      experienceYears: newDoc.experience_years,
+      fee: newDoc.consultation_fee,
+    });
+    if (!check.ok) {
+      setDocErrors(check.errors);
+      return;
+    }
+    setDocErrors({});
     const res = await api.post('/admin/doctors', {
       ...newDoc,
+      phone: check.data.phone,
       experience_years: Number(newDoc.experience_years),
       consultation_fee: Number(newDoc.consultation_fee),
     });
@@ -123,6 +141,7 @@ export const AdminDoctors: React.FC = () => {
       });
       loadDoctors();
     } else {
+      setDocErrors({ _: res.error || 'Failed to create doctor.' });
       setError(res.error || 'Failed to create doctor.');
     }
   };
@@ -357,18 +376,25 @@ export const AdminDoctors: React.FC = () => {
               <h3 className="font-bold text-base">Create Authorized Doctor</h3>
               <button type="button" onClick={() => setShowCreateModal(false)}>Close</button>
             </div>
-            <input required placeholder="Full Name" value={newDoc.full_name} onChange={(e) => setNewDoc({ ...newDoc, full_name: e.target.value })} className="w-full p-2.5 rounded-xl border" />
-            <input required type="email" placeholder="Email" value={newDoc.email} onChange={(e) => setNewDoc({ ...newDoc, email: e.target.value })} className="w-full p-2.5 rounded-xl border" />
-            <input placeholder="Phone" value={newDoc.phone} onChange={(e) => setNewDoc({ ...newDoc, phone: e.target.value })} className="w-full p-2.5 rounded-xl border" />
-            <input required type="password" placeholder="Initial Password (min 8 chars)" value={newDoc.password} onChange={(e) => setNewDoc({ ...newDoc, password: e.target.value })} className="w-full p-2.5 rounded-xl border" />
-            <input required placeholder="BMDC License Number" value={newDoc.license_number} onChange={(e) => setNewDoc({ ...newDoc, license_number: e.target.value })} className="w-full p-2.5 rounded-xl border" />
+            <input aria-invalid={!!docErrors.fullName} required placeholder="Full Name" value={newDoc.full_name} onChange={(e) => setNewDoc({ ...newDoc, full_name: e.target.value })} className="w-full p-2.5 rounded-xl border" />
+            <FieldError message={docErrors.fullName} />
+            <input aria-invalid={!!docErrors.email} required type="email" placeholder="Email" value={newDoc.email} onChange={(e) => setNewDoc({ ...newDoc, email: e.target.value })} className="w-full p-2.5 rounded-xl border" />
+            <FieldError message={docErrors.email} />
+            <input value={newDoc.phone} type="tel" inputMode="numeric" maxLength={11} placeholder="Phone (01XXXXXXXXX)" onChange={(e) => setNewDoc({ ...newDoc, phone: sanitizePhoneInput(e.target.value) })} className="w-full p-2.5 rounded-xl border" />
+            <FieldError message={docErrors.phone} />
+            <input aria-invalid={!!docErrors.password} required type="password" placeholder="Initial Password (min 8 chars)" value={newDoc.password} onChange={(e) => setNewDoc({ ...newDoc, password: e.target.value })} className="w-full p-2.5 rounded-xl border" />
+            <FieldError message={docErrors.password} />
+            <input aria-invalid={!!docErrors.licenseNumber} required placeholder="BMDC License Number" value={newDoc.license_number} onChange={(e) => setNewDoc({ ...newDoc, license_number: e.target.value })} className="w-full p-2.5 rounded-xl border" />
+            <FieldError message={docErrors.licenseNumber} />
             <input required placeholder="Qualifications" value={newDoc.qualifications} onChange={(e) => setNewDoc({ ...newDoc, qualifications: e.target.value })} className="w-full p-2.5 rounded-xl border" />
             <input required placeholder="Hospital / Clinic" value={newDoc.hospital} onChange={(e) => setNewDoc({ ...newDoc, hospital: e.target.value })} className="w-full p-2.5 rounded-xl border" />
             <div className="grid grid-cols-2 gap-2">
               <input placeholder="City" value={newDoc.city} onChange={(e) => setNewDoc({ ...newDoc, city: e.target.value })} className="p-2.5 rounded-xl border" />
-              <input type="number" placeholder="Fee (BDT)" value={newDoc.consultation_fee} onChange={(e) => setNewDoc({ ...newDoc, consultation_fee: e.target.value })} className="p-2.5 rounded-xl border" />
+              <input aria-invalid={!!docErrors.fee} type="number" placeholder="Fee (BDT)" value={newDoc.consultation_fee} onChange={(e) => setNewDoc({ ...newDoc, consultation_fee: e.target.value })} className="p-2.5 rounded-xl border" />
+              <FieldError message={docErrors.fee} />
             </div>
             <textarea rows={2} placeholder="Bio" value={newDoc.bio} onChange={(e) => setNewDoc({ ...newDoc, bio: e.target.value })} className="w-full p-2.5 rounded-xl border" />
+            <FieldError message={docErrors._} />
             <button type="submit" className="w-full py-2.5 rounded-xl bg-blue-700 text-white font-semibold">Create Doctor</button>
           </form>
         </div>

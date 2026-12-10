@@ -50,7 +50,15 @@ interface RequestOptions extends RequestInit {
 export async function apiRequest<T = any>(
   endpoint: string,
   options: RequestOptions = {}
-): Promise<{ success: boolean; data?: T; error?: string; code?: string; status?: number }> {
+): Promise<{
+  success: boolean;
+  data?: T;
+  error?: string;
+  code?: string;
+  status?: number;
+  /** Per-field messages from backend Zod validation (400 responses). */
+  fieldErrors?: Record<string, string>;
+}> {
   const { timeoutMs = 15000, headers = {}, body, ...customConfig } = options;
 
   const controller = new AbortController();
@@ -93,6 +101,7 @@ export async function apiRequest<T = any>(
         error: data?.message || `Request failed with status ${response.status}`,
         code: data?.code,
         status: response.status,
+        fieldErrors: data?.errors && typeof data.errors === 'object' ? data.errors : undefined,
       };
     }
 

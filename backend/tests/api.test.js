@@ -370,6 +370,39 @@ describe("Pathway Backend Full-Stack API Integration Tests", () => {
         assert.equal(profUpdate.status, 200);
         assert.equal(profUpdate.data.user.full_name, "QA Updated Patient");
         assert.equal(profUpdate.data.user.city, "Chattogram");
+
+        // Zod validation: phone must be an 11 digit Bangladeshi mobile number
+        const longPhone = await apiFetch("/api/users/profile", {
+            method: "PATCH",
+            token: patientToken,
+            body: { phone: "017123456789" }
+        });
+        assert.equal(longPhone.status, 400);
+        assert.ok(longPhone.data.errors.phone);
+
+        const badPhone = await apiFetch("/api/users/profile", {
+            method: "PATCH",
+            token: patientToken,
+            body: { phone: "12345" }
+        });
+        assert.equal(badPhone.status, 400);
+
+        const uniquePhone = `017${String(Date.now()).slice(-8)}`;
+        const goodPhone = await apiFetch("/api/users/profile", {
+            method: "PATCH",
+            token: patientToken,
+            body: { phone: `+88 ${uniquePhone}` }
+        });
+        assert.equal(goodPhone.status, 200);
+        assert.equal(goodPhone.data.user.phone, uniquePhone);
+
+        const badEmailReg = await apiFetch("/api/auth/register/patient", {
+            method: "POST",
+            body: { full_name: "X Y", email: "not-an-email", password: "short" }
+        });
+        assert.equal(badEmailReg.status, 400);
+        assert.ok(badEmailReg.data.errors.email);
+        assert.ok(badEmailReg.data.errors.password);
     });
 
     it("4. Doctor registration enforces admin approval before public listing and clinical portal", async () => {

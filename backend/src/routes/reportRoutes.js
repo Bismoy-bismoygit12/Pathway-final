@@ -8,6 +8,11 @@ import {
 } from "../controllers/reportController.js";
 import { authorize, protect, requireVerifiedEmail } from "../middleware/authMiddleware.js";
 import { uploadDocumentMiddleware } from "../middleware/uploadMiddleware.js";
+import { validate } from "../validation/validate.js";
+import {
+    createReportSchema,
+    shareReportSchema
+} from "../validation/schemas.js";
 
 const router = express.Router();
 
@@ -24,10 +29,11 @@ router.post(
             next();
         });
     },
+    validate(createReportSchema),
     createReport
 );
 router.get("/:id/file", streamMyReportFile);
-router.patch("/:id/share", toggleShareReportWithDoctor);
+router.patch("/:id/share", validate(shareReportSchema), toggleShareReportWithDoctor);
 router.delete("/:id", deleteReport);
 
 export default router;

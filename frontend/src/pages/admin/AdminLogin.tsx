@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Shield, Lock, AlertCircle, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { FieldError } from '../../components/common/FieldError';
+import { loginSchema, validateForm, type FieldErrors } from '../../lib/validation';
 
 export const AdminLogin: React.FC = () => {
   const { currentUser, isAuthenticated, loginAdmin } = useAuth();
@@ -11,6 +13,7 @@ export const AdminLogin: React.FC = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   if (isAuthenticated && currentUser?.role === 'admin') {
     return <Navigate to="/admin/dashboard" replace />;
@@ -19,6 +22,13 @@ export const AdminLogin: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const check = validateForm(loginSchema, { email, password });
+    if (!check.ok) {
+      setFieldErrors(check.errors);
+      setError(check.firstError);
+      return;
+    }
+    setFieldErrors({});
     setLoading(true);
     const res = await loginAdmin(email.trim(), password);
     setLoading(false);
@@ -53,7 +63,7 @@ export const AdminLogin: React.FC = () => {
             <label className="block font-semibold text-slate-300 uppercase tracking-wider mb-1">
               Administrator Email
             </label>
-            <input
+            <input aria-invalid={!!fieldErrors.email}
               type="email"
               required
               value={email}
@@ -61,6 +71,7 @@ export const AdminLogin: React.FC = () => {
               placeholder="admin@pathway.health"
               className="w-full p-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
+            <FieldError message={fieldErrors.email} />
           </div>
 
           <div>

@@ -18,6 +18,8 @@ import {
 } from '../services/reports';
 import { fetchDoctorsFromBackend } from '../services/doctors';
 import { Doctor, MedicalReport } from '../types';
+import { FieldError } from '../components/common/FieldError';
+import { reportSchema, validateForm, type FieldErrors } from '../lib/validation';
 
 export const MedicalReports: React.FC = () => {
   const { t } = useLanguage();
@@ -32,6 +34,7 @@ export const MedicalReports: React.FC = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -53,6 +56,13 @@ export const MedicalReports: React.FC = () => {
     setErrorMsg('');
     setSuccessMsg('');
 
+    const check = validateForm(reportSchema, { title, reportType, notes });
+    if (!check.ok) {
+      setFieldErrors(check.errors);
+      setErrorMsg(check.firstError);
+      return;
+    }
+    setFieldErrors({});
     if (!selectedFile) {
       setErrorMsg('Please select a PDF, JPG, or PNG file.');
       return;
@@ -140,7 +150,7 @@ export const MedicalReports: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="font-semibold block mb-1">Report Title *</label>
-            <input
+            <input aria-invalid={!!fieldErrors.title}
               type="text"
               required
               value={title}
@@ -148,6 +158,7 @@ export const MedicalReports: React.FC = () => {
               placeholder="e.g. Liver Function Panel"
               className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
             />
+            <FieldError message={fieldErrors.title} />
           </div>
           <div>
             <label className="font-semibold block mb-1">Category</label>
@@ -164,13 +175,14 @@ export const MedicalReports: React.FC = () => {
           </div>
           <div className="sm:col-span-2">
             <label className="font-semibold block mb-1">Notes (Optional)</label>
-            <input
+            <input aria-invalid={!!fieldErrors.notes}
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Any notes for yourself or your doctor"
               className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
             />
+            <FieldError message={fieldErrors.notes} />
           </div>
           <div className="sm:col-span-2">
             <label className="font-semibold block mb-1">File (PDF, JPG, PNG up to 10MB) *</label>

@@ -14,6 +14,14 @@ import {
 } from "../controllers/authController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { uploadDocumentMiddleware } from "../middleware/uploadMiddleware.js";
+import { validate } from "../validation/validate.js";
+import {
+    registerPatientSchema,
+    registerDoctorSchema,
+    loginSchema,
+    emailOnlySchema,
+    resetPasswordSchema
+} from "../validation/schemas.js";
 
 const router = express.Router();
 
@@ -54,15 +62,15 @@ function maybeMultipartDoctorUpload(req, res, next) {
 }
 
 router.get("/verification-config", getVerificationConfig);
-router.post("/register/patient", authLimiter, registerPatient);
-router.post("/register/doctor", authLimiter, maybeMultipartDoctorUpload, registerDoctor);
-router.post("/login", authLimiter, loginUser);
-router.post("/admin/login", authLimiter, loginAdmin);
+router.post("/register/patient", authLimiter, validate(registerPatientSchema), registerPatient);
+router.post("/register/doctor", authLimiter, maybeMultipartDoctorUpload, validate(registerDoctorSchema), registerDoctor);
+router.post("/login", authLimiter, validate(loginSchema), loginUser);
+router.post("/admin/login", authLimiter, validate(loginSchema), loginAdmin);
 router.get("/verify-email", verifyEmail);
 router.post("/verify-email", verifyEmail);
-router.post("/resend-verification", resendLimiter, resendVerification);
-router.post("/forgot-password", resendLimiter, forgotPassword);
-router.post("/reset-password", authLimiter, resetPassword);
+router.post("/resend-verification", resendLimiter, validate(emailOnlySchema), resendVerification);
+router.post("/forgot-password", resendLimiter, validate(emailOnlySchema), forgotPassword);
+router.post("/reset-password", authLimiter, validate(resetPasswordSchema), resetPassword);
 
 router.get("/me", protect, getCurrentUser);
 

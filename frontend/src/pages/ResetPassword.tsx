@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 import { resetPasswordWithToken } from '../services/auth';
+import { FieldError } from '../components/common/FieldError';
+import { resetPasswordSchema, validateForm, type FieldErrors } from '../lib/validation';
 
 export const ResetPassword: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -10,6 +12,7 @@ export const ResetPassword: React.FC = () => {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -18,14 +21,13 @@ export const ResetPassword: React.FC = () => {
       setError('Missing reset token.');
       return;
     }
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.');
+    const check = validateForm(resetPasswordSchema, { password, confirmPassword: confirm });
+    if (!check.ok) {
+      setFieldErrors(check.errors);
+      setError(check.firstError);
       return;
     }
-    if (password !== confirm) {
-      setError('Passwords do not match.');
-      return;
-    }
+    setFieldErrors({});
     const res = await resetPasswordWithToken({ token, password, password_confirm: confirm });
     if (res.success) {
       setDone(true);
@@ -58,11 +60,13 @@ export const ResetPassword: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
             <div>
               <label className="font-semibold block mb-1">New Password (min 8 chars)</label>
-              <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="w-full p-3 rounded-xl border dark:border-slate-700" />
+              <input aria-invalid={!!fieldErrors.password} type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="w-full p-3 rounded-xl border dark:border-slate-700" />
+              <FieldError message={fieldErrors.password} />
             </div>
             <div>
               <label className="font-semibold block mb-1">Confirm New Password</label>
-              <input type="password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} className="w-full p-3 rounded-xl border dark:border-slate-700" />
+              <input aria-invalid={!!fieldErrors.confirmPassword} type="password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} className="w-full p-3 rounded-xl border dark:border-slate-700" />
+              <FieldError message={fieldErrors.confirmPassword} />
             </div>
             <button type="submit" className="w-full py-3 rounded-xl bg-blue-700 text-white font-semibold">
               Update Password

@@ -13,6 +13,8 @@ import {
   Trash2
 } from 'lucide-react';
 import { api, getApiBaseUrl, getAuthToken } from '../services/api';
+import { FieldError } from '../components/common/FieldError';
+import { doctorProfileSchema, validateForm, type FieldErrors } from '../lib/validation';
 
 const DAYS = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
 
@@ -28,6 +30,7 @@ export const DoctorDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   // Patient detail drawer
   const [selectedPatientData, setSelectedPatientData] = useState<any>(null);
@@ -113,6 +116,13 @@ export const DoctorDashboard: React.FC = () => {
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+    const check = validateForm(doctorProfileSchema, { city: cityDraft, hospital: hospitalDraft, bio: bioDraft, fee: feeDraft });
+    if (!check.ok) {
+      setFieldErrors(check.errors);
+      setErrorMsg(check.firstError);
+      return;
+    }
+    setFieldErrors({});
     const res = await api.patch('/doctor/me/profile', {
       bio: bioDraft,
       hospital: hospitalDraft,
@@ -413,21 +423,25 @@ export const DoctorDashboard: React.FC = () => {
             <h2 className="font-bold text-base">Update Professional Profile</h2>
             <div>
               <label className="font-semibold block mb-1">Hospital / Clinic</label>
-              <input type="text" value={hospitalDraft} onChange={(e) => setHospitalDraft(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+              <input aria-invalid={!!fieldErrors.hospital} type="text" value={hospitalDraft} onChange={(e) => setHospitalDraft(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+              <FieldError message={fieldErrors.hospital} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="font-semibold block mb-1">City</label>
-                <input type="text" value={cityDraft} onChange={(e) => setCityDraft(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+                <input aria-invalid={!!fieldErrors.city} type="text" value={cityDraft} onChange={(e) => setCityDraft(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+                <FieldError message={fieldErrors.city} />
               </div>
               <div>
                 <label className="font-semibold block mb-1">Consultation Fee (BDT)</label>
-                <input type="number" min={0} value={feeDraft} onChange={(e) => setFeeDraft(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+                <input aria-invalid={!!fieldErrors.fee} type="number" min={0} value={feeDraft} onChange={(e) => setFeeDraft(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+                <FieldError message={fieldErrors.fee} />
               </div>
             </div>
             <div>
               <label className="font-semibold block mb-1">Biography</label>
-              <textarea rows={4} value={bioDraft} onChange={(e) => setBioDraft(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+              <textarea aria-invalid={!!fieldErrors.bio} rows={4} value={bioDraft} onChange={(e) => setBioDraft(e.target.value)} className="w-full p-2.5 rounded-xl border" />
+              <FieldError message={fieldErrors.bio} />
             </div>
             <button type="submit" className="px-5 py-2.5 rounded-xl bg-blue-700 text-white font-semibold">
               Save Profile Changes

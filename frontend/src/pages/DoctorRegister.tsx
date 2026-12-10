@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { Stethoscope, Upload, AlertCircle, MailCheck, ArrowRight } from 'lucide-react';
 import { registerDoctorAccount, fetchEmailVerificationConfig } from '../services/auth';
 import { api } from '../services/api';
+import { FieldError } from '../components/common/FieldError';
+import { doctorRegisterSchema, sanitizePhoneInput, validateForm, type FieldErrors } from '../lib/validation';
 
 export const DoctorRegister: React.FC = () => {
   const [specialtiesList, setSpecialtiesList] = useState<{ id: number; name: string }[]>([]);
@@ -39,6 +41,7 @@ export const DoctorRegister: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [submittedMsg, setSubmittedMsg] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
     api.get('/doctors/specialties').then((res) => {
@@ -61,14 +64,17 @@ export const DoctorRegister: React.FC = () => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (password.length < 8) {
-      setErrorMsg('Password must be at least 8 characters.');
+    const check = validateForm(doctorRegisterSchema, {
+      fullName, email, phone, password, confirmPassword, licenseNumber, qualifications,
+      hospital, designation, city, bio, experienceYears, fee,
+    });
+    if (!check.ok) {
+      setFieldErrors(check.errors);
+      setErrorMsg(check.firstError);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (password !== confirmPassword) {
-      setErrorMsg('Passwords do not match.');
-      return;
-    }
+    setFieldErrors({});
     if (!regCertFile || !degreeFile) {
       setErrorMsg('Please upload both your Medical Registration Certificate and Medical Degree Certificate.');
       return;
@@ -77,7 +83,7 @@ export const DoctorRegister: React.FC = () => {
     const fd = new FormData();
     fd.append('full_name', fullName.trim());
     fd.append('email', email.trim().toLowerCase());
-    fd.append('phone', phone.trim());
+    fd.append('phone', check.data.phone);
     fd.append('date_of_birth', dob);
     fd.append('gender', gender);
     fd.append('address', address.trim());
@@ -174,15 +180,18 @@ export const DoctorRegister: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="font-semibold block mb-1">Full Name *</label>
-                <input required type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Dr. Full Name" className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <input aria-invalid={!!fieldErrors.fullName} required type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Dr. Full Name" className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <FieldError message={fieldErrors.fullName} />
               </div>
               <div>
                 <label className="font-semibold block mb-1">Email Address *</label>
-                <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="doctor@hospital.org" className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <input aria-invalid={!!fieldErrors.email} required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="doctor@hospital.org" className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <FieldError message={fieldErrors.email} />
               </div>
               <div>
                 <label className="font-semibold block mb-1">Phone Number *</label>
-                <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="017XXXXXXXX" className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <input aria-invalid={!!fieldErrors.phone} inputMode="numeric" maxLength={11} required type="tel" value={phone} onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))} placeholder="017XXXXXXXX" className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <FieldError message={fieldErrors.phone} />
               </div>
               <div>
                 <label className="font-semibold block mb-1">Date of Birth</label>
@@ -198,7 +207,8 @@ export const DoctorRegister: React.FC = () => {
               </div>
               <div>
                 <label className="font-semibold block mb-1">City *</label>
-                <input required type="text" value={city} onChange={(e) => setCity(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <input aria-invalid={!!fieldErrors.city} required type="text" value={city} onChange={(e) => setCity(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <FieldError message={fieldErrors.city} />
               </div>
               <div className="sm:col-span-2">
                 <label className="font-semibold block mb-1">Clinic / Chamber Address</label>
@@ -216,19 +226,23 @@ export const DoctorRegister: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="font-semibold block mb-1">BMDC / Medical Registration Number *</label>
-                <input required type="text" value={licenseNumber} onChange={(e) => setLicenseNumber(e.target.value)} placeholder="e.g. BMDC-A-54321" className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <input aria-invalid={!!fieldErrors.licenseNumber} required type="text" value={licenseNumber} onChange={(e) => setLicenseNumber(e.target.value)} placeholder="e.g. BMDC-A-54321" className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <FieldError message={fieldErrors.licenseNumber} />
               </div>
               <div>
                 <label className="font-semibold block mb-1">Medical Degree & Qualifications *</label>
-                <input required type="text" value={qualifications} onChange={(e) => setQualifications(e.target.value)} placeholder="e.g. MBBS, FCPS (Psychiatry)" className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <input aria-invalid={!!fieldErrors.qualifications} required type="text" value={qualifications} onChange={(e) => setQualifications(e.target.value)} placeholder="e.g. MBBS, FCPS (Psychiatry)" className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <FieldError message={fieldErrors.qualifications} />
               </div>
               <div>
                 <label className="font-semibold block mb-1">Hospital / Clinic Affiliation *</label>
-                <input required type="text" value={hospital} onChange={(e) => setHospital(e.target.value)} placeholder="Hospital or Clinic name" className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <input aria-invalid={!!fieldErrors.hospital} required type="text" value={hospital} onChange={(e) => setHospital(e.target.value)} placeholder="Hospital or Clinic name" className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <FieldError message={fieldErrors.hospital} />
               </div>
               <div>
                 <label className="font-semibold block mb-1">Designation</label>
-                <input type="text" value={designation} onChange={(e) => setDesignation(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <input aria-invalid={!!fieldErrors.designation} type="text" value={designation} onChange={(e) => setDesignation(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <FieldError message={fieldErrors.designation} />
               </div>
               <div>
                 <label className="font-semibold block mb-1">Sub-Specialization</label>
@@ -240,11 +254,13 @@ export const DoctorRegister: React.FC = () => {
               </div>
               <div>
                 <label className="font-semibold block mb-1">Experience (Years)</label>
-                <input type="number" min={0} value={experienceYears} onChange={(e) => setExperienceYears(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <input aria-invalid={!!fieldErrors.experienceYears} type="number" min={0} value={experienceYears} onChange={(e) => setExperienceYears(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <FieldError message={fieldErrors.experienceYears} />
               </div>
               <div>
                 <label className="font-semibold block mb-1">Consultation Fee (BDT)</label>
-                <input type="number" min={0} value={fee} onChange={(e) => setFee(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <input aria-invalid={!!fieldErrors.fee} type="number" min={0} value={fee} onChange={(e) => setFee(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <FieldError message={fieldErrors.fee} />
               </div>
               <div>
                 <label className="font-semibold block mb-1">Consultation Modes</label>
@@ -281,7 +297,8 @@ export const DoctorRegister: React.FC = () => {
 
             <div>
               <label className="font-semibold block mb-1">Professional Biography</label>
-              <textarea rows={3} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Describe your clinical background and recovery approach..." className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+              <textarea aria-invalid={!!fieldErrors.bio} rows={3} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Describe your clinical background and recovery approach..." className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+              <FieldError message={fieldErrors.bio} />
             </div>
           </div>
 
@@ -311,11 +328,13 @@ export const DoctorRegister: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="font-semibold block mb-1">Password (min 8 chars) *</label>
-                <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <input aria-invalid={!!fieldErrors.password} required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <FieldError message={fieldErrors.password} />
               </div>
               <div>
                 <label className="font-semibold block mb-1">Confirm Password *</label>
-                <input required type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <input aria-invalid={!!fieldErrors.confirmPassword} required type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+                <FieldError message={fieldErrors.confirmPassword} />
               </div>
             </div>
           </div>

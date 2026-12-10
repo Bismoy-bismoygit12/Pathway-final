@@ -12,6 +12,8 @@ import {
 } from '../services/payments';
 import { fetchAppointmentsFromBackend } from '../services/appointments';
 import { ShieldCheck, CheckCircle2, AlertCircle, ArrowLeft, Clock, Copy, XCircle } from 'lucide-react';
+import { FieldError } from '../components/common/FieldError';
+import { manualPaymentSchema, sanitizePhoneInput, validateForm, type FieldErrors } from '../lib/validation';
 
 type Result = 'success' | 'pending' | 'failed' | 'cancelled' | null;
 
@@ -45,6 +47,7 @@ export const PaymentGatewayPage: React.FC = () => {
   const [result, setResult] = useState<Result>(initialResult);
   const [reference, setReference] = useState(returnedRef);
   const [copied, setCopied] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
     let alive = true;
@@ -114,17 +117,18 @@ export const PaymentGatewayPage: React.FC = () => {
     }
 
     if (selected.id !== 'cash') {
-      const cleanTrx = trxId.trim().toUpperCase();
-      const cleanPhone = payerNumber.replace(/[\s-]/g, '');
-      if (!/^[A-Z0-9]{6,30}$/.test(cleanTrx)) {
-        setError(bn ? 'এসএমএস থেকে সঠিক ট্রানজ্যাকশন আইডি (TrxID) দিন।' : 'Enter the Transaction ID (TrxID) from your payment SMS.');
-        return;
-      }
-      if (!/^01[3-9]\d{8}$/.test(cleanPhone)) {
-        setError(bn ? 'যে নম্বর থেকে টাকা পাঠিয়েছেন সেটি দিন (১১ সংখ্যা)।' : 'Enter the 11 digit number you sent the money from.');
+      const check = validateForm(manualPaymentSchema, { transactionId: trxId, payerNumber });
+      if (!check.ok) {
+        setFieldErrors(check.errors);
+        if (check.errors.transactionId) {
+          setError(bn ? 'এসএমএস থেকে সঠিক ট্রানজ্যাকশন আইডি (TrxID) দিন।' : check.errors.transactionId);
+        } else {
+          setError(bn ? 'যে নম্বর থেকে টাকা পাঠিয়েছেন সেটি দিন (১১ সংখ্যা)।' : check.firstError);
+        }
         return;
       }
     }
+    setFieldErrors({});
 
     setSubmitting(true);
     const res = await submitManualPayment(target, selected.id, trxId.trim().toUpperCase(), payerNumber.replace(/[\s-]/g, ''));
@@ -326,25 +330,27 @@ export const PaymentGatewayPage: React.FC = () => {
                     <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1">
                       {bn ? 'ট্রানজ্যাকশন আইডি (TrxID)' : 'Transaction ID (TrxID)'}
                     </label>
-                    <input
+                    <input aria-invalid={!!fieldErrors.transactionId}
                       type="text"
                       value={trxId}
                       onChange={(e) => setTrxId(e.target.value)}
                       placeholder="e.g. 9AB1CD2EFG"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-sm font-mono uppercase"
                     />
+                    <FieldError message={fieldErrors.transactionId} />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1">
                       {bn ? 'যে নম্বর থেকে পাঠিয়েছেন' : 'Number you sent from'}
                     </label>
-                    <input
+                    <input aria-invalid={!!fieldErrors.payerNumber} inputMode="numeric" maxLength={11}
                       type="tel"
                       value={payerNumber}
-                      onChange={(e) => setPayerNumber(e.target.value)}
+                      onChange={(e) => setPayerNumber(sanitizePhoneInput(e.target.value))}
                       placeholder="01XXXXXXXXX"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-sm font-mono"
                     />
+                    <FieldError message={fieldErrors.payerNumber} />
                   </div>
                 </div>
               )}

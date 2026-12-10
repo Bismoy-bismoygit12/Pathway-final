@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, AlertCircle, MailCheck, Loader2 } from 'lucide-react';
 import { verifyEmailToken, resendVerificationEmail } from '../services/auth';
 import { useAuth } from '../context/AuthContext';
+import { forgotPasswordSchema, validateForm } from '../lib/validation';
 
 export const VerifyEmail: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -36,7 +37,11 @@ export const VerifyEmail: React.FC = () => {
 
   const handleResend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resendEmail.trim()) return;
+    const check = validateForm(forgotPasswordSchema, { email: resendEmail });
+    if (!check.ok) {
+      setResendFeedback(check.firstError);
+      return;
+    }
     const res = await resendVerificationEmail(resendEmail.trim());
     setResendFeedback(
       res.success
