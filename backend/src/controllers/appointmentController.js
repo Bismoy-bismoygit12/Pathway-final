@@ -1,4 +1,5 @@
 import pool from "../config/db.js";
+import { closeVideoRoom } from "../services/videoRoomService.js";
 
 function formatDateTime(dt) {
     const d = new Date(dt);
@@ -301,6 +302,9 @@ export const updateAppointmentStatus = async (req, res) => {
             });
         }
 
+        if (["cancelled", "completed", "rejected"].includes(status)) {
+            closeVideoRoom(rawId);
+        }
         return res.json({
             success: true,
             message: `Appointment status updated to ${status}.`

@@ -1,15 +1,8 @@
 import { AccessToken } from "livekit-server-sdk";
 import pool from "../config/db.js";
+import { getLiveKitConfig, roomNameForAppointment } from "../services/videoRoomService.js";
 
 const BLOCKED_STATUSES = new Set(["cancelled", "rejected", "completed"]);
-
-function getLiveKitConfig() {
-    const url = process.env.LIVEKIT_URL;
-    const apiKey = process.env.LIVEKIT_API_KEY;
-    const apiSecret = process.env.LIVEKIT_API_SECRET;
-    if (!url || !apiKey || !apiSecret) return null;
-    return { url, apiKey, apiSecret };
-}
 
 function parseAppointmentId(raw) {
     const id = Number(String(raw ?? "").replace(/^apt-/, ""));
@@ -68,7 +61,7 @@ export const createVideoToken = async (req, res) => {
         }
 
         const role = isDoctor ? "doctor" : "patient";
-        const roomName = `pathway-apt-${apt.id}`;
+        const roomName = roomNameForAppointment(apt.id);
         const at = new AccessToken(config.apiKey, config.apiSecret, {
             identity: `${role}-${userId}`,
             name: req.user.full_name || (isDoctor ? "Doctor" : "Patient"),

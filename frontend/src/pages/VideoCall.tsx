@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { LiveKitRoom, VideoConference, RoomAudioRenderer } from '@livekit/components-react';
+import { DisconnectReason } from 'livekit-client';
 import '@livekit/components-styles';
 import { HelpCircle, PhoneCall, X, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { fetchAppointmentsFromBackend } from '../services/appointments';
@@ -32,6 +33,8 @@ export const VideoCall: React.FC = () => {
   const [isHelpTroubleOpen, setIsHelpTroubleOpen] = useState(false);
   const [isCrisisModalOpen, setIsCrisisModalOpen] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [deviceWarning, setDeviceWarning] = useState<string | null>(null);
+  const [dropped, setDropped] = useState(false);
   const leavingRef = useRef(false);
 
   useEffect(() => {
@@ -68,6 +71,7 @@ export const VideoCall: React.FC = () => {
   const goAfterCall = useCallback(() => {
     if (leavingRef.current) return;
     leavingRef.current = true;
+    setSession(null);
     if (isDoctor) navigate('/dashboard/doctor');
     else if (apt) navigate(`/post-visit/${apt.id}`);
     else navigate('/visits');
@@ -78,12 +82,19 @@ export const VideoCall: React.FC = () => {
     if (!apt || ending) return;
     setEnding(true);
     const rawId = String(apt.id).replace('apt-', '');
-    await api.patch(`/doctor/me/appointments/${rawId}/status`, {
+    const res = await api.patch(`/doctor/me/appointments/${rawId}/status`, {
       status: 'completed',
-      doctorNote: 'Video consultation completed.',
+      doctor_note: 'Video consultation completed.',
     });
-    setSession(null); // unmounting LiveKitRoom disconnects
-    goAfterCall();
+    if (!res.success) {
+      setEnding(false);
+      setDeviceWarning(res.error || 'Could not mark the appointment as completed. Please try again.');
+      return;
+    }
+    // The server closes the room for everyone; leave on our side too.
+    leavingRef.current = true;
+    setSession(null);
+    navigate('/dashboard/doctor');
   };
 
   const otherName = isDoctor
@@ -158,14 +169,23 @@ export const VideoCall: React.FC = () => {
             video
             audio
             onConnected={() => setConnected(true)}
-            onDisconnected={() => {
+            onDisconnected={(reason) => {
               setConnected(false);
-              goAfterCall();
+              if (leavingRef.current) return;
+              // Left on purpose (Leave button) or the doctor ended the consultation.
+              if (
+                reason === DisconnectReason.CLIENT_INITIATED ||
+                reason === DisconnectReason.ROOM_DELETED
+              ) {
+                goAfterCall();
+              } else {
+                setDropped(true);
+              }
             }}
-            onError={(e) => setError(e.message || 'Video connection failed.')}
+            onError={(e) => setDeviceWarning(e?.message || 'Video connection problem.')}
             onMediaDeviceFailure={() =>
-              setError(
-                'Camera or microphone is blocked. Please allow access in your browser settings and reload this page.'
+              setDeviceWarning(
+                'Camera or microphone is blocked. You are still in the call. Allow access in your browser settings (lock icon next to the address), then turn the camera or mic on again.'
               )
             }
             style={{ height: '100%' }}
@@ -175,6 +195,42 @@ export const VideoCall: React.FC = () => {
           </LiveKitRoom>
         )}
       </div>
+
+      {deviceWarning && (
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-30 max-w-md w-[calc(100%-2rem)] px-4 py-2.5 rounded-2xl bg-amber-500/95 text-stone-950 text-xs font-medium flex items-start gap-2 shadow-lg">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span className="flex-1">{deviceWarning}</span>
+          <button onClick={() => setDeviceWarning(null)} className="shrink-0" aria-label="Dismiss">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {dropped && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-stone-950/80">
+          <div className="bg-stone-900 border border-stone-800 rounded-3xl p-6 max-w-sm w-full space-y-4 text-center">
+            <AlertCircle className="w-8 h-8 text-amber-400 mx-auto" />
+            <p className="text-sm text-stone-200">The connection dropped. Check your internet, then rejoin the same room.</p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => window.location.reload()}
+                className="flex-1 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-xs"
+              >
+                Rejoin call
+              </button>
+              <button
+                onClick={() => {
+                  setDropped(false);
+                  goAfterCall();
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-semibold"
+              >
+                Leave
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {!isDoctor && (
         <div className="text-center shrink-0">
