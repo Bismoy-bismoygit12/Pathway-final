@@ -1,4 +1,5 @@
 import pool from "../config/db.js";
+import { closeVideoRoom } from "../services/videoRoomService.js";
 import { sendEventSms } from "../services/smsService.js";
 
 async function notifyAppointmentConfirmedSms(appointmentId) {
@@ -600,6 +601,8 @@ export const updateDoctorAppointmentStatus = async (req, res) => {
 
         if (status === "confirmed") {
             notifyAppointmentConfirmedSms(aptId).catch(() => {});
+        } else {
+            closeVideoRoom(aptId);
         }
         return res.json({ success: true, message: `Appointment marked as ${status}.` });
     } catch (error) {

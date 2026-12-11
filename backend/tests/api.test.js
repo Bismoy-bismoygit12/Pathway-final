@@ -571,6 +571,68 @@ describe("Pathway Backend Full-Stack API Integration Tests", () => {
         assert.equal(doctorDeniedAgain.status, 403);
     });
 
+    it("5b. Video call tokens are issued only to the appointment's patient and doctor", async () => {
+        const saved = {
+            url: process.env.LIVEKIT_URL,
+            key: process.env.LIVEKIT_API_KEY,
+            secret: process.env.LIVEKIT_API_SECRET
+        };
+        process.env.LIVEKIT_URL = "wss://test.livekit.cloud";
+        process.env.LIVEKIT_API_KEY = "test-key";
+        process.env.LIVEKIT_API_SECRET = "test-secret-that-is-long-enough-1234567890";
+        try {
+            const decode = (jwt) => JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString());
+
+            const patientRes = await apiFetch("/api/video/token", {
+                method: "POST",
+                token: patientToken,
+                body: { appointmentId: `apt-${createdAppointmentId}` }
+            });
+            assert.equal(patientRes.status, 200);
+            assert.equal(patientRes.data.url, "wss://test.livekit.cloud");
+            assert.equal(patientRes.data.role, "patient");
+            const pClaims = decode(patientRes.data.token);
+            assert.equal(pClaims.video.room, `pathway-apt-${createdAppointmentId}`);
+            assert.equal(pClaims.video.roomJoin, true);
+            assert.equal(pClaims.sub, `patient-${patientUserId}`);
+
+            const doctorRes = await apiFetch("/api/video/token", {
+                method: "POST",
+                token: doctorToken,
+                body: { appointmentId: createdAppointmentId }
+            });
+            assert.equal(doctorRes.status, 200);
+            assert.equal(doctorRes.data.role, "doctor");
+            assert.equal(decode(doctorRes.data.token).video.room, `pathway-apt-${createdAppointmentId}`);
+
+            // Admins (or anyone not on the appointment) cannot get into the room
+            const adminRes = await apiFetch("/api/video/token", {
+                method: "POST",
+                token: adminToken,
+                body: { appointmentId: createdAppointmentId }
+            });
+            assert.equal(adminRes.status, 403);
+
+            const missingRes = await apiFetch("/api/video/token", {
+                method: "POST",
+                token: patientToken,
+                body: { appointmentId: 999999999 }
+            });
+            assert.equal(missingRes.status, 404);
+
+            const anonRes = await apiFetch("/api/video/token", {
+                method: "POST",
+                body: { appointmentId: createdAppointmentId }
+            });
+            assert.equal(anonRes.status, 401);
+        } finally {
+            for (const [k, v] of [["LIVEKIT_URL", saved.url], ["LIVEKIT_API_KEY", saved.key], ["LIVEKIT_API_SECRET", saved.secret]]) {
+                if (v === undefined) delete process.env[k];
+                else process.env[k] = v;
+            }
+        }
+    });
+
     it("6. CMS draft, public filtering, publish, and revision rollback work end-to-end", async () => {
         const marker = `QA_MARKER_${Date.now()}`;
         const originalDraftRes = await apiFetch("/api/admin/cms/sections/about", { token: adminToken });
