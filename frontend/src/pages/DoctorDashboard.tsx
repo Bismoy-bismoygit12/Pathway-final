@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Calendar,
   Clock,
@@ -10,7 +10,8 @@ import {
   Upload,
   Eye,
   Plus,
-  Trash2
+  Trash2,
+  Video
 } from 'lucide-react';
 import { api, getApiBaseUrl, getAuthToken } from '../services/api';
 import { FieldError } from '../components/common/FieldError';
@@ -20,6 +21,7 @@ const DAYS = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday'
 
 export const DoctorDashboard: React.FC = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const initialTab = (searchParams.get('tab') as any) || 'appointments';
   const [activeTab, setActiveTab] = useState<'appointments' | 'availability' | 'profile'>(initialTab);
 
@@ -294,6 +296,16 @@ export const DoctorDashboard: React.FC = () => {
                       </button>
                     </>
                   )}
+                  {apt.consultation_mode === 'online' &&
+                    ['requested', 'pending', 'confirmed'].includes(apt.status) && (
+                      <button
+                        onClick={() => navigate(`/video-call/apt-${apt.id}`)}
+                        className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-semibold flex items-center gap-1"
+                      >
+                        <Video className="w-3.5 h-3.5" />
+                        <span>Join video call</span>
+                      </button>
+                    )}
                   {apt.status === 'confirmed' && (
                     <button
                       onClick={() => handleAppointmentAction(apt.id, 'completed')}

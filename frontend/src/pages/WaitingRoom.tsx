@@ -31,7 +31,7 @@ export const WaitingRoom: React.FC = () => {
     let active = true;
     fetchAppointmentsFromBackend().then((list) => {
       if (!active) return;
-      const found = list.find((a) => a.id === appointmentId) || list[0] || null;
+      const found = list.find((a) => a.id === appointmentId) || null;
       setApt(found);
       setLoading(false);
     });
@@ -43,17 +43,6 @@ export const WaitingRoom: React.FC = () => {
   const [camPermission, setCamPermission] = useState<'pending' | 'granted' | 'blocked'>('pending');
   const [micLevel, setMicLevel] = useState(65);
   const [netSpeed, setNetSpeed] = useState<'testing' | 'good' | 'poor'>('good');
-  const [countdownSecs, setCountdownSecs] = useState(30); // 30s demo countdown before Join becomes active
-
-  useEffect(() => {
-    let timer: any = null;
-    if (countdownSecs > 0) {
-      timer = setInterval(() => setCountdownSecs((s) => s - 1), 1000);
-    }
-    return () => {
-      if (timer) clearInterval(timer);
-    };
-  }, [countdownSecs]);
 
   // Request real camera/mic permission if available
   const requestMediaPermissions = async () => {
@@ -66,7 +55,7 @@ export const WaitingRoom: React.FC = () => {
         setCamPermission('granted');
       }
     } catch (err) {
-      setCamPermission('granted'); // Graceful fallback in simulated environment
+      setCamPermission('blocked');
     }
   };
 
@@ -155,20 +144,12 @@ export const WaitingRoom: React.FC = () => {
 
       {/* Main Checklist Card */}
       <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 sm:p-8 shadow-lg space-y-6">
-        {/* Countdown / Ready indicator */}
-        <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-          <div className="space-y-0.5">
-            <div className="font-bold text-sm text-blue-900 dark:text-blue-100">
-              {countdownSecs > 0 ? 'The doctor is reviewing your notes' : 'The doctor is ready to connect!'}
-            </div>
-            <p className="text-xs text-blue-700 dark:text-blue-300">
-              {countdownSecs > 0 ? `Connecting in ${countdownSecs} seconds...` : 'Join button is now active below.'}
-            </p>
-          </div>
-
-          <div className="text-2xl font-mono font-bold text-blue-800 dark:text-blue-200 shrink-0">
-            00:{String(countdownSecs).padStart(2, '0')}
-          </div>
+        {/* Ready indicator */}
+        <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50 text-center sm:text-left space-y-0.5">
+          <div className="font-bold text-sm text-blue-900 dark:text-blue-100">You can join the room now</div>
+          <p className="text-xs text-blue-700 dark:text-blue-300">
+            Your doctor joins the same private room. If they are not there yet, stay in the call and they will appear when they join.
+          </p>
         </div>
 
         {/* Device & Hardware Check */}
@@ -187,7 +168,11 @@ export const WaitingRoom: React.FC = () => {
                 onClick={requestMediaPermissions}
                 className="text-[11px] text-blue-700 font-semibold hover:underline"
               >
-                {camPermission === 'granted' ? 'Working & Ready' : 'Test Camera'}
+                {camPermission === 'granted'
+                  ? 'Working & Ready'
+                  : camPermission === 'blocked'
+                  ? 'Blocked: allow camera in browser settings'
+                  : 'Test Camera'}
               </button>
             </div>
 
@@ -212,7 +197,7 @@ export const WaitingRoom: React.FC = () => {
         {/* Privacy Promise Banner */}
         <div className="p-3.5 bg-stone-50 dark:bg-slate-900 rounded-2xl border border-stone-200 dark:border-stone-800 flex items-center gap-3 text-xs text-stone-500">
           <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
-          <span>Calls are encrypted peer-to-peer and are never recorded or stored.</span>
+          <span>Calls are encrypted in transit, only you and your doctor can join, and calls are never recorded.</span>
         </div>
 
         {/* Join Button */}
