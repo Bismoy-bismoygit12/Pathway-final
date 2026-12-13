@@ -948,4 +948,48 @@ describe("Pathway Backend Full-Stack API Integration Tests", () => {
             }
         }
     });
+    it("10. Contact Us form saves messages; only admins can list, mark read, and delete them", async () => {
+        const bad = await apiFetch("/api/contact", { method: "POST", body: { contactInfo: "nope", message: "short" } });
+        assert.equal(bad.status, 400);
+        assert.ok(bad.data.errors.contactInfo);
+        assert.ok(bad.data.errors.message);
+
+        const marker = `${RUN_ID} contact test message`;
+        const ok = await apiFetch("/api/contact", {
+            method: "POST",
+            body: { name: "<b>Shanto</b>", contactInfo: "+8801712345678", message: marker }
+        });
+        assert.equal(ok.status, 201);
+        assert.ok(ok.data.data.id);
+        const msgId = ok.data.data.id;
+
+        const honeypot = await apiFetch("/api/contact", {
+            method: "POST",
+            body: { contactInfo: "bot@example.com", message: `${RUN_ID} spam spam spam`, website: "http://spam" }
+        });
+        assert.equal(honeypot.status, 201);
+
+        const anon = await apiFetch("/api/admin/contact-messages");
+        assert.equal(anon.status, 401);
+        const asPatient = await apiFetch("/api/admin/contact-messages", { token: patientToken });
+        assert.equal(asPatient.status, 403);
+
+        const list = await apiFetch(`/api/admin/contact-messages?status=unread&search=${encodeURIComponent(RUN_ID)}`, { token: adminToken });
+        assert.equal(list.status, 200);
+        const found = list.data.data.messages.find((m) => m.id === msgId);
+        assert.ok(found);
+        assert.equal(found.contact_info, "01712345678");
+        assert.equal(found.is_read, false);
+        assert.ok(!list.data.data.messages.some((m) => m.message.includes("spam spam")), "honeypot message must not be stored");
+
+        const mark = await apiFetch(`/api/admin/contact-messages/${msgId}`, { method: "PATCH", token: adminToken, body: { is_read: true } });
+        assert.equal(mark.status, 200);
+        const readList = await apiFetch(`/api/admin/contact-messages?status=read&search=${encodeURIComponent(RUN_ID)}`, { token: adminToken });
+        assert.ok(readList.data.data.messages.some((m) => m.id === msgId && m.is_read === true));
+
+        const del = await apiFetch(`/api/admin/contact-messages/${msgId}`, { method: "DELETE", token: adminToken });
+        assert.equal(del.status, 200);
+        const del2 = await apiFetch(`/api/admin/contact-messages/${msgId}`, { method: "DELETE", token: adminToken });
+        assert.equal(del2.status, 404);
+    });
 });

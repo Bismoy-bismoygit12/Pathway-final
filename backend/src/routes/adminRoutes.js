@@ -56,6 +56,11 @@ import {
     testAiChat,
     updateStorageConfig
 } from "../controllers/gatewayAdminController.js";
+import {
+    deleteContactMessage,
+    listContactMessages,
+    updateContactMessage
+} from "../controllers/contactController.js";
 import { authorize, protect, requireAdminPermission } from "../middleware/authMiddleware.js";
 import { uploadImageMiddleware } from "../middleware/uploadMiddleware.js";
 import { validate } from "../validation/validate.js";
@@ -73,7 +78,8 @@ import {
     emailTestSchema,
     smsTestSchema,
     reviewPaymentSchema,
-    aiChatTestSchema
+    aiChatTestSchema,
+    contactMessageUpdateSchema
 } from "../validation/schemas.js";
 
 const router = express.Router();
@@ -162,5 +168,10 @@ router.post("/settings/ai-chat/test", requireAdminPermission("settings:write"), 
 // Payments verification
 router.get("/payments", requireAdminPermission("payments:read"), listPaymentsAdmin);
 router.patch("/payments/:id", requireAdminPermission("payments:write"), validate(reviewPaymentSchema), reviewPaymentAdmin);
+
+// Contact Us messages from the public website
+router.get("/contact-messages", requireAdminPermission("messages:read"), listContactMessages);
+router.patch("/contact-messages/:id", requireAdminPermission("messages:write"), validate(contactMessageUpdateSchema), updateContactMessage);
+router.delete("/contact-messages/:id", requireAdminPermission("messages:write"), deleteContactMessage);
 
 export default router;

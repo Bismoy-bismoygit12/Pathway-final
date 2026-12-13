@@ -80,6 +80,7 @@ const AdminAdmins = lazy(() => import('./pages/admin/AdminAdmins').then((m) => (
 const AdminLogs = lazy(() => import('./pages/admin/AdminLogs').then((m) => ({ default: m.AdminLogs })));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings').then((m) => ({ default: m.AdminSettings })));
 const AdminPayments = lazy(() => import('./pages/admin/AdminPayments').then((m) => ({ default: m.AdminPayments })));
+const AdminMessages = lazy(() => import('./pages/admin/AdminMessages').then((m) => ({ default: m.AdminMessages })));
 const AdminGateways = lazy(() => import('./pages/admin/AdminGateways').then((m) => ({ default: m.AdminGateways })));
 
 import { UserRole } from './types';
@@ -168,6 +169,7 @@ const AppContent: React.FC = () => {
           <Route path="admins" element={<AdminAdmins />} />
           <Route path="activity-logs" element={<AdminLogs />} />
           <Route path="payments" element={<AdminPayments />} />
+          <Route path="messages" element={<AdminMessages />} />
           <Route path="gateways" element={<AdminGateways />} />
           <Route path="settings" element={<AdminSettings />} />
         </Route>

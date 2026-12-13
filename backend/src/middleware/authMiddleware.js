@@ -46,7 +46,9 @@ const ADMIN_PERMISSIONS = {
         "settings:read",
         "settings:write",
         "payments:read",
-        "payments:write"
+        "payments:write",
+        "messages:read",
+        "messages:write"
     ]),
     admin: new Set([
         "dashboard:read",
@@ -64,7 +66,9 @@ const ADMIN_PERMISSIONS = {
         "logs:read",
         "settings:read",
         "payments:read",
-        "payments:write"
+        "payments:write",
+        "messages:read",
+        "messages:write"
     ]),
     content_manager: new Set([
         "dashboard:read",

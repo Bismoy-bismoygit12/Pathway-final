@@ -23,6 +23,7 @@ import cmsRoutes from "./routes/cmsRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import videoRoutes from "./routes/videoRoutes.js";
+import contactRoutes from "./routes/contactRoutes.js";
 
 dotenv.config();
 
@@ -107,6 +108,7 @@ app.use("/api/cms", cmsRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/video", videoRoutes);
+app.use("/api/contact", contactRoutes);
 
 // Backend health check (reports app & MySQL connectivity without sensitive info)
 app.get("/api/health", async (req, res) => {

@@ -289,3 +289,30 @@ export const reviewPaymentSchema = obj({
 });
 
 export const aiChatTestSchema = obj({ message: optText("Message", 500) });
+
+// ---------- Public contact form ----------
+export const contactMessageSchema = obj({
+    name: optText("Name", 100),
+    contactInfo: z.preprocess(
+        (v) => (typeof v === "string" ? v.trim() : v),
+        z
+            .string({ error: "Email or mobile number is required." })
+            .min(1, "Email or mobile number is required.")
+            .max(254, "Email or mobile number is too long.")
+    ).superRefine((v, ctx) => {
+        const ok = v.includes("@") ? email.safeParse(v).success : bdPhone.safeParse(v).success;
+        if (!ok) {
+            ctx.addIssue({
+                code: "custom",
+                message: "Enter a valid email or an 11 digit mobile number (e.g. 01712345678)."
+            });
+        }
+    }),
+    message: reqText("Message", 2000, 10),
+    // Honeypot: real visitors never fill this hidden field.
+    website: z.string().max(500).optional()
+});
+
+export const contactMessageUpdateSchema = obj({
+    is_read: z.boolean({ error: "is_read must be true or false." })
+});

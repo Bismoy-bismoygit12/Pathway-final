@@ -16,7 +16,8 @@ import {
   Menu,
   X,
   Wallet,
-  PlugZap
+  PlugZap,
+  Inbox
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { ErrorBoundary } from '../common/ErrorBoundary';
@@ -28,6 +29,7 @@ const ADMIN_NAV = [
   { to: '/admin/doctors', label: 'Doctors', icon: Stethoscope },
   { to: '/admin/appointments', label: 'Appointments', icon: Calendar },
   { to: '/admin/payments', label: 'Payments', icon: Wallet },
+  { to: '/admin/messages', label: 'Contact Messages', icon: Inbox },
   { to: '/admin/cms', label: 'Website CMS', icon: FileEdit },
   { to: '/admin/media', label: 'Media Library', icon: ImageIcon },
   { to: '/admin/admins', label: 'Admins', icon: ShieldCheck },

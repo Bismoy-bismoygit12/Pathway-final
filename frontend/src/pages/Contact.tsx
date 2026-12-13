@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Mail, Send, CheckCircle2, Phone, MapPin, Clock } from 'lucide-react';
+import { Mail, Send, CheckCircle2, Phone, MapPin, Clock, AlertCircle } from 'lucide-react';
+import { api } from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useCms } from '../context/CmsContext';
 import { FieldError } from '../components/common/FieldError';
@@ -17,16 +18,32 @@ export const Contact: React.FC = () => {
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [website, setWebsite] = useState(''); // honeypot, hidden from people
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sending) return;
     const check = validateForm(contactSchema, { name, contactInfo, message });
     if (!check.ok) {
       setFieldErrors(check.errors);
       return;
     }
     setFieldErrors({});
-    setSubmitted(true);
+    setSendError('');
+    setSending(true);
+    const res = await api.post('/contact', { name, contactInfo, message, website });
+    setSending(false);
+    if (res.success) {
+      setSubmitted(true);
+      return;
+    }
+    if (res.fieldErrors) setFieldErrors(res.fieldErrors as FieldErrors);
+    setSendError(
+      res.error ||
+        (isBn ? 'বার্তা পাঠানো যায়নি। আবার চেষ্টা করুন।' : 'Could not send your message. Please try again.')
+    );
   };
 
   return (
@@ -146,12 +163,28 @@ export const Contact: React.FC = () => {
             <FieldError message={fieldErrors.message} />
           </div>
 
+          {/* Honeypot: hidden from people, bots tend to fill it */}
+          <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
+            <label>
+              Website
+              <input type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+            </label>
+          </div>
+
+          {sendError && (
+            <div role="alert" className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{sendError}</span>
+            </div>
+          )}
+
           <button
             type="submit"
-            className="w-full py-3 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2"
+            disabled={sending}
+            className="w-full py-3 rounded-2xl bg-blue-700 hover:bg-blue-800 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2"
           >
             <Send className="w-4 h-4" />
-            <span>{isBn ? 'বার্তা পাঠান' : 'Send Message'}</span>
+            <span>{sending ? (isBn ? 'পাঠানো হচ্ছে...' : 'Sending...') : isBn ? 'বার্তা পাঠান' : 'Send Message'}</span>
           </button>
         </form>
       )}

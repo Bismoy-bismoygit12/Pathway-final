@@ -335,6 +335,22 @@ export const TABLES = [
             PRIMARY KEY (id),
             KEY idx_ma_category (category)
         ) ${T}`
+    },
+    {
+        name: "contact_messages",
+        sql: `CREATE TABLE IF NOT EXISTS contact_messages (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            name VARCHAR(100) NULL DEFAULT NULL,
+            contact_info VARCHAR(254) NOT NULL,
+            message TEXT NOT NULL,
+            is_read TINYINT(1) NOT NULL DEFAULT 0,
+            ip_address VARCHAR(64) NULL DEFAULT NULL,
+            user_agent VARCHAR(255) NULL DEFAULT NULL,
+            created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+            read_at DATETIME NULL DEFAULT NULL,
+            PRIMARY KEY (id),
+            KEY idx_cm_read_created (is_read, created_at)
+        ) ${T}`
     }
 ];
 
