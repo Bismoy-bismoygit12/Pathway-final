@@ -3,6 +3,11 @@
 const DEFAULT_PROD_API_URL = 'https://pathway-final-production.up.railway.app/api';
 
 function resolveApiBaseUrl(): string {
+  // Runtime override from /config.js (lets a static host like cPanel change the API URL without a rebuild).
+  const runtime = typeof window !== 'undefined'
+    ? (window as unknown as { __PATHWAY_CONFIG__?: { API_BASE_URL?: string } }).__PATHWAY_CONFIG__?.API_BASE_URL
+    : undefined;
+  if (runtime && runtime.trim()) return runtime.trim().replace(/\/+$/, '');
   const configured = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL;
   if (configured) return configured.replace(/\/+$/, '');
   if (typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname)) {
