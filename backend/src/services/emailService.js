@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { resolveEffectiveEmailConfig } from "./emailGatewayStore.js";
+import { isGmailHost, normalizeSmtpSecure, resolveEffectiveEmailConfig } from "./emailGatewayStore.js";
 
 export async function isEmailProviderConfigured() {
     const cfg = await resolveEffectiveEmailConfig();
@@ -10,11 +10,36 @@ function isBrevoApiKey(apiKey) {
     return String(apiKey || "").trim().startsWith("xkeysib-");
 }
 
+// Turn raw nodemailer errors into a message an admin can act on.
+export function friendlySmtpError(error, cfg = {}) {
+    const code = String(error?.code || "");
+    const raw = String(error?.message || "SMTP error");
+    const gmail = isGmailHost(cfg.smtpHost);
+    if (code === "EAUTH" || /535|534|Invalid login|Username and Password not accepted/i.test(raw)) {
+        return gmail
+            ? "Gmail login failed. Use a 16-character Gmail App Password (Google Account > Security > 2-Step Verification > App passwords), not your normal Gmail password. Username must be the full Gmail address."
+            : `SMTP login failed: check username and password. (${raw.slice(0, 160)})`;
+    }
+    if (["ETIMEDOUT", "ECONNREFUSED", "ESOCKET", "ECONNECTION", "EDNS", "ENOTFOUND"].includes(code) || /timeout/i.test(raw)) {
+        return `Could not connect to ${cfg.smtpHost}:${cfg.smtpPort}. Check host/port (Gmail: 465 with SSL, or 587 without SSL). Your hosting may block this outgoing port; try the other port. (${raw.slice(0, 120)})`;
+    }
+    if (/wrong version number|ssl3_get_record|self[- ]signed|certificate/i.test(raw)) {
+        return `TLS mismatch on port ${cfg.smtpPort}: use port 465 with SSL on, or port 587 with SSL off. (${raw.slice(0, 120)})`;
+    }
+    return raw;
+}
+
 async function sendViaSmtp({ to, subject, html, text }, cfg) {
+    const port = Number(cfg.smtpPort) || 587;
+    const secure = normalizeSmtpSecure(port, cfg.smtpSecure);
+    const gmail = isGmailHost(cfg.smtpHost);
+    // Gmail only sends "from" the signed-in account (or a verified alias).
+    const fromEmail = gmail && !cfg.fromEmail ? cfg.smtpUser : cfg.fromEmail || cfg.smtpUser;
     const transporter = nodemailer.createTransport({
         host: cfg.smtpHost,
-        port: cfg.smtpPort,
-        secure: cfg.smtpSecure,
+        port,
+        secure,
+        requireTLS: !secure && port !== 25,
         connectionTimeout: 8000,
         greetingTimeout: 8000,
         socketTimeout: 10000,
@@ -24,13 +49,19 @@ async function sendViaSmtp({ to, subject, html, text }, cfg) {
         }
     });
 
-    await transporter.sendMail({
-        from: `${cfg.fromName} <${cfg.fromEmail}>`,
-        to,
-        subject,
-        text,
-        html
-    });
+    try {
+        await transporter.sendMail({
+            from: { name: cfg.fromName, address: fromEmail },
+            to,
+            subject,
+            text,
+            html
+        });
+    } catch (error) {
+        throw new Error(friendlySmtpError(error, { ...cfg, smtpPort: port }));
+    } finally {
+        transporter.close();
+    }
 }
 
 async function sendViaApi({ to, subject, html, text }, cfg, forcedProvider = null) {

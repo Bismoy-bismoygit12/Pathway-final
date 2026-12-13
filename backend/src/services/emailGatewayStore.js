@@ -59,8 +59,9 @@ export function decryptSecret(stored) {
 function maskPreview(secret) {
     const raw = String(secret || "").trim();
     if (!raw) return "";
+    // Never reveal the start of a secret; only the last 2 characters.
     if (raw.length <= 6) return "••••••";
-    return `${raw.slice(0, 4)}••••${raw.slice(-2)}`;
+    return `••••••••${raw.slice(-2)}`;
 }
 
 function isDisallowedWebhookHost(hostname) {
@@ -73,6 +74,27 @@ function isDisallowedWebhookHost(hostname) {
     if (/^192\.168\./.test(host)) return true;
     if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(host)) return true;
     return false;
+}
+
+export function isGmailHost(host) {
+    const h = String(host || "").trim().toLowerCase();
+    return h === "smtp.gmail.com" || h === "smtp.googlemail.com";
+}
+
+// Gmail shows app passwords as "abcd efgh ijkl mnop"; SMTP needs them without spaces.
+export function normalizeSmtpPassword(password, host) {
+    const raw = String(password || "").trim();
+    if (!raw) return "";
+    if (isGmailHost(host)) return raw.replace(/\s+/g, "");
+    return raw;
+}
+
+// Port 465 always uses implicit TLS; 587/25 use STARTTLS (secure=false).
+export function normalizeSmtpSecure(port, secure) {
+    const p = Number(port);
+    if (p === 465) return true;
+    if (p === 587 || p === 25) return false;
+    return Boolean(secure);
 }
 
 export function validateEmailGatewayInput(body = {}) {
@@ -203,6 +225,18 @@ export async function saveStoredEmailGateway(body = {}, updatedBy = "Super Admin
             : current.webhookSecret || ""
     };
 
+    nextConfig.smtpPassword = normalizeSmtpPassword(nextConfig.smtpPassword, nextConfig.smtpHost);
+    nextConfig.smtpSecure = normalizeSmtpSecure(nextConfig.smtpPort, nextConfig.smtpSecure);
+
+    if (nextConfig.provider === "smtp") {
+        if (!nextConfig.smtpHost || !nextConfig.smtpUser || !nextConfig.smtpPassword) {
+            return {
+                error: "Custom SMTP needs Host, Username and Password (Gmail app password).",
+                status: 400
+            };
+        }
+    }
+
     const persistedPayload = {
         ...nextConfig,
         smtpPassword: encryptSecret(nextConfig.smtpPassword),
@@ -264,9 +298,9 @@ export async function resolveEffectiveEmailConfig() {
     const apiKey = pick(db.apiKey, env.apiKey);
     const smtpHost = pick(db.smtpHost, env.smtpHost);
     const smtpUser = pick(db.smtpUser, env.smtpUser);
-    const smtpPassword = pick(db.smtpPassword, env.smtpPassword);
+    const smtpPassword = normalizeSmtpPassword(pick(db.smtpPassword, env.smtpPassword), smtpHost);
     const smtpPort = db.smtpHost ? Number(db.smtpPort) || 587 : env.smtpPort;
-    const smtpSecure = db.smtpHost ? Boolean(db.smtpSecure) : env.smtpSecure;
+    const smtpSecure = normalizeSmtpSecure(smtpPort, db.smtpHost ? Boolean(db.smtpSecure) : env.smtpSecure);
     const webhookUrl = pick(db.webhookUrl, env.webhookUrl);
     const webhookSecret = pick(db.webhookSecret, env.webhookSecret);
 

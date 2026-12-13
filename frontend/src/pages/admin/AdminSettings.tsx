@@ -533,7 +533,47 @@ export const AdminSettings: React.FC = () => {
 
                 {showSmtpFields && (
                   <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-3">
-                    <div className="font-bold text-slate-800 dark:text-slate-200">SMTP Configuration</div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-bold text-slate-800 dark:text-slate-200">SMTP Configuration</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setGateway({
+                              ...gateway,
+                              provider: 'smtp',
+                              smtpHost: 'smtp.gmail.com',
+                              smtpPort: 465,
+                              smtpSecure: true
+                            })
+                          }
+                          className="px-2.5 py-1 rounded-lg border border-blue-600 text-blue-700 dark:text-blue-300 text-[11px] font-semibold hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer"
+                        >
+                          Use Gmail (465 SSL)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setGateway({
+                              ...gateway,
+                              provider: 'smtp',
+                              smtpHost: 'smtp.gmail.com',
+                              smtpPort: 587,
+                              smtpSecure: false
+                            })
+                          }
+                          className="px-2.5 py-1 rounded-lg border border-slate-400 text-slate-700 dark:text-slate-300 text-[11px] font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          Gmail (587 STARTTLS)
+                        </button>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                      Gmail: Username = your full Gmail address. Password = a 16-character App Password
+                      (Google Account &gt; Security &gt; 2-Step Verification &gt; App passwords), not your normal
+                      password. Spaces are removed automatically. Sender Email should be the same Gmail address.
+                      The password is stored encrypted and is never shown again.
+                    </p>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div className="sm:col-span-2">
                         <label className="font-semibold block mb-1">SMTP Host</label>
@@ -552,7 +592,15 @@ export const AdminSettings: React.FC = () => {
                           min={1}
                           max={65535}
                           value={gateway.smtpPort}
-                          onChange={(e) => setGateway({ ...gateway, smtpPort: e.target.value })}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            const portNum = Number(value);
+                            setGateway({
+                              ...gateway,
+                              smtpPort: value,
+                              smtpSecure: portNum === 465 ? true : portNum === 587 ? false : gateway.smtpSecure
+                            });
+                          }}
                           className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-950"
                         />
                       </div>
@@ -589,7 +637,7 @@ export const AdminSettings: React.FC = () => {
                               ? 'Will be cleared on save'
                               : gateway.hasSmtpPassword
                               ? `Saved (${gateway.smtpPasswordPreview})`
-                              : 'App password / SMTP key'
+                              : 'Gmail App Password (16 chars) / SMTP key'
                           }
                           value={smtpPasswordInput}
                           onChange={(e) => {
@@ -605,9 +653,15 @@ export const AdminSettings: React.FC = () => {
                       <input
                         type="checkbox"
                         checked={Boolean(gateway.smtpSecure)}
-                        onChange={(e) => setGateway({ ...gateway, smtpSecure: e.target.checked })}
+                        onChange={(e) =>
+                          setGateway({
+                            ...gateway,
+                            smtpSecure: e.target.checked,
+                            smtpPort: e.target.checked ? 465 : 587
+                          })
+                        }
                       />
-                      <span className="font-semibold">Use SSL/TLS directly (Port 465)</span>
+                      <span className="font-semibold">Use SSL/TLS directly (Port 465). Off = STARTTLS (Port 587)</span>
                     </label>
                   </div>
                 )}
