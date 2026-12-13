@@ -110,7 +110,7 @@ export const GetHelpModal: React.FC<GetHelpModalProps> = ({ isOpen, onClose }) =
 
                     <a
                       href={`tel:${hotline.number}`}
-                      className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-blue-700 hover:bg-blue-800 text-white shadow-sm transition"
+                      className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition"
                     >
                       <Phone className="w-4 h-4" />
                       <span>{t('common.callNow')}: {hotline.number}</span>

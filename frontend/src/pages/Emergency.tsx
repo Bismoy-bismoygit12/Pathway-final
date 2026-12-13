@@ -142,7 +142,7 @@ export const Emergency: React.FC = () => {
 
                 <a
                   href={`tel:${item.number}`}
-                  className="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-2"
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-2"
                 >
                   <Phone className="w-4 h-4" />
                   <span>{t('common.callNow')}: {item.number}</span>
@@ -209,7 +209,7 @@ export const Emergency: React.FC = () => {
                 </span>
                 <a
                   href={`tel:${center.phone}`}
-                  className="px-3.5 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 hover:bg-blue-100 font-semibold text-xs transition inline-flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-semibold text-xs transition inline-flex items-center gap-1.5"
                 >
                   <Phone className="w-3.5 h-3.5" />
                   <span>Call Hospital</span>
