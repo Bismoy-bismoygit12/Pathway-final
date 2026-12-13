@@ -31,10 +31,12 @@ export const AdminMessages: React.FC = () => {
     setError('');
     const qs = new URLSearchParams({ status, search, limit: '200' });
     const res = await api.get(`/admin/contact-messages?${qs.toString()}`);
-    if (res.success && Array.isArray(res.data?.messages)) {
-      setMessages(res.data.messages);
-      setUnread(Number(res.data.unread) || 0);
-      setTotal(Number(res.data.total) || 0);
+    // Backend replies { success, data: { messages, unread, total } }
+    const body = res.data?.data ?? res.data;
+    if (res.success && Array.isArray(body?.messages)) {
+      setMessages(body.messages);
+      setUnread(Number(body.unread) || 0);
+      setTotal(Number(body.total) || 0);
     } else {
       setError(res.error || 'Failed to load contact messages.');
     }
