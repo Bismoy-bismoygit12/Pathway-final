@@ -122,12 +122,12 @@ export const HeroPharmaCarousel: React.FC<{ slides?: CarouselSlideInput[] }> = (
           );
         })}
 
-        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-blue-200/80 shadow-lg text-[11px] sm:text-xs font-semibold text-blue-900 dark:text-blue-200 max-w-[calc(100%-1.5rem)] sm:max-w-[60%]">
+        <div className="hero-parallax-near absolute top-3 left-3 sm:top-4 sm:left-4 z-20 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-blue-200/80 shadow-lg text-[11px] sm:text-xs font-semibold text-blue-900 dark:text-blue-200 max-w-[calc(100%-1.5rem)] sm:max-w-[60%]">
           <Sparkles className="w-3.5 h-3.5 text-blue-600 shrink-0" />
           <span className="truncate">{isBn ? current.badgeBn : current.badgeEn}</span>
         </div>
 
-        <div className="absolute top-4 right-4 z-20 hidden sm:flex items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-blue-700/90 text-white backdrop-blur-md shadow-lg border border-blue-400/30">
+        <div className="hero-parallax-near absolute top-4 right-4 z-20 hidden sm:flex items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-blue-700/90 text-white backdrop-blur-md shadow-lg border border-blue-400/30">
           <Award className="w-4 h-4 text-cyan-300" />
           <div className="text-left">
             <div className="text-xs font-black leading-tight">{isBn ? current.statBn : current.statEn}</div>

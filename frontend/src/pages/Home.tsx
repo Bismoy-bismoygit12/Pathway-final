@@ -23,6 +23,24 @@ import { Doctor } from '../types';
 import { GetHelpModal } from '../components/common/GetHelpModal';
 import { HeroBackground } from '../components/home/HeroBackground';
 import { HeroPharmaCarousel } from '../components/home/HeroPharmaCarousel';
+import { useHeroPointer } from '../components/home/useHeroPointer';
+
+// Splits a headline into words that fade up one after another.
+const AnimatedWords: React.FC<{ text: string; startIndex?: number }> = ({ text, startIndex = 0 }) => (
+  <>
+    {String(text)
+      .split(/(\s+)/)
+      .map((part, i) =>
+        /^\s+$/.test(part) ? (
+          part
+        ) : (
+          <span key={i} className="hero-word" style={{ animationDelay: `${(startIndex + i / 2) * 90}ms` }}>
+            {part}
+          </span>
+        )
+      )}
+  </>
+);
 
 const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
   ShieldCheck,
@@ -39,6 +57,7 @@ export const Home: React.FC = () => {
   const { sections } = useCms();
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [featuredDoctors, setFeaturedDoctors] = useState<Doctor[]>([]);
+  const heroRef = useHeroPointer<HTMLElement>();
 
   const isBn = language === 'bn';
   const hp = sections.homepage || {};
@@ -82,13 +101,17 @@ export const Home: React.FC = () => {
         return (
           <section
             key="hero"
-            className="relative overflow-hidden pt-6 sm:pt-10 pb-8 sm:pb-16 bg-gradient-to-b from-blue-50/60 via-slate-50/50 to-white dark:from-slate-900/60 dark:via-slate-900/40 dark:to-slate-950 rounded-3xl"
+            ref={heroRef}
+            className="hero-section relative overflow-hidden pt-6 sm:pt-10 pb-8 sm:pb-16 bg-gradient-to-b from-blue-50/60 via-slate-50/50 to-white dark:from-slate-900/60 dark:via-slate-900/40 dark:to-slate-950 rounded-3xl"
           >
-            <HeroBackground />
+            <div aria-hidden="true" className="hero-cursor-glow pointer-events-none absolute inset-0" />
+            <div className="hero-parallax-far pointer-events-none absolute inset-0">
+              <HeroBackground />
+            </div>
             <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
                 <div className="lg:col-span-6 space-y-6 text-left">
-                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100/80 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 text-xs font-semibold border border-blue-200/80 dark:border-blue-800">
+                  <div className="hero-tag inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100/80 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 text-xs font-semibold border border-blue-200/80 dark:border-blue-800">
                     <Sparkles className="w-3.5 h-3.5 text-blue-600" />
                     <span>
                       {isBn
@@ -98,23 +121,28 @@ export const Home: React.FC = () => {
                   </div>
 
                   <h1 className="text-3xl sm:text-5xl xl:text-6xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.15]">
-                    {isBn ? hp.heroHeadingLine1Bn || 'শান্ত পদক্ষেপে সুস্থতা।' : hp.heroHeadingLine1En || 'Better Support.'}
+                    <AnimatedWords
+                      text={isBn ? hp.heroHeadingLine1Bn || 'শান্ত পদক্ষেপে সুস্থতা।' : hp.heroHeadingLine1En || 'Better Support.'}
+                    />
                     <br />
                     <span className="text-blue-600 dark:text-blue-400">
-                      {isBn ? hp.heroHeadingHighlightBn || 'উজ্জ্বল আগামী।' : hp.heroHeadingHighlightEn || 'Brighter Lives.'}
+                      <AnimatedWords
+                        startIndex={3}
+                        text={isBn ? hp.heroHeadingHighlightBn || 'উজ্জ্বল আগামী।' : hp.heroHeadingHighlightEn || 'Brighter Lives.'}
+                      />
                     </span>
                   </h1>
 
-                  <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base lg:text-lg leading-relaxed max-w-xl">
+                  <p className="hero-fade text-slate-600 dark:text-slate-300 text-sm sm:text-base lg:text-lg leading-relaxed max-w-xl">
                     {isBn
                       ? hp.heroDescriptionBn || 'মানসিক অস্থিরতা ও আসক্তি কাটিয়ে ওঠার প্রতিটি পদক্ষেপে আমরা আপনার পাশে আছি।'
                       : hp.heroDescriptionEn || 'Pathway provides compassionate recovery support, daily evidence-based habits, and verified psychiatric consultations across Bangladesh.'}
                   </p>
 
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+                  <div className="hero-fade hero-fade-late flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
                     <Link
                       to={isAuthenticated ? dashboardHref : hp.primaryCtaLink || '/register'}
-                      className="px-6 py-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm sm:text-base shadow-lg shadow-blue-700/25 transition flex items-center justify-center gap-2"
+                      className="hero-cta-primary group px-6 py-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm sm:text-base shadow-lg shadow-blue-700/25 transition flex items-center justify-center gap-2"
                     >
                       <span>
                         {isAuthenticated
@@ -123,12 +151,12 @@ export const Home: React.FC = () => {
                           ? hp.primaryCtaTextBn || 'শুরু করুন'
                           : hp.primaryCtaTextEn || 'Get Started'}
                       </span>
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1.5" />
                     </Link>
 
                     <button
                       onClick={() => setIsHelpOpen(true)}
-                      className="px-6 py-3.5 rounded-xl border border-blue-600 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/50 font-semibold text-sm sm:text-base transition flex items-center justify-center gap-2 cursor-pointer"
+                      className="hero-cta-help px-6 py-3.5 rounded-xl border border-blue-600 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/50 font-semibold text-sm sm:text-base transition flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <LifeBuoy className="w-4 h-4 text-blue-600" />
                       <span>{isBn ? hp.secondaryCtaTextBn || t('app.getHelpNow') : hp.secondaryCtaTextEn || t('app.getHelpNow')}</span>
@@ -138,7 +166,7 @@ export const Home: React.FC = () => {
                   {trustHighlights.length > 0 && (
                     <div className="pt-4 flex flex-wrap items-center gap-y-2 gap-x-5 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-200/80 dark:border-slate-800">
                       {trustHighlights.map((item: any, idx: number) => (
-                        <div key={item.id || idx} className="flex items-center gap-1.5 font-medium">
+                        <div key={item.id || idx} className="hero-trust flex items-center gap-1.5 font-medium" style={{ animationDelay: `${900 + idx * 140}ms` }}>
                           {idx === 0 ? (
                             <ShieldCheck className="w-4 h-4 text-blue-600" />
                           ) : idx === 1 ? (
@@ -153,8 +181,11 @@ export const Home: React.FC = () => {
                   )}
                 </div>
 
-                <div className="lg:col-span-6 w-full">
-                  <HeroPharmaCarousel slides={hp.carouselSlides} />
+                <div className="lg:col-span-6 w-full hero-tilt-wrap">
+                  <div className="hero-tilt">
+                    <HeroPharmaCarousel slides={hp.carouselSlides} />
+                    <div aria-hidden="true" className="hero-tilt-shine pointer-events-none" />
+                  </div>
                 </div>
               </div>
             </div>
