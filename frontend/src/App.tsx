@@ -19,6 +19,7 @@ import { SessionTimeoutModal } from './components/common/SessionTimeoutModal';
 import { FloatingChatWidget } from './components/chat/FloatingChatWidget';
 import { ResponsiveTables } from './components/common/ResponsiveTables';
 import { ScrollReveal } from './components/common/ScrollReveal';
+import { ScrollToTop } from './components/common/ScrollToTop';
 import { AdminLayout } from './components/admin/AdminLayout';
 
 // Public Pages
@@ -471,6 +472,7 @@ const AppContent: React.FC = () => {
 export default function App() {
   return (
     <Router>
+      <ScrollToTop />
       <LanguageProvider>
         <ThemeProvider>
           <AuthProvider>
