@@ -487,10 +487,10 @@ html:not(.dark) .hero-cursor-glow {
   transform: translate3d(calc(var(--tx, 0) * 10px), calc(var(--ty, 0) * 8px), 0);
 }
 
-/* Reduced motion: everything shows at once, nothing follows the mouse */
+/* Reduced motion: OS setting skips the intro animations; the site's own
+   Reduced motion toggle also turns off the mouse effects (see useHeroPointer). */
 @media (prefers-reduced-motion: reduce) {
   .hero-word, .hero-fade, .hero-trust, .hero-cta-help { animation: none !important; }
-  .hero-cursor-glow, .hero-tilt-shine { display: none; }
 }
 .reduced-motion .hero-word,
 .reduced-motion .hero-fade,

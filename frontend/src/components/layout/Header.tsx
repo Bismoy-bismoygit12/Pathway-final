@@ -171,7 +171,7 @@ export const Header: React.FC = () => {
             <button
               onClick={() => setIsHelpOpen(true)}
               aria-label={t('app.getHelpNow')}
-              className="inline-flex items-center justify-center gap-1.5 p-2 md:px-3.5 md:py-1.5 lg:p-2 xl:px-3.5 xl:py-1.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-rose-600/20 transition-all cursor-pointer shrink-0 whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 p-2 md:px-3.5 md:py-1.5 lg:p-2 xl:px-3.5 xl:py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-emerald-600/20 transition-all cursor-pointer shrink-0 whitespace-nowrap"
             >
               <PhoneCall className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden md:inline lg:hidden xl:inline">{t('app.getHelpNow')}</span>

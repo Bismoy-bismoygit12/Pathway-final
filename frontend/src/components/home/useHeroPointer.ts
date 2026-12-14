@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
  * Tracks the mouse over the hero and writes CSS variables on the element:
  *   --mx / --my : cursor position in px (for the glow that follows the mouse)
  *   --tx / --ty : cursor position from -1 to 1 (for tilt and parallax)
- * Only runs for a real mouse (not touch) and when motion is allowed.
+ * Reacts to a real mouse or trackpad (not touch), unless the site's Reduced motion setting is on.
  * Updates once per animation frame, so it stays light.
  */
 export function useHeroPointer<T extends HTMLElement>() {
@@ -13,11 +13,6 @@ export function useHeroPointer<T extends HTMLElement>() {
 
   useEffect(() => {
     if (!el || typeof window === 'undefined') return;
-    const finePointer = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
-    const reduced =
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-      document.documentElement.classList.contains('reduced-motion');
-    if (!finePointer || reduced) return;
 
     el.classList.add('hero-interactive');
     let frame = 0;
@@ -35,6 +30,14 @@ export function useHeroPointer<T extends HTMLElement>() {
       el.style.setProperty('--ty', ((y / r.height) * 2 - 1).toFixed(3));
     };
     const onMove = (e: PointerEvent) => {
+      // React to a mouse or trackpad only. We check each event instead of a
+      // "(pointer: fine)" media query, because touch-screen laptops report
+      // "coarse" there even when the visitor is using a mouse.
+      if (e.pointerType !== 'mouse') return;
+      // Only the site's own "Reduced motion" setting turns this off. The Windows/macOS
+      // "reduce animations" switch is on for many people who never chose it, and these
+      // effects only move when the visitor moves the mouse themselves.
+      if (document.documentElement.classList.contains('reduced-motion')) return;
       lastX = e.clientX;
       lastY = e.clientY;
       if (!frame) frame = requestAnimationFrame(apply);
