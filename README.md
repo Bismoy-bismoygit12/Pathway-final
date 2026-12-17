@@ -43,7 +43,7 @@ Pathway is a mental health care web app. Patients can find a psychiatrist, book 
 ```bash
 cd backend
 npm install
-# create backend/.env first, see below
+cp .env.example .env   # then fill in your values, see below
 npm run dev            # starts on http://localhost:5000
 ```
 
