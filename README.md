@@ -141,3 +141,7 @@ Health checks: `GET /api/health` (API) and `GET /api/db-health` (database).
 - **Backend → Railway:** set the root directory to `backend`, start command `npm start`, and add the backend variables above. Attach a Railway MySQL database so `MYSQL_URL` is set.
 - **Frontend → Vercel:** set the root directory to `frontend`, framework Vite, and add `VITE_API_BASE_URL`. `frontend/vercel.json` sends every route to `index.html` so page refreshes work.
 - Pushing to `main` redeploys both.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
