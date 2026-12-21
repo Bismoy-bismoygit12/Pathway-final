@@ -121,7 +121,8 @@ export const Header: React.FC = () => {
               </div>
             </Link>
 
-            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1">
+            {/* Bangla nav labels are wider, so in Bangla the inline nav starts at xl and the menu button covers lg. */}
+            <nav className={`hidden items-center gap-0.5 ${isBn ? 'xl:flex' : 'lg:flex xl:gap-1'}`}>
               {navItems.map((item) => {
                 const isActive = location.pathname === item.url;
                 const label = isBn ? item.labelBn : item.labelEn;
@@ -131,7 +132,7 @@ export const Header: React.FC = () => {
                     to={item.url}
                     target={item.openInNewTab ? '_blank' : undefined}
                     rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
-                    className={`relative px-2 xl:px-3 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                    className={`relative px-2 ${isBn ? '' : 'xl:px-3'} py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
                       isActive
                         ? 'text-blue-700 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-950/40'
                         : 'text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
@@ -321,7 +322,7 @@ export const Header: React.FC = () => {
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label="Toggle mobile menu"
-              className="lg:hidden p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+              className={`${isBn ? 'xl:hidden' : 'lg:hidden'} p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0`}
             >
               {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -329,7 +330,7 @@ export const Header: React.FC = () => {
         </div>
 
         {isMobileMenuOpen && (
-          <div className="lg:hidden px-4 pt-3 pb-5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2 max-h-[calc(100dvh-3.5rem)] overflow-y-auto shadow-lg">
+          <div className={`${isBn ? 'xl:hidden' : 'lg:hidden'} px-4 pt-3 pb-5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2 max-h-[calc(100dvh-3.5rem)] overflow-y-auto shadow-lg`}>
             <div className="sm:hidden grid grid-cols-2 gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
               <button
                 type="button"

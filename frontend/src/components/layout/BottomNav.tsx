@@ -13,7 +13,7 @@ export const BottomNav: React.FC = () => {
     { to: '/goals', label: t('nav.goals'), icon: CheckCircle2 },
     { to: '/dashboard/appointments', label: t('nav.appointments'), icon: Calendar },
     { to: '/chat', label: t('nav.chat'), icon: MessageSquareHeart },
-    { to: '/dashboard/profile', label: t('nav.profile'), icon: User }
+    { to: '/dashboard/profile', label: t('nav.profileShort'), icon: User }
   ];
 
   const doctorItems = [
