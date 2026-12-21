@@ -133,3 +133,86 @@ export const changePassword = async (req, res) => {
         });
     }
 };
+
+// ---------- Trusted contacts ("Message my trusted contact") ----------
+const MAX_TRUSTED_CONTACTS = 3;
+
+const mapTrustedContact = (row) => ({
+    id: String(row.id),
+    name: row.name,
+    relationship: row.relationship || "",
+    phone: row.phone,
+    created_at: row.created_at
+});
+
+// GET /api/users/trusted-contacts
+export const listTrustedContacts = async (req, res) => {
+    try {
+        const [rows] = await pool.execute(
+            `SELECT id, name, relationship, phone, created_at
+             FROM trusted_contacts WHERE user_id = ? ORDER BY id ASC`,
+            [req.user.id]
+        );
+        return res.json({ success: true, contacts: rows.map(mapTrustedContact) });
+    } catch (error) {
+        console.error("List Trusted Contacts Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to load trusted contacts." });
+    }
+};
+
+// POST /api/users/trusted-contacts
+export const addTrustedContact = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const { name, relationship, phone } = req.body;
+
+        const [[{ cnt }]] = await pool.execute(
+            `SELECT COUNT(*) AS cnt FROM trusted_contacts WHERE user_id = ?`,
+            [userId]
+        );
+        if (Number(cnt) >= MAX_TRUSTED_CONTACTS) {
+            return res.status(400).json({
+                success: false,
+                message: `You can save up to ${MAX_TRUSTED_CONTACTS} trusted contacts. Remove one to add another.`
+            });
+        }
+
+        const [result] = await pool.execute(
+            `INSERT INTO trusted_contacts (user_id, name, relationship, phone) VALUES (?, ?, ?, ?)`,
+            [userId, name, relationship || null, phone]
+        );
+        const [rows] = await pool.execute(
+            `SELECT id, name, relationship, phone, created_at FROM trusted_contacts WHERE id = ?`,
+            [result.insertId]
+        );
+        return res.status(201).json({
+            success: true,
+            message: "Trusted contact saved.",
+            contact: mapTrustedContact(rows[0])
+        });
+    } catch (error) {
+        console.error("Add Trusted Contact Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to save trusted contact." });
+    }
+};
+
+// DELETE /api/users/trusted-contacts/:id
+export const deleteTrustedContact = async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({ success: false, message: "Invalid contact id." });
+        }
+        const [result] = await pool.execute(
+            `DELETE FROM trusted_contacts WHERE id = ? AND user_id = ?`,
+            [id, req.user.id]
+        );
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ success: false, message: "Trusted contact not found." });
+        }
+        return res.json({ success: true, message: "Trusted contact removed." });
+    } catch (error) {
+        console.error("Delete Trusted Contact Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to remove trusted contact." });
+    }
+};

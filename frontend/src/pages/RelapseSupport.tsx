@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Heart,
@@ -17,6 +17,8 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useNotifications } from '../context/NotificationContext';
 import { GetHelpModal } from '../components/common/GetHelpModal';
+import { fetchTrustedContacts, smsLink, trustedCheckInMessage, whatsappLink } from '../services/trustedContacts';
+import type { TrustedContact } from '../types';
 
 export const RelapseSupport: React.FC = () => {
   const { currentUser } = useAuth();
@@ -28,18 +30,39 @@ export const RelapseSupport: React.FC = () => {
   const [isCrisisModalOpen, setIsCrisisModalOpen] = useState(false);
   const [notifyPsychiatristConsent, setNotifyPsychiatristConsent] = useState(false);
   const [trustedMessageSent, setTrustedMessageSent] = useState(false);
+  const [contacts, setContacts] = useState<TrustedContact[]>(currentUser?.trustedContacts || []);
+  const [contactsLoaded, setContactsLoaded] = useState(false);
+  const [selectedId, setSelectedId] = useState<string>('');
 
-  const primaryTrusted = currentUser?.trustedContacts?.[0];
+  useEffect(() => {
+    if (!currentUser) {
+      setContactsLoaded(true);
+      return;
+    }
+    let cancelled = false;
+    fetchTrustedContacts().then((res) => {
+      if (cancelled) return;
+      if (res.success) setContacts(res.contacts);
+      setContactsLoaded(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.id]);
+
+  const primaryTrusted = contacts.find((c) => c.id === selectedId) || contacts[0];
+  const senderName = currentUser?.nickname || currentUser?.fullName || 'me';
+  const checkInText = trustedCheckInMessage(senderName, isBn);
 
   const handleSendTrustedMessage = () => {
     if (!primaryTrusted) return;
     setTrustedMessageSent(true);
     addNotification({
       category: 'security',
-      title: 'Discreet message sent to trusted contact',
-      titleBn: 'আপনার বিশ্বস্ত স্বজনকে বার্তা পাঠানো হয়েছে',
-      body: `A gentle check-in request was forwarded to ${primaryTrusted.name} (${primaryTrusted.phone}).`,
-      bodyBn: `${primaryTrusted.name}-কে একটি সহমর্মী অনুরোধ পাঠানো হয়েছে।`,
+      title: 'Check-in message opened for your trusted contact',
+      titleBn: 'আপনার বিশ্বস্ত স্বজনের জন্য বার্তা খোলা হয়েছে',
+      body: `A gentle check-in message to ${primaryTrusted.name} (${primaryTrusted.phone}) was opened on your device.`,
+      bodyBn: `${primaryTrusted.name}-এর জন্য একটি সহমর্মী বার্তা আপনার ফোনে খোলা হয়েছে।`,
       link: '/relapse-support'
     });
   };
@@ -136,35 +159,76 @@ export const RelapseSupport: React.FC = () => {
             </h3>
             {primaryTrusted && (
               <span className="text-xs text-blue-700 font-semibold">
-                {primaryTrusted.name} ({primaryTrusted.relationship})
+                {primaryTrusted.name}{primaryTrusted.relationship ? ` (${primaryTrusted.relationship})` : ''}
               </span>
             )}
           </div>
 
-          {primaryTrusted ? (
+          {!contactsLoaded ? (
+            <p className="text-xs text-stone-500">Loading...</p>
+          ) : primaryTrusted ? (
             <div className="space-y-3">
+              {contacts.length > 1 && (
+                <select
+                  value={primaryTrusted.id}
+                  onChange={(e) => {
+                    setSelectedId(e.target.value);
+                    setTrustedMessageSent(false);
+                  }}
+                  className="w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs"
+                  aria-label="Choose trusted contact"
+                >
+                  {contacts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}{c.relationship ? ` (${c.relationship})` : ''} - {c.phone}
+                    </option>
+                  ))}
+                </select>
+              )}
               <p className="text-xs text-stone-500 leading-relaxed">
-                Send a discreet, non-stigmatizing check-in message: <em>"Hi, I could use a little friendly support today. Could you give me a call when you are free?"</em>
+                Send a discreet, non-stigmatizing check-in message from your own phone: <em>"{checkInText}"</em>
               </p>
-              {trustedMessageSent ? (
-                <div className="p-3 bg-blue-50 text-blue-800 rounded-xl text-xs font-semibold flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-blue-600" />
-                  <span>Message delivered discreetly to {primaryTrusted.name}.</span>
-                </div>
-              ) : (
-                <button
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href={smsLink(primaryTrusted.phone, checkInText)}
                   onClick={handleSendTrustedMessage}
                   className="px-5 py-2.5 rounded-xl bg-blue-700 text-white font-semibold text-xs shadow-sm hover:bg-blue-800 transition flex items-center gap-1.5"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Message {primaryTrusted.name} Now</span>
-                </button>
+                  <span>SMS {primaryTrusted.name}</span>
+                </a>
+                <a
+                  href={whatsappLink(primaryTrusted.phone, checkInText)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleSendTrustedMessage}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-xs shadow-sm hover:bg-emerald-700 transition flex items-center gap-1.5"
+                >
+                  <MessageSquareHeart className="w-3.5 h-3.5" />
+                  <span>WhatsApp</span>
+                </a>
+                <a
+                  href={`tel:${primaryTrusted.phone}`}
+                  className="px-5 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 font-semibold text-xs flex items-center gap-1.5"
+                >
+                  <PhoneCall className="w-3.5 h-3.5" />
+                  <span>Call</span>
+                </a>
+              </div>
+              {trustedMessageSent && (
+                <div className="p-3 bg-blue-50 text-blue-800 rounded-xl text-xs font-semibold flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-blue-600" />
+                  <span>Your message app opened with the text ready. Just press send.</span>
+                </div>
               )}
+              <Link to="/me#trusted-contacts" className="text-blue-700 font-semibold underline block text-xs">
+                Manage trusted contacts &rarr;
+              </Link>
             </div>
           ) : (
             <div className="text-xs text-stone-500 space-y-2">
               <p>You have not designated a trusted contact yet.</p>
-              <Link to="/me" className="text-blue-700 font-semibold underline block">
+              <Link to="/me#trusted-contacts" className="text-blue-700 font-semibold underline block">
                 Add a trusted person in your Profile &rarr;
               </Link>
             </div>

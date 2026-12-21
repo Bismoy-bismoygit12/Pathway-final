@@ -396,6 +396,58 @@ describe("Pathway Backend Full-Stack API Integration Tests", () => {
         assert.equal(goodPhone.status, 200);
         assert.equal(goodPhone.data.user.phone, uniquePhone);
 
+        // Trusted contacts ("Message my trusted contact"): add, list, validate, limit, delete
+        const noContacts = await apiFetch("/api/users/trusted-contacts", { token: patientToken });
+        assert.equal(noContacts.status, 200);
+        assert.deepEqual(noContacts.data.contacts, []);
+
+        const badContact = await apiFetch("/api/users/trusted-contacts", {
+            method: "POST",
+            token: patientToken,
+            body: { name: "A", phone: "123" }
+        });
+        assert.equal(badContact.status, 400);
+        assert.ok(badContact.data.errors.phone);
+
+        const added = await apiFetch("/api/users/trusted-contacts", {
+            method: "POST",
+            token: patientToken,
+            body: { name: "Rahim Uddin", relationship: "Brother", phone: "+880 1812-345678" }
+        });
+        assert.equal(added.status, 201);
+        assert.equal(added.data.contact.phone, "01812345678");
+        assert.equal(added.data.contact.relationship, "Brother");
+
+        for (const n of [2, 3]) {
+            const more = await apiFetch("/api/users/trusted-contacts", {
+                method: "POST",
+                token: patientToken,
+                body: { name: `Friend ${n}`, phone: `0171234567${n}` }
+            });
+            assert.equal(more.status, 201);
+        }
+        const tooMany = await apiFetch("/api/users/trusted-contacts", {
+            method: "POST",
+            token: patientToken,
+            body: { name: "Friend 4", phone: "01712345674" }
+        });
+        assert.equal(tooMany.status, 400);
+
+        const listed = await apiFetch("/api/users/trusted-contacts", { token: patientToken });
+        assert.equal(listed.data.contacts.length, 3);
+        assert.equal(listed.data.contacts[0].name, "Rahim Uddin");
+
+        const removed = await apiFetch(`/api/users/trusted-contacts/${added.data.contact.id}`, {
+            method: "DELETE",
+            token: patientToken
+        });
+        assert.equal(removed.status, 200);
+        const removedAgain = await apiFetch(`/api/users/trusted-contacts/${added.data.contact.id}`, {
+            method: "DELETE",
+            token: patientToken
+        });
+        assert.equal(removedAgain.status, 404);
+
         const badEmailReg = await apiFetch("/api/auth/register/patient", {
             method: "POST",
             body: { full_name: "X Y", email: "not-an-email", password: "short" }
