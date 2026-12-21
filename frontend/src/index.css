@@ -97,8 +97,30 @@
     color: #f8fafc;
   }
 
+  /* Bangla mode: body and every Tailwind font-sans element read --font-sans,
+     so swap it here. Inter stays first for Latin text; Bengali glyphs (which
+     Inter lacks) come from Noto Sans Bengali instead of a random system font. */
   html[lang="bn"] {
-    font-family: var(--font-bn);
+    --font-sans: 'Inter', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-sans);
+  }
+
+  /* Letter-spacing pulls Bengali conjuncts and vowel signs apart or onto
+     neighbouring letters, so drop it in Bangla mode. */
+  html[lang="bn"] body * {
+    letter-spacing: normal !important;
+  }
+
+  /* Large Tailwind text sizes ship with ~1.1 line-height, too tight once a
+     Bangla heading wraps onto a second line. */
+  html[lang="bn"] :is([class*="text-3xl"], [class*="text-4xl"], [class*="text-5xl"], [class*="text-6xl"], [class*="text-7xl"]) {
+    line-height: 1.3 !important;
+  }
+
+  /* Bengali vowel signs sit above and below the letter, so tight leading makes
+     lines collide. Give tight-leading text enough room in Bangla mode. */
+  html[lang="bn"] :is(.leading-none, .leading-tight, .leading-snug, [class*="leading-[1"]) {
+    line-height: 1.4 !important;
   }
 
   /* Let fields shrink inside flex rows on small screens */

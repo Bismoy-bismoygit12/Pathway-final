@@ -8,7 +8,8 @@ export const QuickExitButton: React.FC<{ variant?: 'header' | 'floating'; hasBot
   hasBottomNav = false
 }) => {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isBn = language === 'bn';
   const escapeCountRef = useRef(0);
   const escapeTimerRef = useRef<any>(null);
 
@@ -61,12 +62,13 @@ export const QuickExitButton: React.FC<{ variant?: 'header' | 'floating'; hasBot
   return (
     <button
       onClick={performQuickExit}
-      title="Instantly switch to neutral weather page (or press Escape 3 times)"
-      aria-label="Quick Exit"
-      className="inline-flex items-center justify-center gap-1.5 p-2 xl:px-3 xl:py-1.5 rounded-full text-xs font-medium text-stone-700 hover:text-stone-900 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 bg-stone-100 hover:bg-stone-200 border border-stone-200 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shrink-0"
+      title={isBn ? 'ঝটপট প্রস্থান: সাথে সাথে নিরপেক্ষ আবহাওয়া পেজে যান (বা Esc ৩ বার চাপুন)' : 'Instantly switch to neutral weather page (or press Escape 3 times)'}
+      aria-label={t('app.quickExit')}
+      className={`inline-flex items-center justify-center gap-1.5 p-2 ${isBn ? '' : 'xl:px-3 xl:py-1.5'} rounded-full text-xs font-medium text-stone-700 hover:text-stone-900 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 bg-stone-100 hover:bg-stone-200 border border-stone-200 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shrink-0`}
     >
       <ShieldAlert className="w-3.5 h-3.5 text-stone-500 dark:text-slate-300 shrink-0" />
-      <span className="hidden xl:inline whitespace-nowrap">{t('app.quickExit')}</span>
+      {/* Bangla labels make the header nav wider, so the header button stays icon-only in Bangla. */}
+      <span className={`hidden ${isBn ? '' : 'xl:inline'} whitespace-nowrap`}>{t('app.quickExit')}</span>
     </button>
   );
 };

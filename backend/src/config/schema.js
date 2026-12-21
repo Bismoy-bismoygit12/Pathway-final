@@ -337,6 +337,20 @@ export const TABLES = [
         ) ${T}`
     },
     {
+        name: "trusted_contacts",
+        sql: `CREATE TABLE IF NOT EXISTS trusted_contacts (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id BIGINT UNSIGNED NOT NULL,
+            name VARCHAR(100) NOT NULL,
+            relationship VARCHAR(60) NULL DEFAULT NULL,
+            phone VARCHAR(20) NOT NULL,
+            created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            KEY idx_tc_user (user_id),
+            CONSTRAINT fk_tc_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ${T}`
+    },
+    {
         name: "contact_messages",
         sql: `CREATE TABLE IF NOT EXISTS contact_messages (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
