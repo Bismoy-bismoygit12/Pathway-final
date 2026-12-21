@@ -101,21 +101,56 @@ export const getDailyGoals = async (req, res) => {
     }
 };
 
+// Daily CBT goals use a text code (e.g. "cope-urge-surf", "cbt-m4-e1") instead of a
+// numeric template id. Finds the template for that code, creating it the first time.
+// These templates are inactive so they are never auto-assigned by getDailyGoals.
+async function resolveTemplateByCode(code, title, points) {
+    const [rows] = await pool.execute(`SELECT id, points FROM goal_templates WHERE code = ?`, [code]);
+    if (rows.length > 0) return rows[0];
+
+    const safeTitle = String(title || code).trim().slice(0, 190) || code;
+    const safePoints = Math.min(Math.max(Number.parseInt(points, 10) || 20, 5), 60);
+    await pool.execute(
+        `INSERT IGNORE INTO goal_templates (code, title, description, points, is_active)
+         VALUES (?, ?, ?, ?, 0)`,
+        [code, safeTitle, "Daily recovery goal (CBT program)", safePoints]
+    );
+    const [created] = await pool.execute(`SELECT id, points FROM goal_templates WHERE code = ?`, [code]);
+    return created[0] || null;
+}
+
 // POST /api/goals/complete - Complete a goal
 export const completeGoal = async (req, res) => {
     try {
         const userId = req.user.id;
-        const { goalId } = req.body; // e.g. "g-1" or "1"
-        const templateId = String(goalId).replace("g-", "");
+        const { goalId, title, points } = req.body; // e.g. "g-1", "1" or "cope-urge-surf"
+        const rawId = String(goalId).trim();
         const todayStr = new Date().toISOString().split("T")[0];
 
-        // Fetch template to know points
-        const [templateRows] = await pool.execute(
-            `SELECT id, title, points FROM goal_templates WHERE id = ?`,
-            [templateId]
-        );
+        let templateId;
+        let pointsEarned;
+        const numeric = rawId.replace(/^g-/, "");
 
-        const pointsEarned = templateRows.length > 0 ? Number(templateRows[0].points) : 25;
+        if (/^\d+$/.test(numeric)) {
+            const [templateRows] = await pool.execute(
+                `SELECT id, title, points FROM goal_templates WHERE id = ?`,
+                [numeric]
+            );
+            if (templateRows.length === 0) {
+                return res.status(404).json({ success: false, message: "Goal not found." });
+            }
+            templateId = templateRows[0].id;
+            pointsEarned = Number(templateRows[0].points) || 0;
+        } else if (/^[a-z0-9][a-z0-9-]{1,59}$/i.test(rawId)) {
+            const template = await resolveTemplateByCode(rawId.toLowerCase(), title, points);
+            if (!template) {
+                return res.status(500).json({ success: false, message: "Failed to record goal." });
+            }
+            templateId = template.id;
+            pointsEarned = Number(template.points) || 0;
+        } else {
+            return res.status(400).json({ success: false, message: "Invalid goal id." });
+        }
 
         // Ensure user_goals record exists and mark complete
         await pool.execute(

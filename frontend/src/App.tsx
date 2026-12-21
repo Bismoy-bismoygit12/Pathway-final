@@ -52,6 +52,7 @@ const ResetPasswordPage = lazy(() => import('./pages/ResetPassword').then((m) =>
 const DashboardPage = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 const DoctorDashboardPage = lazy(() => import('./pages/DoctorDashboard').then((m) => ({ default: m.DoctorDashboard })));
 const DailyGoalsPage = lazy(() => import('./pages/DailyGoals').then((m) => ({ default: m.DailyGoals })));
+const RecoveryProgramPage = lazy(() => import('./pages/RecoveryProgram').then((m) => ({ default: m.RecoveryProgram })));
 const AppointmentsPage = lazy(() => import('./pages/Appointments').then((m) => ({ default: m.Appointments })));
 const BookVisitPage = lazy(() => import('./pages/BookVisit').then((m) => ({ default: m.BookVisit })));
 const WaitingRoomPage = lazy(() => import('./pages/WaitingRoom').then((m) => ({ default: m.WaitingRoom })));
@@ -184,6 +185,7 @@ const AppContent: React.FC = () => {
     '/dashboard',
     '/my-day',
     '/goals',
+    '/program',
     '/visits',
     '/reports',
     '/progress',
@@ -348,6 +350,14 @@ const AppContent: React.FC = () => {
               element={
                 <RoleProtectedRoute allowedRoles={['patient']}>
                   <DailyGoalsPage />
+                </RoleProtectedRoute>
+              }
+            />
+            <Route
+              path="/program"
+              element={
+                <RoleProtectedRoute allowedRoles={['patient']}>
+                  <RecoveryProgramPage />
                 </RoleProtectedRoute>
               }
             />

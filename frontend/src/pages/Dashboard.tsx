@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Sun,
   Flame,
@@ -13,11 +13,13 @@ import {
   Video,
   Clock,
   HeartHandshake,
-  FileText
+  FileText,
+  Brain
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { completeDailyGoal, fetchGoalsFromBackend } from '../services/goals';
+import { getCbtProgress, getCurrentModule, getOverallProgress } from '../services/cbtProgress';
 import { fetchAppointmentsFromBackend } from '../services/appointments';
 import { api } from '../services/api';
 import { GoalPlayerModal } from '../components/goals/GoalPlayerModal';
@@ -60,6 +62,7 @@ export const Dashboard: React.FC = () => {
   const { currentUser } = useAuth();
   const { language, t } = useLanguage();
   const isBn = language === 'bn';
+  const navigate = useNavigate();
 
   const [goals, setGoals] = useState<Goal[]>([]);
   const [appointmentsList, setAppointmentsList] = useState<Appointment[]>([]);
@@ -79,7 +82,7 @@ export const Dashboard: React.FC = () => {
 
   const loadDashboardData = async () => {
     const [freshGoals, freshApts, progRes, repRes] = await Promise.all([
-      fetchGoalsFromBackend(),
+      fetchGoalsFromBackend(currentUser?.id),
       fetchAppointmentsFromBackend(),
       api.get('/progress'),
       api.get('/reports'),
@@ -104,23 +107,31 @@ export const Dashboard: React.FC = () => {
     (a) => a.status === 'confirmed' || a.status === 'requested' || a.status === 'pending'
   );
 
-  const completedCount = goals.filter((g) => g.completed).length;
-  const totalGoals = goals.length;
+  const coreGoals = goals.filter((g) => g.source !== 'choice');
+  const completedCount = coreGoals.filter((g) => g.completed).length;
+  const totalGoals = coreGoals.length;
+  const cbtProgress = getCbtProgress(currentUser?.id);
+  const cbtModule = getCurrentModule(cbtProgress);
+  const cbtOverall = getOverallProgress(cbtProgress);
   const progressPercent = totalGoals > 0 ? Math.round((completedCount / totalGoals) * 100) : 0;
 
   const handleStartGoal = (goal: Goal) => {
+    if (goal.programItemId) {
+      navigate(`/program?item=${goal.programItemId}`);
+      return;
+    }
     setSelectedGoal(goal);
     setIsPlayerOpen(true);
   };
 
-  const handleGoalDone = async (goal: Goal) => {
-    const res = completeDailyGoal(goal.id);
+  const handleGoalDone = async (goal: Goal, reflection?: string) => {
+    const res = completeDailyGoal(goal.id, reflection, currentUser?.id);
     if (res.success) {
       await loadDashboardData();
       setCelebrationData({
         show: true,
         title: isBn ? 'চমৎকার সম্পন্ন করেছেন!' : 'Wonderful Habit Complete!',
-        subtitle: `You earned +${res.pointsEarned} points.`,
+        subtitle: isBn ? `আপনি +${res.pointsEarned} পয়েন্ট পেয়েছেন।` : `You earned +${res.pointsEarned} points.`,
         points: res.pointsEarned,
       });
     }
@@ -264,7 +275,7 @@ export const Dashboard: React.FC = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-            {goals.slice(0, 4).map((goal, gi) => (
+            {[...coreGoals.filter((g) => !g.completed), ...coreGoals.filter((g) => g.completed)].slice(0, 4).map((goal, gi) => (
               <button
                 key={goal.id}
                 style={{ animationDelay: `${gi * 80}ms` }}
@@ -292,8 +303,8 @@ export const Dashboard: React.FC = () => {
                   </span>
                 </span>
                 <span>
-                  <span className="block font-bold text-sm sm:text-base text-stone-900 dark:text-stone-50">{goal.title}</span>
-                  <span className="block text-xs text-stone-600 dark:text-stone-400 mt-1 line-clamp-2">{goal.description}</span>
+                  <span className="block font-bold text-sm sm:text-base text-stone-900 dark:text-stone-50">{isBn ? goal.titleBn : goal.title}</span>
+                  <span className="block text-xs text-stone-600 dark:text-stone-400 mt-1 line-clamp-2">{isBn ? goal.descriptionBn : goal.description}</span>
                   {!goal.completed && (
                     <span className="inline-flex items-center gap-1 mt-2 text-xs font-semibold text-orange-700 dark:text-orange-400">
                       {t('common.start')} <ArrowRight className="w-3.5 h-3.5" />
@@ -304,6 +315,23 @@ export const Dashboard: React.FC = () => {
             ))}
           </div>
         )}
+        <Link
+          to="/program"
+          className="flex items-center gap-3 p-4 rounded-2xl bg-gradient-to-r from-violet-700 to-indigo-700 text-white hover:shadow-lg transition"
+        >
+          <span className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+            <Brain className="w-5 h-5" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200">
+              {isBn ? 'CBT রিকভারি প্রোগ্রাম' : 'CBT Recovery Program'} · {cbtOverall.percent}%
+            </span>
+            <span className="block font-bold text-sm truncate">
+              {isBn ? `মডিউল ${cbtModule.number}: ${cbtModule.title.bn}` : `Module ${cbtModule.number}: ${cbtModule.title.en}`}
+            </span>
+          </span>
+          <ArrowRight className="w-5 h-5 shrink-0" />
+        </Link>
         <div className="text-right">
           <Link to="/goals" className="text-xs font-semibold text-orange-700 dark:text-orange-400 hover:underline inline-flex items-center gap-1">
             <span>{isBn ? 'সব লক্ষ্য দেখুন' : 'View all Daily Goals'}</span>
