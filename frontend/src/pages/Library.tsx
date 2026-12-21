@@ -15,6 +15,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useCms } from '../context/CmsContext';
 import { BreathingTool } from '../components/relaxation/BreathingTool';
 import { GroundingTool } from '../components/relaxation/GroundingTool';
+import { JournalBrowser } from '../components/library/JournalBrowser';
 
 export const Library: React.FC = () => {
   const { language, t } = useLanguage();
@@ -25,6 +26,9 @@ export const Library: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
+  const [libraryTab, setLibraryTab] = useState<'guides' | 'journals'>(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'journals' ? 'journals' : 'guides'
+  );
   const [activeRelaxationTool, setActiveRelaxationTool] = useState<'none' | 'breathing' | 'grounding'>('none');
 
   const articlesList: any[] = Array.isArray(sections.articles) ? sections.articles : [];
@@ -57,7 +61,9 @@ export const Library: React.FC = () => {
             {t('nav.library')}
           </h1>
           <p className="text-xs sm:text-sm text-stone-500 max-w-xl">
-            Short, calm articles and interactive somatic tools for urge surfing, sleep restoration, and emotional grounding.
+            {isBn
+              ? 'ছোট, শান্ত গাইড, সহায়ক টুল এবং হাজার হাজার ফ্রি গবেষণা জার্নাল।'
+              : 'Short, calm guides, calming tools, and thousands of free research journals on addiction recovery.'}
           </p>
         </div>
 
@@ -74,6 +80,29 @@ export const Library: React.FC = () => {
         </button>
       </div>
 
+      <div className="flex gap-2 p-1 bg-stone-100 dark:bg-stone-800 rounded-2xl w-full sm:w-fit">
+        <button
+          onClick={() => setLibraryTab('guides')}
+          className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-semibold transition ${
+            libraryTab === 'guides' ? 'bg-white dark:bg-stone-900 text-blue-700 shadow-xs' : 'text-stone-600 dark:text-stone-300'
+          }`}
+        >
+          {isBn ? 'গাইড ও টুল' : 'Guides & Tools'}
+        </button>
+        <button
+          onClick={() => setLibraryTab('journals')}
+          className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-semibold transition ${
+            libraryTab === 'journals' ? 'bg-white dark:bg-stone-900 text-blue-700 shadow-xs' : 'text-stone-600 dark:text-stone-300'
+          }`}
+        >
+          {isBn ? 'ফ্রি গবেষণা জার্নাল' : 'Free Research Journals'}
+        </button>
+      </div>
+
+      {libraryTab === 'journals' ? (
+        <JournalBrowser isBn={isBn} lowDataMode={lowDataMode} />
+      ) : (
+      <>
       <div className="bg-gradient-to-r from-blue-50 to-blue-50 dark:from-stone-900 dark:to-slate-900 border border-blue-100 dark:border-blue-900/40 rounded-3xl p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -205,6 +234,8 @@ export const Library: React.FC = () => {
             );
           })}
         </div>
+      )}
+      </>
       )}
     </div>
   );
