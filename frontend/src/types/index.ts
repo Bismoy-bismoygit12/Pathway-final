@@ -102,7 +102,22 @@ export interface User {
   lockedUntil?: string;
 }
 
-export type GoalCategory = 'breathing' | 'mindfulness' | 'walk' | 'journal' | 'reading' | 'hydration' | 'sleep' | 'doctor';
+export type GoalCategory =
+  | 'breathing'
+  | 'mindfulness'
+  | 'walk'
+  | 'journal'
+  | 'reading'
+  | 'hydration'
+  | 'sleep'
+  | 'doctor'
+  | 'cbt'
+  | 'craving'
+  | 'thoughts'
+  | 'social'
+  | 'activity';
+
+export type GoalTimeOfDay = 'morning' | 'day' | 'evening' | 'anytime';
 
 export interface Goal {
   id: string;
@@ -119,6 +134,19 @@ export interface Goal {
   steps: { text: string; textBn: string }[];
   description: string;
   descriptionBn: string;
+  /** Stable key used to sync completion with the backend (same key every day). */
+  goalKey?: string;
+  timeOfDay?: GoalTimeOfDay;
+  whyItHelps?: string;
+  whyItHelpsBn?: string;
+  /** Optional reflection question the user answers when finishing the goal. */
+  reflectionPrompt?: string;
+  reflectionPromptBn?: string;
+  reflection?: string;
+  /** Links a goal to a lesson or worksheet in the CBT recovery program. */
+  programItemId?: string;
+  programLabel?: string;
+  programLabelBn?: string;
 }
 
 export interface Doctor {

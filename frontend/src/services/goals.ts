@@ -1,146 +1,316 @@
 import { Goal } from '../types';
 import { api } from './api';
+import { BODY_POOL, CHOICE_POOL, COPING_POOL, EVENING_POOL, GoalTemplate, MORNING_POOL } from '../data/dailyGoalPool';
+import { getCbtProgress, getCurrentModule, getNextProgramItem } from './cbtProgress';
 
-const GOALS_STORAGE_KEY = 'pathway_daily_goals';
+// The daily plan is rebuilt every new calendar day. Each day picks a different
+// activity from each pool, adds today's CBT program session and a practice task
+// from the module the user is on, so the goals change and follow the program.
 
-export function getInitialGoals(): Goal[] {
-  return [
-    {
-      id: 'g-breathing-box',
-      title: 'Box Breathing for Inner Peace',
-      titleBn: 'বক্স ব্রিদিং: ৪-৪-৪-৪ গভীর শ্বাস',
-      category: 'breathing',
-      durationMinutes: 4,
-      minDurationSeconds: 15,
-      pointsReward: 25,
-      source: 'suggested',
-      completed: false,
-      description: 'Slow 4-second box breathing to calm the nervous system.',
-      descriptionBn: '৪ সেকেন্ড শ্বাস নিন, ৪ সেকেন্ড ধরে রাখুন, ৪ সেকেন্ড ছাড়ুন।',
-      steps: [
-        { text: 'Inhale gently through your nose for 4 seconds.', textBn: 'নাক দিয়ে ধীরে ধীরে ৪ সেকেন্ড গভীর শ্বাস নিন।' },
-        { text: 'Hold your breath softly for 4 seconds without straining.', textBn: 'কোনো চাপ না দিয়ে ৪ সেকেন্ড শ্বাস ধরে রাখুন।' },
-        { text: 'Exhale smoothly through your mouth for 4 seconds.', textBn: 'মুখ দিয়ে শান্তভাবে ৪ সেকেন্ডে শ্বাস ছাড়ুন।' },
-        { text: 'Rest empty and relaxed for 4 seconds.', textBn: '৪ সেকেন্ড শান্তভাবে স্বাভাবিক থাকুন।' }
-      ]
-    },
-    {
-      id: 'g-hydration-check',
-      title: 'Cool Water Reset',
-      titleBn: 'এক গ্লাস ঠাণ্ডা পানি পান',
-      category: 'hydration',
-      durationMinutes: 2,
-      minDurationSeconds: 10,
-      pointsReward: 15,
-      source: 'suggested',
-      completed: true,
-      completedAt: new Date().toISOString(),
-      description: 'Drink a full tall glass of clean water slowly to replenish brain hydration.',
-      descriptionBn: 'ধীরে ধীরে এক গ্লাস পানি পান করে শরীর ও মনকে সতেজ করুন।',
-      steps: [
-        { text: 'Pour a fresh glass of cool or room-temperature water.', textBn: 'এক গ্লাস পরিষ্কার পানি নিন।' },
-        { text: 'Take 5 mindful sips, feeling the temperature in your throat.', textBn: 'ধীরেসুস্থে প্রতিটি চুমুক উপভোগ করুন।' },
-        { text: 'Thank your body for carrying you today.', textBn: 'আজকের দিনটির জন্য নিজের শরীরের প্রতি কৃতজ্ঞ থাকুন।' }
-      ]
-    },
-    {
-      id: 'g-evening-walk',
-      title: '10-Minute Mindful Fresh Air Walk',
-      titleBn: '১০ মিনিটের হালকা সান্ধ্য হাঁটা',
-      category: 'walk',
-      durationMinutes: 10,
-      minDurationSeconds: 20,
-      pointsReward: 30,
-      source: 'choice',
-      completed: false,
-      description: 'Step outside or walk around your veranda without looking at your phone.',
-      descriptionBn: 'ফোন ছাড়া বারান্দায় বা খোলা বাতাসে ১০ মিনিট শান্তভাবে হাঁটুন।',
-      steps: [
-        { text: 'Leave your phone on the table or in your pocket on silent.', textBn: 'ফোনটি সাইলেন্ট রেখে নিরাপদ স্থানে রাখুন।' },
-        { text: 'Feel your feet touch the ground with each slow step.', textBn: 'প্রতিটি পদক্ষেপে মাটির স্পর্শ অনুভব করুন।' },
-        { text: 'Notice the evening breeze and sky.', textBn: 'আকাশের রং এবং সন্ধ্যার মৃদু বাতাস লক্ষ্য করুন।' }
-      ]
-    },
-    {
-      id: 'g-journal-gratitude',
-      title: 'One Kind Thought Journal',
-      titleBn: 'একটি কৃতজ্ঞতামূলক ছোট নোট',
-      category: 'journal',
-      durationMinutes: 3,
-      minDurationSeconds: 15,
-      pointsReward: 20,
-      source: 'choice',
-      completed: false,
-      description: 'Write down one thing, however small, that brought you safety or comfort today.',
-      descriptionBn: 'আজকের দিনে ভালো লেগেছে এমন ছোট একটি অনুভূতির কথা ভাবুন।',
-      steps: [
-        { text: 'Take a pen and notebook or your private digital pad.', textBn: 'আপনার ব্যক্তিগত খাতায় একটি লাইন লিখুন।' },
-        { text: 'Finish this sentence: "Today, I was kind to myself when..."', textBn: '"আজ আমি নিজের প্রতি যত্নশীল ছিলাম যখন..."' }
-      ]
-    }
-  ];
+type UserId = string | number | null | undefined;
+
+interface DailyPlan {
+  date: string;
+  dayNumber: number;
+  goals: Goal[];
 }
 
-export function getDailyGoals(): Goal[] {
-  const raw = localStorage.getItem(GOALS_STORAGE_KEY);
-  if (!raw) {
-    const initial = getInitialGoals();
-    localStorage.setItem(GOALS_STORAGE_KEY, JSON.stringify(initial));
-    return initial;
-  }
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return getInitialGoals();
-  }
+export interface DayHistory {
+  done: number;
+  total: number;
 }
 
-export function saveDailyGoals(goals: Goal[]) {
-  localStorage.setItem(GOALS_STORAGE_KEY, JSON.stringify(goals));
+export const GOALS_CHANGED_EVENT = 'pathway:goals-changed';
+
+const planKey = (u: UserId) => `pathway_daily_plan_${u ?? 'guest'}`;
+const historyKey = (u: UserId) => `pathway_goal_history_${u ?? 'guest'}`;
+const DOCTOR_GOALS_KEY = 'pathway_doctor_goals';
+
+export function localDateKey(d: Date = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
-export async function fetchGoalsFromBackend(): Promise<Goal[]> {
-  try {
-    const res = await api.get('/goals');
-    if (res.success && res.data?.goals && Array.isArray(res.data.goals) && res.data.goals.length > 0) {
-      saveDailyGoals(res.data.goals);
-      return res.data.goals;
-    }
-  } catch (e) {
-    console.warn('Backend goals unreachable, using cached goals', e);
-  }
-  return getDailyGoals();
+function daysBetween(fromKey: string, toKey: string): number {
+  const [fy, fm, fd] = fromKey.split('-').map(Number);
+  const [ty, tm, td] = toKey.split('-').map(Number);
+  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86400000);
 }
 
-export function completeDailyGoal(goalId: string): { success: boolean; goal?: Goal; pointsEarned: number } {
-  // Fire API request asynchronously in background
-  const rawId = String(goalId).replace('g-breathing-box', '1').replace('g-hydration-check', '2').replace('g-evening-walk', '3').replace('g-journal-gratitude', '4').replace('g-', '');
-  api.post('/goals/complete', { goalId: rawId }).catch((e) => console.warn('Goal completion sync pending', e));
+function hash(str: string): number {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  return h;
+}
 
-  const goals = getDailyGoals();
-  const index = goals.findIndex((g) => g.id === goalId || String(g.id) === String(goalId));
-  if (index === -1) return { success: false, pointsEarned: 0 };
+/** Picks a different item each consecutive day (rotates through the pool). */
+function pickForDay<T>(pool: T[], dayIndex: number, salt: string): T {
+  return pool[(dayIndex + hash(salt)) % pool.length];
+}
 
-  goals[index].completed = true;
-  goals[index].completedAt = new Date().toISOString();
-  saveDailyGoals(goals);
-
+function fromTemplate(t: GoalTemplate, source: Goal['source']): Goal {
   return {
-    success: true,
-    goal: goals[index],
-    pointsEarned: goals[index].pointsReward
+    id: t.key,
+    goalKey: t.key,
+    title: t.title,
+    titleBn: t.titleBn,
+    category: t.category,
+    timeOfDay: t.timeOfDay,
+    durationMinutes: t.durationMinutes,
+    minDurationSeconds: t.minDurationSeconds,
+    pointsReward: t.pointsReward,
+    source,
+    completed: false,
+    description: t.description,
+    descriptionBn: t.descriptionBn,
+    whyItHelps: t.whyItHelps,
+    whyItHelpsBn: t.whyItHelpsBn,
+    steps: t.steps,
+    reflectionPrompt: t.reflectionPrompt,
+    reflectionPromptBn: t.reflectionPromptBn
   };
+}
+
+function buildProgramGoals(userId: UserId, dayIndex: number): Goal[] {
+  const progress = getCbtProgress(userId);
+  const next = getNextProgramItem(progress);
+  const module = getCurrentModule(progress);
+  const goals: Goal[] = [];
+
+  if (next) {
+    const { item } = next;
+    const isLesson = item.kind === 'lesson';
+    goals.push({
+      id: `cbt-${item.id}`,
+      goalKey: `cbt-${item.id}`,
+      programItemId: item.id,
+      programLabel: `Module ${next.module.number}: ${next.module.title.en}`,
+      programLabelBn: `মডিউল ${next.module.number}: ${next.module.title.bn}`,
+      title: `CBT Session: ${item.title.en}`,
+      titleBn: `CBT সেশন: ${item.title.bn}`,
+      category: 'cbt',
+      timeOfDay: 'anytime',
+      durationMinutes: item.minutes,
+      minDurationSeconds: 0,
+      pointsReward: isLesson ? 40 : 50,
+      source: 'suggested',
+      completed: false,
+      description: isLesson
+        ? `Today's lesson from your CBT recovery program (Module ${next.module.number}: ${next.module.title.en}).`
+        : `Today's worksheet from your CBT recovery program (Module ${next.module.number}: ${next.module.title.en}).`,
+      descriptionBn: isLesson
+        ? `আপনার CBT রিকভারি প্রোগ্রামের আজকের পাঠ (মডিউল ${next.module.number}: ${next.module.title.bn})।`
+        : `আপনার CBT রিকভারি প্রোগ্রামের আজকের ওয়ার্কশিট (মডিউল ${next.module.number}: ${next.module.title.bn})।`,
+      whyItHelps: next.module.goal.en,
+      whyItHelpsBn: next.module.goal.bn,
+      steps: isLesson
+        ? [
+            { text: 'Open the session and read the lesson slowly.', textBn: 'সেশনটি খুলে পাঠটি ধীরে পড়ুন।' },
+            { text: 'Read the key points and think of an example from your own life.', textBn: 'মূল কথাগুলো পড়ুন এবং নিজের জীবন থেকে একটি উদাহরণ ভাবুন।' },
+            { text: 'Mark the lesson as done.', textBn: 'পাঠটি সম্পন্ন হিসেবে চিহ্নিত করুন।' }
+          ]
+        : [
+            { text: 'Open the worksheet in a quiet place.', textBn: 'শান্ত জায়গায় ওয়ার্কশিটটি খুলুন।' },
+            { text: 'Answer each question honestly. There are no wrong answers.', textBn: 'প্রতিটি প্রশ্নের সৎ উত্তর দিন। কোনো ভুল উত্তর নেই।' },
+            { text: 'Save it. You can come back and edit it any time.', textBn: 'সেভ করুন। যেকোনো সময় ফিরে এসে বদলাতে পারবেন।' }
+          ]
+    });
+  }
+
+  const practice = module.practice[dayIndex % module.practice.length];
+  goals.push({
+    id: `practice-${module.id}`,
+    goalKey: `practice-${module.id}`,
+    title: `Practice: ${module.title.en}`,
+    titleBn: `অনুশীলন: ${module.title.bn}`,
+    category: 'cbt',
+    timeOfDay: 'day',
+    durationMinutes: 5,
+    minDurationSeconds: 30,
+    pointsReward: 30,
+    source: 'suggested',
+    completed: false,
+    description: practice.en,
+    descriptionBn: practice.bn,
+    whyItHelps: 'CBT works through practice between sessions. Using a skill in real life is what makes it stick.',
+    whyItHelpsBn: 'সেশনের মাঝের অনুশীলনের মাধ্যমেই CBT কাজ করে। বাস্তব জীবনে দক্ষতা ব্যবহার করলেই তা স্থায়ী হয়।',
+    steps: [
+      { text: practice.en, textBn: practice.bn },
+      { text: 'Notice what happened: thoughts, feelings, and what you did.', textBn: 'কী হলো খেয়াল করুন: চিন্তা, অনুভূতি, আর আপনি কী করলেন।' },
+      { text: 'Write one line about how it went.', textBn: 'কেমন গেল এক লাইনে লিখুন।' }
+    ],
+    reflectionPrompt: 'How did the practice go?',
+    reflectionPromptBn: 'অনুশীলন কেমন গেল?'
+  });
+
+  return goals;
+}
+
+function getDoctorGoalTemplates(): Goal[] {
+  try {
+    const raw = localStorage.getItem(DOCTOR_GOALS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function buildPlan(userId: UserId, date: string): DailyPlan {
+  const start = localDateKey(new Date(getCbtProgress(userId).startedAt));
+  const dayIndex = Math.max(0, daysBetween(start, date));
+  const salt = String(userId ?? 'guest');
+
+  const doctorGoals = getDoctorGoalTemplates().map((g) => ({ ...g, completed: false, completedAt: undefined, reflection: undefined }));
+
+  const core: Goal[] = [
+    fromTemplate(pickForDay(MORNING_POOL, dayIndex, `${salt}-am`), 'suggested'),
+    ...buildProgramGoals(userId, dayIndex),
+    fromTemplate(pickForDay(COPING_POOL, dayIndex, `${salt}-cope`), 'suggested'),
+    fromTemplate(pickForDay(BODY_POOL, dayIndex, `${salt}-body`), 'suggested'),
+    fromTemplate(pickForDay(EVENING_POOL, dayIndex, `${salt}-pm`), 'suggested')
+  ];
+
+  const choiceStart = (dayIndex * 3 + hash(`${salt}-x`)) % CHOICE_POOL.length;
+  const choices = [0, 1, 2].map((i) => fromTemplate(CHOICE_POOL[(choiceStart + i) % CHOICE_POOL.length], 'choice'));
+
+  return { date, dayNumber: dayIndex + 1, goals: [...doctorGoals, ...core, ...choices] };
+}
+
+function readPlan(userId: UserId): DailyPlan | null {
+  try {
+    const raw = localStorage.getItem(planKey(userId));
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writePlan(userId: UserId, plan: DailyPlan) {
+  localStorage.setItem(planKey(userId), JSON.stringify(plan));
+  const history = getGoalHistory(userId);
+  history[plan.date] = { done: plan.goals.filter((g) => g.completed).length, total: plan.goals.length };
+  localStorage.setItem(historyKey(userId), JSON.stringify(history));
+  window.dispatchEvent(new CustomEvent(GOALS_CHANGED_EVENT));
+}
+
+/** Today's plan. A new plan with new goals is created when the date changes. */
+export function getTodaysPlan(userId?: UserId): DailyPlan {
+  const today = localDateKey();
+  const existing = readPlan(userId);
+  if (existing && existing.date === today && Array.isArray(existing.goals)) {
+    // Keep the CBT session goal in step with the program if the user moved ahead.
+    const progress = getCbtProgress(userId);
+    let changed = false;
+    existing.goals.forEach((g) => {
+      if (g.programItemId && !g.completed && progress.completed[g.programItemId]) {
+        g.completed = true;
+        g.completedAt = progress.completed[g.programItemId];
+        syncCompletion(g);
+        changed = true;
+      }
+    });
+    if (changed) writePlan(userId, existing);
+    return existing;
+  }
+  const plan = buildPlan(userId, today);
+  writePlan(userId, plan);
+  return plan;
+}
+
+export function getDailyGoals(userId?: UserId): Goal[] {
+  return getTodaysPlan(userId).goals;
+}
+
+export function saveDailyGoals(goals: Goal[], userId?: UserId) {
+  const plan = getTodaysPlan(userId);
+  writePlan(userId, { ...plan, goals });
+}
+
+/** Kept for existing callers: goals now come from the local daily plan. */
+export async function fetchGoalsFromBackend(userId?: UserId): Promise<Goal[]> {
+  return getDailyGoals(userId);
+}
+
+export function getGoalHistory(userId?: UserId): Record<string, DayHistory> {
+  try {
+    const raw = localStorage.getItem(historyKey(userId));
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Consecutive days (ending today or yesterday) with at least one finished goal. */
+export function getGoalStreak(userId?: UserId): number {
+  const history = getGoalHistory(userId);
+  const d = new Date();
+  if (!(history[localDateKey(d)]?.done > 0)) d.setDate(d.getDate() - 1);
+  let streak = 0;
+  while (history[localDateKey(d)]?.done > 0) {
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
+
+function syncCompletion(goal: Goal) {
+  api
+    .post('/goals/complete', {
+      goalId: goal.goalKey || goal.id,
+      title: goal.title,
+      points: goal.pointsReward
+    })
+    .catch((e) => console.warn('Goal completion sync pending', e));
+}
+
+export function completeDailyGoal(
+  goalId: string,
+  reflection?: string,
+  userId?: UserId
+): { success: boolean; goal?: Goal; pointsEarned: number } {
+  const plan = getTodaysPlan(userId);
+  const goal = plan.goals.find((g) => String(g.id) === String(goalId));
+  if (!goal) return { success: false, pointsEarned: 0 };
+  if (goal.completed) return { success: true, goal, pointsEarned: 0 };
+
+  goal.completed = true;
+  goal.completedAt = new Date().toISOString();
+  if (reflection && reflection.trim()) goal.reflection = reflection.trim().slice(0, 2000);
+  writePlan(userId, plan);
+  syncCompletion(goal);
+
+  return { success: true, goal, pointsEarned: goal.pointsReward };
+}
+
+/** Called by the CBT program when a lesson or worksheet is finished. */
+export function completeProgramGoal(userId: UserId, programItemId: string) {
+  const plan = getTodaysPlan(userId);
+  const goal = plan.goals.find((g) => g.programItemId === programItemId);
+  if (!goal || goal.completed) return { success: false, pointsEarned: 0 };
+  return completeDailyGoal(goal.id, undefined, userId);
 }
 
 export function addDoctorGoal(goal: Omit<Goal, 'id' | 'completed' | 'source'>): Goal {
-  const goals = getDailyGoals();
-  const newGoal: Goal = {
-    ...goal,
-    id: `g-doc-${Date.now()}`,
-    source: 'doctor',
-    completed: false
-  };
-  goals.unshift(newGoal);
-  saveDailyGoals(goals);
+  const id = `doc-${Date.now()}`;
+  const newGoal: Goal = { ...goal, id, goalKey: id, source: 'doctor', completed: false, timeOfDay: goal.timeOfDay || 'anytime' };
+  const list = getDoctorGoalTemplates();
+  list.unshift(newGoal);
+  localStorage.setItem(DOCTOR_GOALS_KEY, JSON.stringify(list.slice(0, 10)));
+  // Show it in today's plan right away.
+  Object.keys(localStorage)
+    .filter((k) => k.startsWith('pathway_daily_plan_'))
+    .forEach((k) => {
+      try {
+        const plan: DailyPlan = JSON.parse(localStorage.getItem(k) || '');
+        if (!plan.goals.some((g) => g.id === id)) {
+          plan.goals.unshift(newGoal);
+          localStorage.setItem(k, JSON.stringify(plan));
+        }
+      } catch {
+        /* ignore broken entries */
+      }
+    });
   return newGoal;
 }

@@ -312,6 +312,20 @@ const migrations = [
                 }
             }
         }
+    },
+    {
+        name: "012_goal_template_codes.sql",
+        async up(conn) {
+            // Daily CBT goals are identified by a stable text code (e.g. "cope-urge-surf").
+            if (!(await columnExists(conn, "goal_templates", "code"))) {
+                await conn.execute(
+                    `ALTER TABLE goal_templates ADD COLUMN code VARCHAR(60) COLLATE utf8mb4_unicode_ci NULL AFTER id`
+                );
+            }
+            if (!(await indexExists(conn, "goal_templates", "uniq_goal_template_code"))) {
+                await conn.execute(`ALTER TABLE goal_templates ADD UNIQUE INDEX uniq_goal_template_code (code)`);
+            }
+        }
     }
 ];
 
