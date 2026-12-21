@@ -122,7 +122,7 @@
     "updateContact": "Change Contact Method",
     "verifyOtpPrompt": "We will send a quick code to verify your new contact.",
     "addTrustedPerson": "Add a Trusted Person",
-    "trustedPersonExplainer": "Pathway will only contact this person if you explicitly ask on the Relapse or Crisis page. It is never automatic.",
+    "trustedPersonExplainer": "You can send this person a discreet check-in message from the Relapse Support page. Pathway never contacts them automatically. You can save up to 3 people.",
     "doctorAccessTitle": "Doctor Access Controls",
     "doctorAccessExplainer": "See what each psychiatrist can review. You can revoke access anytime.",
     "exportData": "Export My Data",

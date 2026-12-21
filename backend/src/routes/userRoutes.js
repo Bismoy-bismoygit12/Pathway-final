@@ -1,10 +1,17 @@
 import express from "express";
-import { changePassword, updateProfile } from "../controllers/userController.js";
+import {
+    addTrustedContact,
+    changePassword,
+    deleteTrustedContact,
+    listTrustedContacts,
+    updateProfile
+} from "../controllers/userController.js";
 import { protect, requireVerifiedEmail } from "../middleware/authMiddleware.js";
 import { validate } from "../validation/validate.js";
 import {
     updateProfileSchema,
-    changePasswordSchema
+    changePasswordSchema,
+    trustedContactSchema
 } from "../validation/schemas.js";
 
 const router = express.Router();
@@ -12,5 +19,8 @@ const router = express.Router();
 router.use(protect, requireVerifiedEmail);
 router.patch("/profile", validate(updateProfileSchema), updateProfile);
 router.patch("/password", validate(changePasswordSchema), changePassword);
+router.get("/trusted-contacts", listTrustedContacts);
+router.post("/trusted-contacts", validate(trustedContactSchema), addTrustedContact);
+router.delete("/trusted-contacts/:id", deleteTrustedContact);
 
 export default router;

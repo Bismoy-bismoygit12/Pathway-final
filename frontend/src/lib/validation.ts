@@ -148,6 +148,12 @@ export const manualPaymentSchema = z.object({
 });
 
 /* ---------------------------- Contact / reports ---------------------------- */
+export const trustedContactSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters.').max(100, 'Name cannot be more than 100 characters.'),
+  relationship: optText('Relationship', 60),
+  phone: bdPhone,
+});
+
 export const contactSchema = z.object({
   name: optText('Name', 100),
   contactInfo: z

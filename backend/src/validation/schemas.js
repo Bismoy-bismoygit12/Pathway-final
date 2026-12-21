@@ -108,6 +108,12 @@ export const changePasswordSchema = obj({
         .max(128, "New password cannot be more than 128 characters.")
 });
 
+export const trustedContactSchema = obj({
+    name: reqText("Name", 100, 2),
+    relationship: optText("Relationship", 60),
+    phone: bdPhone
+});
+
 // ---------- Appointments ----------
 export const createAppointmentSchema = obj({
     doctorId: idLike("Doctor"),
