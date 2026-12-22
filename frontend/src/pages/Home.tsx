@@ -54,7 +54,7 @@ const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
 export const Home: React.FC = () => {
   const { language, t } = useLanguage();
   const { isAuthenticated, currentUser } = useAuth();
-  const { sections } = useCms();
+  const { sections, isLoading: isCmsLoading } = useCms();
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [featuredDoctors, setFeaturedDoctors] = useState<Doctor[]>([]);
   const heroRef = useHeroPointer<HTMLElement>();
@@ -183,7 +183,7 @@ export const Home: React.FC = () => {
 
                 <div className="lg:col-span-6 w-full hero-tilt-wrap">
                   <div className="hero-tilt">
-                    <HeroPharmaCarousel slides={hp.carouselSlides} />
+                    <HeroPharmaCarousel slides={hp.carouselSlides} isLoading={isCmsLoading} />
                     <div aria-hidden="true" className="hero-tilt-shine pointer-events-none" />
                   </div>
                 </div>

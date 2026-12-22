@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Upload, Trash2, Copy, Search, RefreshCw } from 'lucide-react';
 import { api, resolveMediaUrl } from '../../services/api';
+import { compressImageForWeb } from '../../services/imageCompression';
 
 export const AdminMedia: React.FC = () => {
   const [assets, setAssets] = useState<any[]>([]);
@@ -32,7 +33,7 @@ export const AdminMedia: React.FC = () => {
     setError('');
     setFeedback('');
     const fd = new FormData();
-    fd.append('file', file);
+    fd.append('file', await compressImageForWeb(file));
     fd.append('category', category);
     fd.append('alt_text_en', altEn);
     fd.append('alt_text_bn', altBn);
@@ -51,7 +52,7 @@ export const AdminMedia: React.FC = () => {
 
   const handleReplace = async (id: number, replacementFile: File) => {
     const fd = new FormData();
-    fd.append('file', replacementFile);
+    fd.append('file', await compressImageForWeb(replacementFile));
     const res = await api.put(`/admin/media/${id}/replace`, fd, { timeoutMs: 30000 });
     if (res.success) {
       setFeedback('Media asset replaced.');

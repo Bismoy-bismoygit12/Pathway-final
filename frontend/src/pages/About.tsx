@@ -3,7 +3,7 @@ import { Heart, ShieldCheck, Stethoscope, Sparkles } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useCms } from '../context/CmsContext';
 import { resolveMediaUrl } from '../services/api';
-import fallbackBanner from '../assets/images/pharma_microscope_lab_1794420573618.jpg';
+import fallbackBanner from '../assets/images/pharma_microscope_lab_1794420573618.webp';
 
 const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
   ShieldCheck,

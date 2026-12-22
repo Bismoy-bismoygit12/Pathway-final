@@ -15,6 +15,7 @@ import {
   ChevronsUpDown
 } from 'lucide-react';
 import { api, resolveMediaUrl } from '../../services/api';
+import { compressImageForWeb } from '../../services/imageCompression';
 import { useCms } from '../../context/CmsContext';
 
 const SECTION_LABELS: Record<string, string> = {
@@ -139,7 +140,7 @@ export const AdminCms: React.FC = () => {
     setError('');
     setUploadingImageKey(uploadKey);
     const fd = new FormData();
-    fd.append('file', file);
+    fd.append('file', await compressImageForWeb(file));
     fd.append('category', category);
     fd.append('alt_text_en', file.name.replace(/\.[^.]+$/, ''));
 
