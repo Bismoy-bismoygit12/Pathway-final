@@ -21,7 +21,7 @@ async function notifyAppointmentConfirmedSms(appointmentId) {
     );
 }
 import { isEmailVerificationBypassed } from "../middleware/authMiddleware.js";
-import { readPrivateDocumentStreamInfo, storePrivateDocument } from "../services/storageService.js";
+import { readPrivateDocumentStreamInfo, storePrivateDocument, storePublicMedia } from "../services/storageService.js";
 import { logAdminActivity } from "../services/adminLogService.js";
 
 const VALID_DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -341,11 +341,19 @@ export const getMyDoctorProfile = async (req, res) => {
              WHERE doctor_id = ?`,
             [profile.id]
         );
+        const [specialties] = await pool.execute(
+            `SELECT s.name FROM doctor_specialties ds
+             JOIN specialties s ON s.id = ds.specialty_id
+             WHERE ds.doctor_id = ?
+             ORDER BY s.name ASC`,
+            [profile.id]
+        );
 
         return res.json({
             success: true,
             profile: {
                 ...profile,
+                specialties: specialties.map((s) => s.name),
                 consultation_fee: Number(profile.consultation_fee || 0),
                 email_verified: Boolean(profile.email_verified)
             },
@@ -360,6 +368,7 @@ export const getMyDoctorProfile = async (req, res) => {
 
 // PATCH /api/doctor/me/profile
 export const updateMyDoctorProfile = async (req, res) => {
+    const connection = await pool.getConnection();
     try {
         const {
             full_name,
@@ -367,20 +376,26 @@ export const updateMyDoctorProfile = async (req, res) => {
             city,
             hospital,
             designation,
+            sub_specialization,
             bio,
             languages,
+            experience_years,
             consultation_fee,
             consultation_type,
+            specialties,
             address
         } = req.body;
 
-        const [dpRows] = await pool.execute(
+        const [dpRows] = await connection.execute(
             `SELECT id FROM doctor_profiles WHERE user_id = ? LIMIT 1`,
             [req.user.id]
         );
         if (dpRows.length === 0) {
             return res.status(404).json({ success: false, message: "Doctor profile not found." });
         }
+        const doctorId = dpRows[0].id;
+
+        await connection.beginTransaction();
 
         if (full_name !== undefined || phone !== undefined || city !== undefined) {
             const uFields = [];
@@ -399,17 +414,21 @@ export const updateMyDoctorProfile = async (req, res) => {
             }
             if (uFields.length > 0) {
                 uParams.push(req.user.id);
-                await pool.execute(`UPDATE users SET ${uFields.join(", ")} WHERE id = ?`, uParams);
+                await connection.execute(`UPDATE users SET ${uFields.join(", ")} WHERE id = ?`, uParams);
             }
         }
 
         const dpFields = [];
         const dpParams = [];
-        for (const [k, v] of Object.entries({ hospital, designation, bio, languages, city, address })) {
+        for (const [k, v] of Object.entries({ hospital, designation, sub_specialization, bio, languages, city, address })) {
             if (v !== undefined) {
                 dpFields.push(`${k} = ?`);
                 dpParams.push(v === null ? null : String(v).trim());
             }
+        }
+        if (experience_years !== undefined) {
+            dpFields.push("experience_years = ?");
+            dpParams.push(Math.floor(experience_years));
         }
         if (consultation_fee !== undefined) {
             dpFields.push("consultation_fee = ?");
@@ -421,14 +440,50 @@ export const updateMyDoctorProfile = async (req, res) => {
         }
 
         if (dpFields.length > 0) {
-            dpParams.push(dpRows[0].id);
-            await pool.execute(`UPDATE doctor_profiles SET ${dpFields.join(", ")} WHERE id = ?`, dpParams);
+            dpParams.push(doctorId);
+            await connection.execute(`UPDATE doctor_profiles SET ${dpFields.join(", ")} WHERE id = ?`, dpParams);
         }
 
+        if (Array.isArray(specialties)) {
+            await connection.execute(`DELETE FROM doctor_specialties WHERE doctor_id = ?`, [doctorId]);
+            for (const name of specialties) {
+                await connection.execute(
+                    `INSERT IGNORE INTO doctor_specialties (doctor_id, specialty_id)
+                     SELECT ?, id FROM specialties WHERE name = ?`,
+                    [doctorId, String(name).trim()]
+                );
+            }
+        }
+
+        await connection.commit();
         return res.json({ success: true, message: "Professional profile updated." });
     } catch (error) {
+        await connection.rollback().catch(() => {});
+        if (error.code === "ER_DUP_ENTRY") {
+            return res.status(409).json({
+                success: false,
+                message: "Phone number is already registered to another account."
+            });
+        }
         console.error("Update My Doctor Profile Error:", error);
         return res.status(500).json({ success: false, message: "Failed to update profile." });
+    } finally {
+        connection.release();
+    }
+};
+
+// POST /api/doctor/me/photo
+export const uploadMyDoctorPhoto = async (req, res) => {
+    try {
+        if (!req.file?.size) {
+            return res.status(400).json({ success: false, message: "Photo file is required." });
+        }
+        const stored = await storePublicMedia(req.file);
+        await pool.execute(`UPDATE users SET profile_image = ? WHERE id = ?`, [stored.url, req.user.id]);
+        return res.json({ success: true, message: "Profile photo updated.", profile_image: stored.url });
+    } catch (error) {
+        console.error("Upload Doctor Photo Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to upload profile photo." });
     }
 };
 

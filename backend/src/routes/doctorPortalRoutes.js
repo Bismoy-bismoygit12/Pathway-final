@@ -7,7 +7,8 @@ import {
     updateDoctorAppointmentStatus,
     updateMyAvailability,
     updateMyDoctorProfile,
-    uploadMyDoctorDocument
+    uploadMyDoctorDocument,
+    uploadMyDoctorPhoto
 } from "../controllers/doctorController.js";
 import {
     authorize,
@@ -15,7 +16,7 @@ import {
     requireApprovedDoctor,
     requireVerifiedEmail
 } from "../middleware/authMiddleware.js";
-import { uploadDocumentMiddleware } from "../middleware/uploadMiddleware.js";
+import { uploadDocumentMiddleware, uploadImageMiddleware } from "../middleware/uploadMiddleware.js";
 import { validate } from "../validation/validate.js";
 import {
     updateDoctorProfileSchema,
@@ -25,11 +26,18 @@ import {
 
 const router = express.Router();
 
+// Answers 400 with the reason when the photo is too large or not an image.
+const receivePhoto = (req, res, next) =>
+    uploadImageMiddleware.single("photo")(req, res, (err) =>
+        err ? res.status(400).json({ success: false, message: err.message }) : next()
+    );
+
 router.use(protect, authorize("doctor"), requireVerifiedEmail);
 
 // Accessible to verified doctors regardless of approval status (view status / edit profile / upload credentials)
 router.get("/me/profile", getMyDoctorProfile);
 router.patch("/me/profile", validate(updateDoctorProfileSchema), updateMyDoctorProfile);
+router.post("/me/photo", receivePhoto, uploadMyDoctorPhoto);
 router.post("/me/documents", uploadDocumentMiddleware.single("file"), uploadMyDoctorDocument);
 
 // Clinical portal actions strictly require Super Admin approval
