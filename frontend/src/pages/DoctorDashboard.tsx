@@ -14,16 +14,17 @@ import {
   Video
 } from 'lucide-react';
 import { api, getApiBaseUrl, getAuthToken } from '../services/api';
-import { FieldError } from '../components/common/FieldError';
-import { doctorProfileSchema, validateForm, type FieldErrors } from '../lib/validation';
+import { DoctorProfileForm } from '../components/doctor/DoctorProfileForm';
 
 const DAYS = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
 
 export const DoctorDashboard: React.FC = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const initialTab = (searchParams.get('tab') as any) || 'appointments';
-  const [activeTab, setActiveTab] = useState<'appointments' | 'availability' | 'profile'>(initialTab);
+  // The URL decides the tab, so the sidebar and bottom-nav links also work while this page is open.
+  const tabParam = searchParams.get('tab');
+  const activeTab = tabParam === 'availability' || tabParam === 'profile' ? tabParam : 'appointments';
+  const setActiveTab = (tab: string) => setSearchParams({ tab }, { replace: true });
 
   const [profile, setProfile] = useState<any>(null);
   const [documents, setDocuments] = useState<any[]>([]);
@@ -32,18 +33,12 @@ export const DoctorDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   // Patient detail drawer
   const [selectedPatientData, setSelectedPatientData] = useState<any>(null);
 
   // Availability form state
   const [slotsDraft, setSlotsDraft] = useState<any[]>([]);
-  // Profile edit state
-  const [bioDraft, setBioDraft] = useState('');
-  const [hospitalDraft, setHospitalDraft] = useState('');
-  const [feeDraft, setFeeDraft] = useState('1500');
-  const [cityDraft, setCityDraft] = useState('');
   const [docUploadTitle, setDocUploadTitle] = useState('');
   const [docUploadFile, setDocUploadFile] = useState<File | null>(null);
 
@@ -56,10 +51,6 @@ export const DoctorDashboard: React.FC = () => {
       setDocuments(profRes.data.documents || []);
       setAvailability(profRes.data.availability || []);
       setSlotsDraft(profRes.data.availability || []);
-      setBioDraft(p.bio || '');
-      setHospitalDraft(p.hospital || '');
-      setFeeDraft(String(p.consultation_fee || 1500));
-      setCityDraft(p.city || '');
 
       if (p.approval_status === 'approved') {
         const aptRes = await api.get('/doctor/me/appointments');
@@ -112,30 +103,6 @@ export const DoctorDashboard: React.FC = () => {
       loadDoctorPortal();
     } else {
       setErrorMsg(res.error || 'Failed to save availability.');
-    }
-  };
-
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg('');
-    const check = validateForm(doctorProfileSchema, { city: cityDraft, hospital: hospitalDraft, bio: bioDraft, fee: feeDraft });
-    if (!check.ok) {
-      setFieldErrors(check.errors);
-      setErrorMsg(check.firstError);
-      return;
-    }
-    setFieldErrors({});
-    const res = await api.patch('/doctor/me/profile', {
-      bio: bioDraft,
-      hospital: hospitalDraft,
-      consultation_fee: Number(feeDraft),
-      city: cityDraft,
-    });
-    if (res.success) {
-      showToast('Professional profile updated.');
-      loadDoctorPortal();
-    } else {
-      setErrorMsg(res.error || 'Failed to update profile.');
     }
   };
 
@@ -212,7 +179,7 @@ export const DoctorDashboard: React.FC = () => {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs font-semibold w-fit">
+      <div className="flex items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs font-semibold w-fit max-w-full overflow-x-auto">
         <button
           onClick={() => setActiveTab('appointments')}
           className={`px-4 py-2 rounded-xl flex items-center gap-1.5 ${
@@ -431,34 +398,15 @@ export const DoctorDashboard: React.FC = () => {
       {/* TAB 3: Profile & Credentials */}
       {activeTab === 'profile' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
-          <form onSubmit={handleSaveProfile} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-4">
-            <h2 className="font-bold text-base">Update Professional Profile</h2>
-            <div>
-              <label className="font-semibold block mb-1">Hospital / Clinic</label>
-              <input aria-invalid={!!fieldErrors.hospital} type="text" value={hospitalDraft} onChange={(e) => setHospitalDraft(e.target.value)} className="w-full p-2.5 rounded-xl border" />
-              <FieldError message={fieldErrors.hospital} />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="font-semibold block mb-1">City</label>
-                <input aria-invalid={!!fieldErrors.city} type="text" value={cityDraft} onChange={(e) => setCityDraft(e.target.value)} className="w-full p-2.5 rounded-xl border" />
-                <FieldError message={fieldErrors.city} />
-              </div>
-              <div>
-                <label className="font-semibold block mb-1">Consultation Fee (BDT)</label>
-                <input aria-invalid={!!fieldErrors.fee} type="number" min={0} value={feeDraft} onChange={(e) => setFeeDraft(e.target.value)} className="w-full p-2.5 rounded-xl border" />
-                <FieldError message={fieldErrors.fee} />
-              </div>
-            </div>
-            <div>
-              <label className="font-semibold block mb-1">Biography</label>
-              <textarea aria-invalid={!!fieldErrors.bio} rows={4} value={bioDraft} onChange={(e) => setBioDraft(e.target.value)} className="w-full p-2.5 rounded-xl border" />
-              <FieldError message={fieldErrors.bio} />
-            </div>
-            <button type="submit" className="px-5 py-2.5 rounded-xl bg-blue-700 text-white font-semibold">
-              Save Profile Changes
-            </button>
-          </form>
+          <DoctorProfileForm
+            profile={profile}
+            onSaved={(message) => {
+              setErrorMsg('');
+              showToast(message);
+              loadDoctorPortal();
+            }}
+            onPhotoChanged={(url) => setProfile((prev: any) => ({ ...prev, profile_image: url }))}
+          />
 
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-4">
             <h2 className="font-bold text-base">Submitted Verification Documents ({documents.length})</h2>
