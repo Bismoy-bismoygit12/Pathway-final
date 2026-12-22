@@ -42,7 +42,9 @@ export const getDashboardSummary = async (req, res) => {
                 SUM(CASE WHEN approval_status = 'pending' THEN 1 ELSE 0 END) AS pendingDoctors,
                 SUM(CASE WHEN approval_status = 'rejected' THEN 1 ELSE 0 END) AS rejectedDoctors,
                 SUM(CASE WHEN approval_status = 'suspended' THEN 1 ELSE 0 END) AS suspendedDoctors
-            FROM doctor_profiles
+            FROM doctor_profiles dp
+            JOIN users u ON dp.user_id = u.id
+            WHERE NOT ${ARCHIVED_DOCTOR_SQL}
         `);
 
         const [[aptCounts]] = await pool.query(`
@@ -144,7 +146,9 @@ export const getAnalyticsGrowth = async (req, res) => {
 
         const [doctorsByStatus] = await pool.query(`
             SELECT approval_status AS status, COUNT(*) AS count
-            FROM doctor_profiles
+            FROM doctor_profiles dp
+            JOIN users u ON dp.user_id = u.id
+            WHERE NOT ${ARCHIVED_DOCTOR_SQL}
             GROUP BY approval_status
         `);
 
@@ -435,6 +439,10 @@ export const deleteUser = async (req, res) => {
     }
 };
 
+// A doctor removed by an admin while still having appointments is archived, not deleted:
+// the profile is suspended and the user account is set to inactive (see deleteOrArchiveDoctor).
+const ARCHIVED_DOCTOR_SQL = `(dp.approval_status = 'suspended' AND u.account_status = 'inactive')`;
+
 // GET /api/admin/doctors
 export const getAdminDoctors = async (req, res) => {
     try {
@@ -455,9 +463,14 @@ export const getAdminDoctors = async (req, res) => {
         `;
         const params = [];
 
-        if (status !== "all") {
-            query += ` AND dp.approval_status = ?`;
-            params.push(status);
+        if (status === "archived") {
+            query += ` AND ${ARCHIVED_DOCTOR_SQL}`;
+        } else {
+            query += ` AND NOT ${ARCHIVED_DOCTOR_SQL}`;
+            if (status !== "all") {
+                query += ` AND dp.approval_status = ?`;
+                params.push(status);
+            }
         }
         if (search) {
             query += ` AND (u.full_name LIKE ? OR u.email LIKE ? OR dp.license_number LIKE ? OR dp.hospital LIKE ?)`;
@@ -929,7 +942,7 @@ export const deleteOrArchiveDoctor = async (req, res) => {
             return res.json({
                 success: true,
                 archived: true,
-                message: "Doctor has existing appointments and was safely archived/deactivated."
+                message: "Doctor removed. Their appointment records are kept, and you can restore the doctor from the Archived filter."
             });
         }
 

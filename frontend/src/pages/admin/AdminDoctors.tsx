@@ -186,6 +186,7 @@ export const AdminDoctors: React.FC = () => {
           <option value="approved">Approved</option>
           <option value="rejected">Rejected</option>
           <option value="suspended">Suspended</option>
+          <option value="archived">Archived (removed)</option>
         </select>
         <button onClick={loadDoctors} className="px-4 py-2.5 rounded-xl bg-blue-700 text-white font-semibold">
           Filter
@@ -223,7 +224,7 @@ export const AdminDoctors: React.FC = () => {
                   <td className="p-3">{d.email_verified ? 'Verified' : 'Unverified'}</td>
                   <td className="p-3">
                     <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold uppercase text-[10px]">
-                      {d.approval_status}
+                      {statusFilter === 'archived' ? 'archived' : d.approval_status}
                     </span>
                   </td>
                   <td className="p-3">{d.documentCount}</td>
