@@ -3,7 +3,7 @@ import { Heart, ShieldCheck, Stethoscope, Sparkles } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useCms } from '../context/CmsContext';
 import { resolveMediaUrl } from '../services/api';
-import fallbackBanner from '../assets/images/pharma_microscope_lab_1794420573618.jpg';
+import defaultHero from '../assets/images/about_hero_kind_conversation.webp';
 
 const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
   ShieldCheck,
@@ -19,10 +19,10 @@ export const About: React.FC = () => {
 
   const ab = sections.about || {};
   const cards = Array.isArray(ab.cards) ? ab.cards.filter((c: any) => c && c.enabled !== false) : [];
-  const [imgSrc, setImgSrc] = useState<string>('');
+  const [imgSrc, setImgSrc] = useState<string>(defaultHero);
 
   useEffect(() => {
-    setImgSrc(ab.heroImageUrl ? resolveMediaUrl(ab.heroImageUrl) : '');
+    setImgSrc(ab.heroImageUrl ? resolveMediaUrl(ab.heroImageUrl) : defaultHero);
   }, [ab.heroImageUrl]);
 
   if (isLoading && !sections.about) {
@@ -52,20 +52,26 @@ export const About: React.FC = () => {
         </p>
       </div>
 
-      {imgSrc && (
-        <div className="rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 max-h-72 bg-slate-100">
-          <img
-            src={imgSrc}
-            alt={isBn ? ab.pageTitleBn || ab.pageTitleEn || 'Pathway' : ab.pageTitleEn || ab.pageTitleBn || 'Pathway'}
-            onError={() => {
-              if (imgSrc !== fallbackBanner) {
-                setImgSrc(fallbackBanner);
-              }
-            }}
-            className="w-full h-72 object-cover"
-          />
-        </div>
-      )}
+      <div className="rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+        <img
+          src={imgSrc}
+          alt={
+            imgSrc === defaultHero
+              ? isBn
+                ? 'সূর্যোদয়ের আলোয় নদীর ধারে বেঞ্চে বসে দুজন মানুষ আন্তরিকভাবে কথা বলছেন'
+                : 'Two people sharing a kind conversation on a riverside bench in warm morning light'
+              : isBn
+                ? ab.pageTitleBn || ab.pageTitleEn || 'Pathway'
+                : ab.pageTitleEn || ab.pageTitleBn || 'Pathway'
+          }
+          onError={() => {
+            if (imgSrc !== defaultHero) {
+              setImgSrc(defaultHero);
+            }
+          }}
+          className="w-full h-64 sm:h-96 object-cover object-[50%_30%]"
+        />
+      </div>
 
       {(ab.missionTitleEn || ab.missionTitleBn || ab.visionTitleEn || ab.visionTitleBn) && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
