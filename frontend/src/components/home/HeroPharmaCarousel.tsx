@@ -3,11 +3,11 @@ import { ChevronLeft, ChevronRight, Play, Pause, Sparkles, Award } from 'lucide-
 import { useLanguage } from '../../context/LanguageContext';
 import { resolveMediaUrl } from '../../services/api';
 
-import imgLab from '../../assets/images/pharma_microscope_lab_1794420573618.jpg';
-import imgCapsules from '../../assets/images/pharma_capsules_tablets_1794420574939.jpg';
-import imgVials from '../../assets/images/pharma_sterile_vials_1794420574478.jpg';
-import imgScientist from '../../assets/images/pharma_scientist_research_1794420574894.jpg';
-import imgSyrup from '../../assets/images/pharma_syrup_formulation_1794420612985.jpg';
+import imgLab from '../../assets/images/pharma_microscope_lab_1794420573618.webp';
+import imgCapsules from '../../assets/images/pharma_capsules_tablets_1794420574939.webp';
+import imgVials from '../../assets/images/pharma_sterile_vials_1794420574478.webp';
+import imgScientist from '../../assets/images/pharma_scientist_research_1794420574894.webp';
+import imgSyrup from '../../assets/images/pharma_syrup_formulation_1794420612985.webp';
 
 export interface CarouselSlideInput {
   id: string;
@@ -47,7 +47,10 @@ const DEFAULT_SLIDES: CarouselSlideInput[] = [
   },
 ];
 
-export const HeroPharmaCarousel: React.FC<{ slides?: CarouselSlideInput[] }> = ({ slides }) => {
+export const HeroPharmaCarousel: React.FC<{ slides?: CarouselSlideInput[]; isLoading?: boolean }> = ({
+  slides,
+  isLoading = false,
+}) => {
   const { language } = useLanguage();
   const isBn = language === 'bn';
 
@@ -59,6 +62,30 @@ export const HeroPharmaCarousel: React.FC<{ slides?: CarouselSlideInput[] }> = (
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const timerRef = useRef<any>(null);
+  // Images that finished loading (or fell back). Only the visible slide and the one after it are
+  // requested, so the first image never competes with the rest of the carousel for bandwidth.
+  const [readyKeys, setReadyKeys] = useState<Set<string>>(new Set());
+  const [requestedKeys, setRequestedKeys] = useState<Set<string>>(new Set());
+
+  const slideKey = (idx: number) => {
+    const slide = activeSlides[idx];
+    return `${slide?.id || idx}|${slide?.imageUrl || slide?.image || ''}`;
+  };
+  const currentKey = slideKey(currentIndex);
+  const nextKey = slideKey((currentIndex + 1) % activeSlides.length);
+  const isCurrentReady = readyKeys.has(currentKey);
+  const isNextReady = readyKeys.has(nextKey);
+
+  useEffect(() => {
+    if (isLoading) return;
+    setRequestedKeys((prev) => {
+      const wanted = isCurrentReady ? [currentKey, nextKey] : [currentKey];
+      return wanted.every((k) => prev.has(k)) ? prev : new Set([...prev, ...wanted]);
+    });
+  }, [isLoading, currentKey, nextKey, isCurrentReady]);
+
+  const markReady = (key: string) =>
+    setReadyKeys((prev) => (prev.has(key) ? prev : new Set(prev).add(key)));
 
   const nextSlide = useCallback(() => {
     setCurrentIndex((prev) => (prev + 1) % activeSlides.length);
@@ -75,7 +102,8 @@ export const HeroPharmaCarousel: React.FC<{ slides?: CarouselSlideInput[] }> = (
   }, [activeSlides.length, currentIndex]);
 
   useEffect(() => {
-    if (isPaused || activeSlides.length <= 1) {
+    // Auto-advance waits for the next image, so the slideshow never moves to an empty slide.
+    if (isPaused || activeSlides.length <= 1 || !isNextReady) {
       if (timerRef.current) clearInterval(timerRef.current);
       return;
     }
@@ -83,9 +111,22 @@ export const HeroPharmaCarousel: React.FC<{ slides?: CarouselSlideInput[] }> = (
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [isPaused, nextSlide, activeSlides.length]);
+  }, [isPaused, nextSlide, activeSlides.length, isNextReady]);
 
   const current = activeSlides[currentIndex] || activeSlides[0];
+
+  // Wait for the CMS before picking an image, otherwise visitors download a default photo that is
+  // replaced a moment later.
+  if (isLoading) {
+    return (
+      <div
+        className="relative w-full rounded-3xl overflow-hidden shadow-2xl shadow-blue-900/10 border border-blue-100/80 dark:border-blue-900/40"
+        aria-hidden="true"
+      >
+        <div className="aspect-[4/4.2] sm:aspect-16/10 lg:aspect-4/3 min-h-[280px] sm:min-h-[320px] w-full bg-slate-200 dark:bg-slate-800 animate-pulse" />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -100,6 +141,7 @@ export const HeroPharmaCarousel: React.FC<{ slides?: CarouselSlideInput[] }> = (
         {activeSlides.map((slide, idx) => {
           const isActive = idx === currentIndex;
           const rawImg = slide.imageUrl || slide.image;
+          const key = slideKey(idx);
           const imgSrc = rawImg ? resolveMediaUrl(rawImg) : FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length];
           return (
             <div
@@ -109,14 +151,28 @@ export const HeroPharmaCarousel: React.FC<{ slides?: CarouselSlideInput[] }> = (
               }`}
               aria-hidden={!isActive}
             >
-              <img
-                src={imgSrc}
-                alt={isBn ? slide.altTextBn || slide.titleBn : slide.altTextEn || slide.titleEn}
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src = FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length];
-                }}
-                className="w-full h-full object-cover"
-              />
+              {!readyKeys.has(key) && <div className="absolute inset-0 bg-slate-800 animate-pulse" />}
+              {requestedKeys.has(key) && (
+                <img
+                  src={imgSrc}
+                  alt={isBn ? slide.altTextBn || slide.titleBn : slide.altTextEn || slide.titleEn}
+                  fetchPriority={isActive ? 'high' : 'low'}
+                  decoding="async"
+                  onLoad={() => markReady(key)}
+                  onError={(e) => {
+                    const fallback = FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length];
+                    if (e.currentTarget.dataset.fallback) {
+                      markReady(key);
+                      return;
+                    }
+                    e.currentTarget.dataset.fallback = 'true';
+                    e.currentTarget.src = fallback;
+                  }}
+                  className={`relative w-full h-full object-cover transition-opacity duration-300 ${
+                    readyKeys.has(key) ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-slate-900/10 pointer-events-none" />
             </div>
           );
