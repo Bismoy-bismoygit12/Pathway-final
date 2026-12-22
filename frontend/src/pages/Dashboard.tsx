@@ -20,6 +20,8 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { completeDailyGoal, fetchGoalsFromBackend } from '../services/goals';
 import { getCbtProgress, getCurrentModule, getOverallProgress } from '../services/cbtProgress';
+import { useVaultStatus, vaultUserId } from '../services/patientVault';
+import { VaultGate } from '../components/common/VaultGate';
 import { fetchAppointmentsFromBackend } from '../services/appointments';
 import { api } from '../services/api';
 import { GoalPlayerModal } from '../components/goals/GoalPlayerModal';
@@ -63,6 +65,7 @@ export const Dashboard: React.FC = () => {
   const { language, t } = useLanguage();
   const isBn = language === 'bn';
   const navigate = useNavigate();
+  const vaultStatus = useVaultStatus();
 
   const [goals, setGoals] = useState<Goal[]>([]);
   const [appointmentsList, setAppointmentsList] = useState<Appointment[]>([]);
@@ -81,13 +84,12 @@ export const Dashboard: React.FC = () => {
   const [moodSaved, setMoodSaved] = useState(false);
 
   const loadDashboardData = async () => {
-    const [freshGoals, freshApts, progRes, repRes] = await Promise.all([
-      fetchGoalsFromBackend(currentUser?.id),
+    const [freshApts, progRes, repRes] = await Promise.all([
       fetchAppointmentsFromBackend(),
       api.get('/progress'),
       api.get('/reports'),
     ]);
-    setGoals(freshGoals);
+    if (vaultUserId()) setGoals(await fetchGoalsFromBackend(currentUser?.id));
     setAppointmentsList(freshApts);
     if (progRes.success && progRes.data?.summary) {
       setProgressSummary(progRes.data.summary);
@@ -102,6 +104,11 @@ export const Dashboard: React.FC = () => {
       loadDashboardData();
     }
   }, [currentUser]);
+
+  // Today's goals live in the locked data, so read them once it is open.
+  useEffect(() => {
+    if (currentUser && vaultStatus === 'ready') fetchGoalsFromBackend(currentUser.id).then(setGoals);
+  }, [currentUser, vaultStatus]);
 
   const nextVisit = appointmentsList.find(
     (a) => a.status === 'confirmed' || a.status === 'requested' || a.status === 'pending'
@@ -269,7 +276,9 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        {goals.length === 0 ? (
+        {vaultStatus === 'unavailable' ? (
+          <VaultGate>{null}</VaultGate>
+        ) : goals.length === 0 ? (
           <div className={`${cardClass} p-6 text-center text-sm text-stone-600 dark:text-stone-400`}>
             {isBn ? 'আজকের লক্ষ্য লোড হচ্ছে...' : 'Your goals for today are loading...'}
           </div>
@@ -324,10 +333,12 @@ export const Dashboard: React.FC = () => {
           </span>
           <span className="flex-1 min-w-0">
             <span className="block text-[11px] font-semibold uppercase tracking-wider text-violet-200">
-              {isBn ? 'CBT রিকভারি প্রোগ্রাম' : 'CBT Recovery Program'} · {cbtOverall.percent}%
+              {isBn ? 'CBT রিকভারি প্রোগ্রাম' : 'CBT Recovery Program'} {vaultStatus === 'ready' && `· ${cbtOverall.percent}%`}
             </span>
             <span className="block font-bold text-sm truncate">
-              {isBn ? `মডিউল ${cbtModule.number}: ${cbtModule.title.bn}` : `Module ${cbtModule.number}: ${cbtModule.title.en}`}
+              {vaultStatus !== 'ready'
+                ? isBn ? 'প্রোগ্রাম খুলুন' : 'Open the program'
+                : isBn ? `মডিউল ${cbtModule.number}: ${cbtModule.title.bn}` : `Module ${cbtModule.number}: ${cbtModule.title.en}`}
             </span>
           </span>
           <ArrowRight className="w-5 h-5 shrink-0" />

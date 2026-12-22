@@ -12,6 +12,7 @@ import { Footer } from './components/layout/Footer';
 import { Sidebar } from './components/layout/Sidebar';
 import { BottomNav } from './components/layout/BottomNav';
 import { QuickExitButton } from './components/common/QuickExit';
+import { VaultGate } from './components/common/VaultGate';
 import { GetHelpModal } from './components/common/GetHelpModal';
 import { CookieBanner } from './components/common/CookieBanner';
 import { OfflineBanner } from './components/common/OfflineBanner';
@@ -331,7 +332,7 @@ const AppContent: React.FC = () => {
               path="/post-visit/:appointmentId"
               element={
                 <RoleProtectedRoute allowedRoles={['patient']}>
-                  <PostVisitPage />
+                  <VaultGate><PostVisitPage /></VaultGate>
                 </RoleProtectedRoute>
               }
             />
@@ -349,7 +350,7 @@ const AppContent: React.FC = () => {
               path="/goals"
               element={
                 <RoleProtectedRoute allowedRoles={['patient']}>
-                  <DailyGoalsPage />
+                  <VaultGate><DailyGoalsPage /></VaultGate>
                 </RoleProtectedRoute>
               }
             />
@@ -357,7 +358,7 @@ const AppContent: React.FC = () => {
               path="/program"
               element={
                 <RoleProtectedRoute allowedRoles={['patient']}>
-                  <RecoveryProgramPage />
+                  <VaultGate><RecoveryProgramPage /></VaultGate>
                 </RoleProtectedRoute>
               }
             />

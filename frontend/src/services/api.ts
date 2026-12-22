@@ -17,7 +17,7 @@ function resolveApiBaseUrl(): string {
 }
 
 const API_BASE_URL = resolveApiBaseUrl();
-const TOKEN_KEY = 'pathway_jwt_token';
+export const TOKEN_KEY = 'pathway_jwt_token';
 export const ACCOUNT_SUSPENDED_EVENT = 'pathway:account-suspended';
 
 export function getApiBaseUrl(): string {

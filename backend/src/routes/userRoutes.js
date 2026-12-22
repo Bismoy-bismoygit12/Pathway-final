@@ -3,6 +3,7 @@ import {
     addTrustedContact,
     changePassword,
     deleteTrustedContact,
+    getDeviceKey,
     listTrustedContacts,
     updateProfile
 } from "../controllers/userController.js";
@@ -19,6 +20,7 @@ const router = express.Router();
 router.use(protect, requireVerifiedEmail);
 router.patch("/profile", validate(updateProfileSchema), updateProfile);
 router.patch("/password", validate(changePasswordSchema), changePassword);
+router.get("/device-key", getDeviceKey);
 router.get("/trusted-contacts", listTrustedContacts);
 router.post("/trusted-contacts", validate(trustedContactSchema), addTrustedContact);
 router.delete("/trusted-contacts/:id", deleteTrustedContact);
