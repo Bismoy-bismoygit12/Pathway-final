@@ -351,6 +351,18 @@ export const TABLES = [
         ) ${T}`
     },
     {
+        // One random key per user. It locks that user's CBT worksheets and daily plan in their own
+        // browser. The answers themselves are never sent to the server.
+        name: "user_device_keys",
+        sql: `CREATE TABLE IF NOT EXISTS user_device_keys (
+            user_id BIGINT UNSIGNED NOT NULL,
+            key_material VARCHAR(64) NOT NULL,
+            created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (user_id),
+            CONSTRAINT fk_udk_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ${T}`
+    },
+    {
         name: "contact_messages",
         sql: `CREATE TABLE IF NOT EXISTS contact_messages (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

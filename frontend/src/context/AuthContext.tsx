@@ -9,7 +9,8 @@ import {
   loginAdminUser,
   registerPatientAccount,
 } from '../services/auth';
-import { setAuthToken, getAuthToken, ACCOUNT_SUSPENDED_EVENT } from '../services/api';
+import { setAuthToken, getAuthToken, ACCOUNT_SUSPENDED_EVENT, TOKEN_KEY } from '../services/api';
+import { lockVault, unlockVault } from '../services/patientVault';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -78,6 +79,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = useCallback(
     (redirectPath: string = '/home') => {
       setAuthToken(null);
+      lockVault();
       setPublicComputerSession(false);
       setIsPublic(false);
       setCurrentUserState(null);
@@ -94,6 +96,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     window.addEventListener(ACCOUNT_SUSPENDED_EVENT, onSuspended);
     return () => window.removeEventListener(ACCOUNT_SUSPENDED_EVENT, onSuspended);
   }, [logout]);
+
+  // Open the patient's private data while they are signed in, and close it when they are not.
+  const vaultUserId = currentUser?.role === 'patient' ? currentUser.id : null;
+  useEffect(() => {
+    if (vaultUserId) unlockVault(vaultUserId);
+    else lockVault();
+  }, [vaultUserId]);
+
+  // Signing out (or Quick Exit) in one tab signs out every open tab.
+  useEffect(() => {
+    if (!currentUser) return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== TOKEN_KEY) return;
+      if (!getAuthToken()) logout();
+      else refreshUser();
+    };
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted && !getAuthToken()) logout();
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [currentUser, logout, refreshUser]);
 
   const resetActivityTimers = useCallback(() => {
     if (timeoutTimerRef.current) clearTimeout(timeoutTimerRef.current);

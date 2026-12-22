@@ -2,6 +2,7 @@ import { Goal } from '../types';
 import { api } from './api';
 import { BODY_POOL, CHOICE_POOL, COPING_POOL, EVENING_POOL, GoalTemplate, MORNING_POOL } from '../data/dailyGoalPool';
 import { getCbtProgress, getCurrentModule, getNextProgramItem } from './cbtProgress';
+import { readVault, vaultUserId, writeVault } from './patientVault';
 
 // The daily plan is rebuilt every new calendar day. Each day picks a different
 // activity from each pool, adds today's CBT program session and a practice task
@@ -21,10 +22,6 @@ export interface DayHistory {
 }
 
 export const GOALS_CHANGED_EVENT = 'pathway:goals-changed';
-
-const planKey = (u: UserId) => `pathway_daily_plan_${u ?? 'guest'}`;
-const historyKey = (u: UserId) => `pathway_goal_history_${u ?? 'guest'}`;
-const DOCTOR_GOALS_KEY = 'pathway_doctor_goals';
 
 export function localDateKey(d: Date = new Date()): string {
   const y = d.getFullYear();
@@ -148,13 +145,8 @@ function buildProgramGoals(userId: UserId, dayIndex: number): Goal[] {
   return goals;
 }
 
-function getDoctorGoalTemplates(): Goal[] {
-  try {
-    const raw = localStorage.getItem(DOCTOR_GOALS_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
+function getDoctorGoalTemplates(userId: UserId): Goal[] {
+  return readVault<Goal[]>(userId, 'doctorGoals') || [];
 }
 
 function buildPlan(userId: UserId, date: string): DailyPlan {
@@ -162,7 +154,7 @@ function buildPlan(userId: UserId, date: string): DailyPlan {
   const dayIndex = Math.max(0, daysBetween(start, date));
   const salt = String(userId ?? 'guest');
 
-  const doctorGoals = getDoctorGoalTemplates().map((g) => ({ ...g, completed: false, completedAt: undefined, reflection: undefined }));
+  const doctorGoals = getDoctorGoalTemplates(userId).map((g) => ({ ...g, completed: false, completedAt: undefined, reflection: undefined }));
 
   const core: Goal[] = [
     fromTemplate(pickForDay(MORNING_POOL, dayIndex, `${salt}-am`), 'suggested'),
@@ -179,19 +171,14 @@ function buildPlan(userId: UserId, date: string): DailyPlan {
 }
 
 function readPlan(userId: UserId): DailyPlan | null {
-  try {
-    const raw = localStorage.getItem(planKey(userId));
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+  return readVault<DailyPlan>(userId, 'plan');
 }
 
 function writePlan(userId: UserId, plan: DailyPlan) {
-  localStorage.setItem(planKey(userId), JSON.stringify(plan));
+  writeVault(userId, 'plan', plan);
   const history = getGoalHistory(userId);
   history[plan.date] = { done: plan.goals.filter((g) => g.completed).length, total: plan.goals.length };
-  localStorage.setItem(historyKey(userId), JSON.stringify(history));
+  writeVault(userId, 'history', history);
   window.dispatchEvent(new CustomEvent(GOALS_CHANGED_EVENT));
 }
 
@@ -234,12 +221,7 @@ export async function fetchGoalsFromBackend(userId?: UserId): Promise<Goal[]> {
 }
 
 export function getGoalHistory(userId?: UserId): Record<string, DayHistory> {
-  try {
-    const raw = localStorage.getItem(historyKey(userId));
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
+  return readVault<Record<string, DayHistory>>(userId, 'history') || {};
 }
 
 /** Consecutive days (ending today or yesterday) with at least one finished goal. */
@@ -295,22 +277,15 @@ export function completeProgramGoal(userId: UserId, programItemId: string) {
 export function addDoctorGoal(goal: Omit<Goal, 'id' | 'completed' | 'source'>): Goal {
   const id = `doc-${Date.now()}`;
   const newGoal: Goal = { ...goal, id, goalKey: id, source: 'doctor', completed: false, timeOfDay: goal.timeOfDay || 'anytime' };
-  const list = getDoctorGoalTemplates();
+  const userId = vaultUserId();
+  const list = getDoctorGoalTemplates(userId);
   list.unshift(newGoal);
-  localStorage.setItem(DOCTOR_GOALS_KEY, JSON.stringify(list.slice(0, 10)));
+  writeVault(userId, 'doctorGoals', list.slice(0, 10));
   // Show it in today's plan right away.
-  Object.keys(localStorage)
-    .filter((k) => k.startsWith('pathway_daily_plan_'))
-    .forEach((k) => {
-      try {
-        const plan: DailyPlan = JSON.parse(localStorage.getItem(k) || '');
-        if (!plan.goals.some((g) => g.id === id)) {
-          plan.goals.unshift(newGoal);
-          localStorage.setItem(k, JSON.stringify(plan));
-        }
-      } catch {
-        /* ignore broken entries */
-      }
-    });
+  const plan = readPlan(userId);
+  if (plan && !plan.goals.some((g) => g.id === id)) {
+    plan.goals.unshift(newGoal);
+    writeVault(userId, 'plan', plan);
+  }
   return newGoal;
 }

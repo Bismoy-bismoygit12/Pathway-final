@@ -29,9 +29,11 @@ import {
   getModuleProgress,
   getOverallProgress,
   markItemComplete,
+  restoreCbtProgress,
   saveExerciseAnswers
 } from '../services/cbtProgress';
 import { completeProgramGoal } from '../services/goals';
+import { flushVault } from '../services/patientVault';
 import { Celebration } from '../components/common/Celebration';
 
 const inputClass =
@@ -248,7 +250,7 @@ const Overview: React.FC<{
         <div className="space-y-2">
           <p>{tr(CBT_PROGRAM_SOURCES)}</p>
           <p>
-            {isBn ? 'আপনার উত্তরগুলো শুধু এই ডিভাইসে সংরক্ষিত থাকে। ' : 'Your answers are saved only on this device. '}
+            {isBn ? 'আপনার উত্তরগুলো শুধু এই ডিভাইসে, লক করা অবস্থায় থাকে। লগ আউট বা ঝটপট প্রস্থানের পর আবার লগ ইন না করলে পড়া যায় না। ' : 'Your answers are saved only on this device, in locked form. After you log out or use Quick Exit, they can only be read by logging in again. '}
             <Link to="/emergency" className="font-semibold text-rose-700 dark:text-rose-400 hover:underline">
               {isBn ? 'এখনই সাহায্য দরকার?' : 'Need help right now?'}
             </Link>
@@ -450,17 +452,28 @@ const ExerciseView: React.FC<{
     Array.isArray(v) ? v.some((x) => x.trim()) : typeof v === 'string' ? v.trim() : false
   );
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!hasContent) {
       setMessage(isBn ? 'অন্তত একটি প্রশ্নের উত্তর লিখুন।' : 'Please answer at least one question.');
       return;
     }
+    const before = getCbtProgress(userId);
     if (exercise.repeatable) {
       addExerciseEntry(userId, exercise.id, values);
-      setValues(initial);
     } else {
       saveExerciseAnswers(userId, exercise.id, values);
     }
+    if (!(await flushVault())) {
+      // Keep what they typed on screen, and do not leave a half-saved copy in the list.
+      restoreCbtProgress(userId, before);
+      setMessage(
+        isBn
+          ? 'সেভ করা যায়নি। এই ডিভাইসে জায়গা খালি আছে কিনা দেখে আবার চেষ্টা করুন।'
+          : 'Could not save. Check that this device has free space, then try again.'
+      );
+      return;
+    }
+    if (exercise.repeatable) setValues(initial);
     setMessage(isBn ? 'সেভ হয়েছে।' : 'Saved.');
     onSaved();
   };

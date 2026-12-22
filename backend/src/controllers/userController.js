@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import pool from "../config/db.js";
 
@@ -131,6 +132,28 @@ export const changePassword = async (req, res) => {
             success: false,
             message: "Failed to change password."
         });
+    }
+};
+
+// GET /api/users/device-key
+// Returns the signed-in user's own key for the private data kept in their browser.
+// The key is created once and never changes: replacing it would make saved answers unreadable.
+export const getDeviceKey = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        await pool.execute(
+            `INSERT IGNORE INTO user_device_keys (user_id, key_material) VALUES (?, ?)`,
+            [userId, crypto.randomBytes(32).toString("base64")]
+        );
+        const [rows] = await pool.execute(
+            `SELECT key_material FROM user_device_keys WHERE user_id = ?`,
+            [userId]
+        );
+        res.set("Cache-Control", "no-store");
+        return res.json({ success: true, key: rows[0].key_material });
+    } catch (error) {
+        console.error("Get Device Key Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to load the device key." });
     }
 };
 

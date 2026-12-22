@@ -1,4 +1,5 @@
 import { ALL_PROGRAM_ITEMS, CBT_MODULES, CbtModule, ProgramItem } from '../data/cbtProgram';
+import { readVault, writeVault } from './patientVault';
 
 export type FieldValue = string | number | string[];
 export type ExerciseValues = Record<string, FieldValue>;
@@ -16,7 +17,7 @@ export interface CbtProgress {
   entries: Record<string, ExerciseEntry[]>;
 }
 
-const key = (userId?: string | number | null) => `pathway_cbt_progress_${userId ?? 'guest'}`;
+type UserId = string | number | null | undefined;
 
 export const CBT_PROGRESS_EVENT = 'pathway:cbt-progress';
 
@@ -24,23 +25,22 @@ function emptyProgress(): CbtProgress {
   return { startedAt: new Date().toISOString(), completed: {}, answers: {}, entries: {} };
 }
 
-export function getCbtProgress(userId?: string | number | null): CbtProgress {
-  try {
-    const raw = localStorage.getItem(key(userId));
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return { ...emptyProgress(), ...parsed };
-    }
-  } catch {
-    /* fall through to a fresh record */
-  }
+/** A fresh copy each time, so callers can change it before saving. */
+export function getCbtProgress(userId?: UserId): CbtProgress {
+  const saved = readVault<CbtProgress>(userId, 'progress');
+  if (saved) return { ...emptyProgress(), ...saved };
   const fresh = emptyProgress();
-  localStorage.setItem(key(userId), JSON.stringify(fresh));
+  writeVault(userId, 'progress', fresh);
   return fresh;
 }
 
-function save(userId: string | number | null | undefined, progress: CbtProgress) {
-  localStorage.setItem(key(userId), JSON.stringify(progress));
+/** Puts back the progress from before a change that could not be stored. */
+export function restoreCbtProgress(userId: UserId, before: CbtProgress) {
+  save(userId, before);
+}
+
+function save(userId: UserId, progress: CbtProgress) {
+  writeVault(userId, 'progress', progress);
   window.dispatchEvent(new CustomEvent(CBT_PROGRESS_EVENT));
 }
 

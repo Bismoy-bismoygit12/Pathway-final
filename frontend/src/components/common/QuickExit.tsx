@@ -2,6 +2,12 @@ import React, { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShieldAlert, LogOut } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { setAuthToken } from '../../services/api';
+import { setPublicComputerSession } from '../../services/auth';
+import { flushVault, lockVault } from '../../services/patientVault';
+
+// The header and floating buttons both listen for Esc x 3, so only the first one acts.
+let exiting = false;
 
 export const QuickExitButton: React.FC<{ variant?: 'header' | 'floating'; hasBottomNav?: boolean }> = ({
   variant = 'header',
@@ -13,9 +19,20 @@ export const QuickExitButton: React.FC<{ variant?: 'header' | 'floating'; hasBot
   const escapeCountRef = useRef(0);
   const escapeTimerRef = useRef<any>(null);
 
-  const performQuickExit = () => {
-    // Overwrite history entry and redirect to neutral simulated weather report
+  const performQuickExit = async () => {
+    if (exiting) return;
+    exiting = true;
+    // Hide the page at once, then sign out, so pressing Back or reopening the site shows nothing private.
+    document.documentElement.style.visibility = 'hidden';
+    window.addEventListener('pageshow', (e) => e.persisted && window.location.reload());
+    const saved = flushVault();
+    setAuthToken(null);
+    setPublicComputerSession(false);
+    lockVault();
     sessionStorage.clear();
+    // Let an answer saved a moment ago finish writing, but never hold up the exit.
+    await Promise.race([saved, new Promise((resolve) => setTimeout(resolve, 150))]);
+    // Overwrite history entry and redirect to neutral simulated weather report
     window.location.replace('/weather-forecast');
   };
 
