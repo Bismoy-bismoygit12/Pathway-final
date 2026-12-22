@@ -363,6 +363,16 @@ export const TABLES = [
         ) ${T}`
     },
     {
+        // Sessions ended by Log out or Quick Exit. Only a hash of each token is kept, until it expires.
+        name: "revoked_tokens",
+        sql: `CREATE TABLE IF NOT EXISTS revoked_tokens (
+            token_hash CHAR(64) NOT NULL,
+            expires_at DATETIME NOT NULL,
+            PRIMARY KEY (token_hash),
+            KEY idx_rt_expires (expires_at)
+        ) ${T}`
+    },
+    {
         name: "contact_messages",
         sql: `CREATE TABLE IF NOT EXISTS contact_messages (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

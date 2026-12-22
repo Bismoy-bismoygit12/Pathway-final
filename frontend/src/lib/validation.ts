@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+// Zod's faster mode builds code with eval, which the site's Content-Security-Policy blocks.
+z.config({ jitless: true });
+
 /* ------------------------------------------------------------------ *
  * Shared Zod schemas for every Pathway form.
  * Mirrors backend/src/validation so users see the same rules early.

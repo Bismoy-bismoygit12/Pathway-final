@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import pool from "../config/db.js";
 
@@ -85,14 +86,28 @@ const ADMIN_PERMISSIONS = {
     ])
 };
 
+const hashSessionToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
+
+/** Ends one session: the token stops working even if someone kept a copy. Throws if it is not a valid token. */
+export async function revokeSessionToken(token) {
+    const { exp } = jwt.verify(token, getJwtSecret());
+    await pool.execute(
+        `INSERT IGNORE INTO revoked_tokens (token_hash, expires_at) VALUES (?, FROM_UNIXTIME(?))`,
+        [hashSessionToken(token), exp]
+    );
+    // Expired tokens are refused anyway, so their rows are no longer needed.
+    await pool.execute(`DELETE FROM revoked_tokens WHERE expires_at < NOW()`);
+}
+
 async function loadUserFromToken(token) {
     const decoded = jwt.verify(token, getJwtSecret());
     const [rows] = await pool.execute(
         `SELECT id, full_name, email, role, admin_subrole, is_active, account_status, email_verified
          FROM users
          WHERE id = ?
+           AND NOT EXISTS (SELECT 1 FROM revoked_tokens WHERE token_hash = ?)
          LIMIT 1`,
-        [decoded.sub]
+        [decoded.sub, hashSessionToken(token)]
     );
 
     if (rows.length === 0) return null;
