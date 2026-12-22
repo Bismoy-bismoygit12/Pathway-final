@@ -9,7 +9,7 @@ import {
   loginAdminUser,
   registerPatientAccount,
 } from '../services/auth';
-import { setAuthToken, getAuthToken, ACCOUNT_SUSPENDED_EVENT, TOKEN_KEY } from '../services/api';
+import { endSession, getAuthToken, ACCOUNT_SUSPENDED_EVENT, TOKEN_KEY } from '../services/api';
 import { lockVault, unlockVault } from '../services/patientVault';
 
 interface AuthContextType {
@@ -78,7 +78,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = useCallback(
     (redirectPath: string = '/home') => {
-      setAuthToken(null);
+      endSession();
       lockVault();
       setPublicComputerSession(false);
       setIsPublic(false);

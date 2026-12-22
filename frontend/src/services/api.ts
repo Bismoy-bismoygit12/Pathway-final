@@ -49,6 +49,14 @@ export function setAuthToken(token: string | null) {
   }
 }
 
+/** Signs out: forgets the token here and tells the server to stop accepting it. */
+export function endSession() {
+  const token = getAuthToken();
+  setAuthToken(null);
+  // sendBeacon still delivers while the page is closing, so Quick Exit does not have to wait for it.
+  if (token) navigator.sendBeacon(`${API_BASE_URL}/auth/logout`, token);
+}
+
 interface RequestOptions extends RequestInit {
   timeoutMs?: number;
 }

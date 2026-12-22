@@ -2,7 +2,7 @@ import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import pool from "../config/db.js";
-import { getJwtSecret, isEmailVerificationBypassed } from "../middleware/authMiddleware.js";
+import { getJwtSecret, isEmailVerificationBypassed, revokeSessionToken } from "../middleware/authMiddleware.js";
 import { logAdminActivity } from "../services/adminLogService.js";
 import {
     isEmailProviderConfigured,
@@ -22,10 +22,27 @@ function createToken(user) {
         },
         getJwtSecret(),
         {
-            expiresIn: process.env.JWT_EXPIRES_IN || "1d"
+            expiresIn: process.env.JWT_EXPIRES_IN || "1d",
+            // Makes every sign-in a separate token, so signing out ends only that session.
+            jwtid: crypto.randomUUID()
         }
     );
 }
+
+// POST /api/auth/logout  (body: the session token as plain text)
+// Plain text lets the browser send it with sendBeacon, which still arrives while Quick Exit leaves the page.
+export const logout = async (req, res) => {
+    try {
+        await revokeSessionToken(typeof req.body === "string" ? req.body.trim() : "");
+    } catch (error) {
+        // An invalid or expired token is already signed out; anything else is a real failure.
+        if (!(error instanceof jwt.JsonWebTokenError)) {
+            console.error("Logout error:", error.message);
+            return res.status(500).json({ success: false, message: "Could not sign out." });
+        }
+    }
+    return res.json({ success: true });
+};
 
 function hashToken(rawToken) {
     return crypto.createHash("sha256").update(rawToken).digest("hex");

@@ -6,6 +6,7 @@ import {
     getVerificationConfig,
     loginAdmin,
     loginUser,
+    logout,
     registerDoctor,
     registerPatient,
     resendVerification,
@@ -78,6 +79,7 @@ router.post("/resend-verification", resendLimiter, validate(emailOnlySchema), re
 router.post("/forgot-password", resendLimiter, validate(emailOnlySchema), forgotPassword);
 router.post("/reset-password", authLimiter, validate(resetPasswordSchema), resetPassword);
 
+router.post("/logout", express.text({ limit: "4kb" }), logout);
 router.get("/me", protect, getCurrentUser);
 
 export default router;

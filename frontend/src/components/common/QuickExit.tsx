@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShieldAlert, LogOut } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
-import { setAuthToken } from '../../services/api';
+import { endSession } from '../../services/api';
 import { setPublicComputerSession } from '../../services/auth';
 import { flushVault, lockVault } from '../../services/patientVault';
 
@@ -26,7 +26,7 @@ export const QuickExitButton: React.FC<{ variant?: 'header' | 'floating'; hasBot
     document.documentElement.style.visibility = 'hidden';
     window.addEventListener('pageshow', (e) => e.persisted && window.location.reload());
     const saved = flushVault();
-    setAuthToken(null);
+    endSession();
     setPublicComputerSession(false);
     lockVault();
     sessionStorage.clear();
