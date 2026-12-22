@@ -103,6 +103,8 @@ describe("A doctor who signed up without a photo can edit their profile later", 
         assert.equal(res.status, 400);
         assert.match(res.data.message, /Unsupported file type/);
         assert.equal((await call("POST", "/doctor/me/photo", new FormData())).status, 400);
+        const empty = await call("POST", "/doctor/me/photo", photoForm(Buffer.alloc(0), "me.png", "image/png"));
+        assert.equal(empty.status, 400);
     });
 
     it("saves every editable field", async () => {

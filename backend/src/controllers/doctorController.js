@@ -475,7 +475,7 @@ export const updateMyDoctorProfile = async (req, res) => {
 // POST /api/doctor/me/photo
 export const uploadMyDoctorPhoto = async (req, res) => {
     try {
-        if (!req.file) {
+        if (!req.file?.size) {
             return res.status(400).json({ success: false, message: "Photo file is required." });
         }
         const stored = await storePublicMedia(req.file);
