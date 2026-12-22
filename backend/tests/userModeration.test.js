@@ -133,6 +133,61 @@ describe("Admin user moderation: suspend, resume and remove", () => {
         assert.equal(again.status, 404);
     });
 
+    it("a removed doctor with appointments leaves the admin list but keeps the records and can be restored", async () => {
+        const patient = await createUser("patient");
+        const doctor = await createUser("doctor");
+        const [dp] = await pool.execute(
+            `INSERT INTO doctor_profiles (user_id, license_number, consultation_fee, approval_status) VALUES (?, ?, 1000, 'approved')`,
+            [doctor.id, `LIC-ARC-${RUN}`]
+        );
+        const [apt] = await pool.execute(
+            `INSERT INTO appointments (patient_id, doctor_id, scheduled_at, consultation_mode, status)
+             VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 2 DAY), 'online', 'completed')`,
+            [patient.id, dp.insertId]
+        );
+        const listed = async (status) => {
+            const res = await api(`/api/admin/doctors?status=${status}`, { token: adminToken });
+            assert.equal(res.status, 200);
+            return res.data.doctors.some((d) => d.id === dp.insertId);
+        };
+        const totalDoctors = async () =>
+            (await api("/api/admin/dashboard/summary", { token: adminToken })).data.summary.totalDoctors;
+
+        assert.equal(await listed("all"), true);
+        const before = await totalDoctors();
+
+        const remove = await api(`/api/admin/doctors/${dp.insertId}`, { method: "DELETE", token: adminToken });
+        assert.equal(remove.status, 200);
+        assert.equal(remove.data.archived, true);
+
+        assert.equal(await listed("all"), false);
+        assert.equal(await listed("suspended"), false);
+        assert.equal(await listed("archived"), true);
+        assert.equal(await totalDoctors(), before - 1);
+        const [aptRows] = await pool.execute(`SELECT id FROM appointments WHERE id = ?`, [apt.insertId]);
+        assert.equal(aptRows.length, 1);
+
+        const restore = await api(`/api/admin/doctors/${dp.insertId}/review`, {
+            method: "PATCH", token: adminToken, body: { approval_status: "approved" }
+        });
+        assert.equal(restore.status, 200);
+        assert.equal(await listed("all"), true);
+        assert.equal(await listed("archived"), false);
+    });
+
+    it("a doctor who is only suspended stays in the admin list", async () => {
+        const doctor = await createUser("doctor");
+        const [dp] = await pool.execute(
+            `INSERT INTO doctor_profiles (user_id, license_number, consultation_fee, approval_status) VALUES (?, ?, 1000, 'approved')`,
+            [doctor.id, `LIC-SUS-${RUN}`]
+        );
+        await api(`/api/admin/doctors/${dp.insertId}/review`, {
+            method: "PATCH", token: adminToken, body: { approval_status: "suspended" }
+        });
+        const res = await api("/api/admin/doctors?status=all", { token: adminToken });
+        assert.equal(res.data.doctors.some((d) => d.id === dp.insertId), true);
+    });
+
     it("admins cannot be removed through the user endpoint", async () => {
         const otherAdmin = await createUser("admin", { subrole: "moderator" });
         const res = await api(`/api/admin/users/${otherAdmin.id}`, { method: "DELETE", token: adminToken });
