@@ -2132,3 +2132,93 @@ html:not(.dark) .hero-trail { opacity: 0.75; }
     radial-gradient(40rem 26rem at 50% 110%, rgba(190, 80, 20, 0.22), transparent 70%),
     var(--adm-bg);
 }
+
+
+/* ---------- AI chat mascot ---------- */
+.mascot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 4.4rem;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (min-width: 640px) { .mascot { width: 5.4rem; } }
+.mascot:focus-visible { outline: 2px solid #cbbaf8; outline-offset: 4px; border-radius: 1.5rem; }
+.mascot-float { display: block; width: 100%; animation: mascot-float 3.6s ease-in-out infinite; }
+.mascot-svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 10px 14px rgba(60, 30, 120, 0.4)); }
+.mascot-body { transform-origin: 60px 100px; transition: transform 0.5s var(--ease-out-soft); }
+.mascot:hover .mascot-body { transform: scale(1.06) rotate(-3deg); }
+.mascot:active .mascot-body { transform: scale(0.95); }
+.mascot-shadow { transform-origin: 60px 117px; animation: mascot-shadow 3.6s ease-in-out infinite; }
+
+/* eyes: blink, look around, go sleepy */
+.mascot-eyes { transition: transform 0.45s var(--ease-out-soft); }
+.mascot-eye { transform-box: fill-box; transform-origin: center; animation: mascot-blink 5.2s infinite; }
+.mascot-lids, .mascot-open, .mascot-sparks { opacity: 0; transition: opacity 0.25s ease; }
+.mascot-smile { transition: opacity 0.25s ease; }
+.mascot-look-left .mascot-eyes { transform: translate(-4px, 1px); }
+.mascot-look-right .mascot-eyes { transform: translate(4px, -1px); }
+.mascot-look-left .mascot-body { transform: rotate(-4deg); }
+.mascot-look-right .mascot-body { transform: rotate(4deg); }
+.mascot-sleepy .mascot-eyes { opacity: 0; }
+.mascot-sleepy .mascot-lids { opacity: 1; }
+.mascot-sleepy .mascot-float { animation-duration: 5.4s; }
+.mascot-sleepy .mascot-body { transform: rotate(5deg) translateY(2px); }
+
+/* wave: arm up and waving, happy open mouth, little sparks */
+.mascot-arm-left { transform-box: fill-box; transform-origin: 80% 30%; transition: transform 0.4s var(--ease-out-soft); }
+.mascot-arm-right { transform-box: fill-box; transform-origin: 30% 90%; transition: transform 0.4s var(--ease-out-soft); }
+.mascot-wave .mascot-arm-right { animation: mascot-wave 0.7s ease-in-out infinite alternate; }
+.mascot-wave .mascot-arm-left { transform: rotate(-10deg); }
+.mascot-wave .mascot-smile { opacity: 0; }
+.mascot-wave .mascot-open { opacity: 1; }
+.mascot-wave .mascot-sparks { opacity: 1; animation: mascot-sparks 0.7s ease-in-out infinite alternate; }
+.mascot-wave .mascot-body { transform: rotate(-4deg); }
+
+.mascot-bubble {
+  position: absolute;
+  right: 92%;
+  bottom: 66%;
+  padding: 0.5rem 0.85rem;
+  border-radius: 1rem 1rem 0.25rem 1rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #2b1a4a;
+  background: #ffffff;
+  box-shadow: 0 12px 30px -10px rgba(40, 20, 90, 0.55);
+  opacity: 0;
+  transform: translateY(8px) scale(0.85);
+  transform-origin: 100% 100%;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.45s var(--ease-out-soft);
+}
+.mascot-bubble-on { opacity: 1; transform: none; }
+.mascot-tag {
+  margin-top: -0.2rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #ffffff;
+  background: #6f55c4;
+  box-shadow: 0 6px 14px -6px rgba(60, 30, 120, 0.8);
+}
+
+@keyframes mascot-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes mascot-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(0.8); opacity: 0.6; } }
+@keyframes mascot-blink { 0%, 44%, 48%, 100% { transform: scaleY(1); } 46% { transform: scaleY(0.08); } }
+@keyframes mascot-wave { from { transform: translate(4px, -22px) rotate(-18deg); } to { transform: translate(8px, -24px) rotate(22deg); } }
+@keyframes mascot-sparks { from { transform: translate(0, 0); } to { transform: translate(2px, -3px); } }
+
+.mascot-still .mascot-float, .mascot-still .mascot-shadow, .mascot-still .mascot-eye,
+.reduced-motion .mascot-float, .reduced-motion .mascot-shadow, .reduced-motion .mascot-eye { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .mascot-float, .mascot-shadow, .mascot-eye, .mascot-wave .mascot-arm-right, .mascot-wave .mascot-sparks { animation: none; }
+  .mascot-body, .mascot-bubble { transition: none; }
+}

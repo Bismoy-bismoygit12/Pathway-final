@@ -9,6 +9,8 @@ import {
   sendChatMessageToGemini
 } from '../../services/chat';
 import { ChatMessage } from '../../types';
+import { useTheme } from '../../context/ThemeContext';
+import { ChatMascot } from './ChatMascot';
 
 export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBottomNav?: boolean }> = ({
   onOpenEmergency,
@@ -16,6 +18,7 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
 }) => {
   const { language } = useLanguage();
   const isBn = language === 'bn';
+  const { reducedMotion } = useTheme();
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -87,17 +90,12 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
   return (
     <>
       {!isOpen && (
-        <button
-          onClick={() => setIsOpen(true)}
-          title="Open Pathway AI Companion"
-          aria-label="Open Pathway AI Companion Chat"
-          className={`fixed ${
-            hasBottomNav ? 'bottom-20 lg:bottom-6' : 'bottom-4 sm:bottom-6'
-          } right-4 z-30 flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white p-3.5 rounded-full shadow-xl shadow-blue-700/30 transition transform hover:scale-105 cursor-pointer`}
-        >
-          <MessageSquareHeart className="w-5 h-5" />
-          <span className="hidden sm:inline text-xs font-semibold pr-1">Pathway AI</span>
-        </button>
+        <ChatMascot
+          onOpen={() => setIsOpen(true)}
+          isBn={isBn}
+          reducedMotion={reducedMotion}
+          className={`fixed ${hasBottomNav ? 'bottom-20 lg:bottom-5' : 'bottom-3 sm:bottom-5'} right-3 sm:right-5 z-30`}
+        />
       )}
 
       {isOpen && (
