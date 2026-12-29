@@ -14,7 +14,10 @@ export const SubscriptionPage: React.FC = () => {
   const { addNotification } = useNotifications();
   const navigate = useNavigate();
 
-  const [billingCycle, setBillingCycle] = useState<string>('monthly');
+  // The pricing page can hand over the chosen billing cycle as ?cycle=annual.
+  const [billingCycle, setBillingCycle] = useState<string>(
+    () => new URLSearchParams(window.location.search).get('cycle') || 'monthly'
+  );
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelFeedback, setCancelFeedback] = useState('');
   const [history, setHistory] = useState<PaymentRecord[]>([]);

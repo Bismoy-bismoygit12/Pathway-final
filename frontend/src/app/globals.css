@@ -880,3 +880,359 @@ html:not(.dark) .hero-trail { opacity: 0.75; }
   padding-bottom: 0.08em;
 }
 .hero-trail { opacity: 0.6; }
+
+/* ---------- Pricing ---------- */
+/* Plan card: dark glass with a hairline border that fades from top to bottom */
+.price-card {
+  position: relative;
+  border-radius: 1.75rem;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, #ffffff, #fff8f1) padding-box,
+    linear-gradient(180deg, rgba(234, 88, 12, 0.55), rgba(120, 90, 60, 0.18) 45%, rgba(120, 90, 60, 0.3)) border-box;
+  box-shadow: 0 24px 50px -34px rgba(124, 45, 18, 0.45);
+  transition: transform 0.4s var(--ease-out-soft), box-shadow 0.4s ease;
+}
+.dark .price-card {
+  background:
+    linear-gradient(180deg, #171310, #0e0c0b) padding-box,
+    linear-gradient(180deg, rgba(249, 115, 22, 0.75), rgba(255, 255, 255, 0.08) 42%, rgba(255, 255, 255, 0.28)) border-box;
+  box-shadow: 0 30px 60px -36px rgba(0, 0, 0, 0.95);
+}
+.price-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 34px 64px -34px rgba(234, 88, 12, 0.55);
+}
+
+/* The recommended plan glows like the sun in the logo */
+.price-card-featured {
+  background:
+    radial-gradient(120% 46% at 50% 0%, #fdba74 0%, #fb923c 30%, rgba(251, 146, 60, 0) 100%) padding-box,
+    linear-gradient(180deg, #fff3e6, #ffffff) padding-box,
+    linear-gradient(180deg, #f97316, rgba(249, 115, 22, 0.35)) border-box;
+  box-shadow: 0 40px 80px -36px rgba(234, 88, 12, 0.7);
+  z-index: 1;
+}
+.dark .price-card-featured {
+  background:
+    radial-gradient(120% 46% at 50% 0%, #f97316 0%, #c2410c 34%, rgba(124, 45, 18, 0) 100%) padding-box,
+    linear-gradient(180deg, #1c1410, #0e0c0b) padding-box,
+    linear-gradient(180deg, #fdba74, rgba(249, 115, 22, 0.25) 50%, rgba(255, 255, 255, 0.3)) border-box;
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.12), 0 44px 90px -34px rgba(234, 88, 12, 0.75);
+}
+
+/* Pill button: dark on the left, sunrise on the right, round arrow at the end */
+.price-cta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.4rem 0.4rem 0.4rem 1.5rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(253, 186, 116, 0.75);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: linear-gradient(90deg, #1c1410 0%, #7c2d12 45%, #f97316 100%);
+  background-size: 160% 100%;
+  background-position: 0% 0%;
+  box-shadow: 0 12px 26px -14px rgba(234, 88, 12, 0.9);
+  transition: background-position 0.5s var(--ease-out-soft), box-shadow 0.3s ease, transform 0.18s ease;
+}
+.price-cta:hover {
+  background-position: 100% 0%;
+  box-shadow: 0 16px 32px -12px rgba(234, 88, 12, 1);
+}
+.price-cta-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  color: #ffffff;
+  background: #14100e;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) inset;
+}
+
+/* Closing banner: warm light rising from the bottom edge */
+.price-banner {
+  background:
+    radial-gradient(90% 120% at 50% 125%, #f97316 0%, rgba(249, 115, 22, 0.55) 36%, rgba(251, 191, 36, 0.12) 62%, transparent 78%),
+    linear-gradient(180deg, #fff8f1, #ffedd5);
+}
+.dark .price-banner {
+  background:
+    radial-gradient(90% 120% at 50% 125%, #ea580c 0%, rgba(194, 65, 12, 0.7) 34%, rgba(124, 45, 18, 0.25) 60%, transparent 78%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0));
+}
+
+
+/* ---------- Library ---------- */
+/* Shelf card: dark glass, a small icon tile, a big real number over a thin
+   line drawing, and warm light pooling along the bottom edge. */
+.glow-card {
+  --glow: 249, 115, 22;
+  --glow-hi: 253, 186, 116;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  overflow: hidden;
+  padding: 1.5rem 1.5rem 2rem;
+  border-radius: 2rem;
+  border: 1px solid transparent;
+  background:
+    radial-gradient(120% 60% at 50% 120%, rgba(var(--glow-hi), 0.95) 0%, rgba(var(--glow), 0.5) 30%, rgba(var(--glow), 0) 70%) padding-box,
+    linear-gradient(180deg, #ffffff, #fff6ec) padding-box,
+    linear-gradient(180deg, rgba(var(--glow), 0.25), rgba(var(--glow), 0.9)) border-box;
+  box-shadow: 0 26px 50px -30px rgba(var(--glow), 0.75);
+  transition: transform 0.45s var(--ease-out-soft), box-shadow 0.45s ease;
+}
+.dark .glow-card {
+  background:
+    radial-gradient(120% 52% at 50% 124%, rgba(var(--glow-hi), 1) 0%, rgba(var(--glow), 0.7) 26%, rgba(var(--glow), 0) 72%) padding-box,
+    linear-gradient(180deg, #15110f, #0c0a09) padding-box,
+    linear-gradient(180deg, rgba(var(--glow-hi), 0.35), rgba(var(--glow-hi), 0.95)) border-box;
+  box-shadow: 0 0 0 1px rgba(var(--glow), 0.08), 0 30px 60px -26px rgba(var(--glow), 0.7);
+}
+.glow-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 40px 70px -26px rgba(var(--glow), 0.95);
+}
+.glow-amber { --glow: 245, 158, 11; --glow-hi: 253, 224, 138; }
+.glow-orange { --glow: 249, 115, 22; --glow-hi: 253, 186, 116; }
+.glow-ember { --glow: 220, 70, 20; --glow-hi: 251, 146, 60; }
+
+.glow-card-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.9rem;
+  color: rgb(var(--glow));
+  background: rgba(var(--glow), 0.12);
+  box-shadow: 0 0 0 1px rgba(var(--glow), 0.35) inset;
+}
+.dark .glow-card-icon {
+  color: rgb(var(--glow-hi));
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 0 1px rgba(var(--glow-hi), 0.3) inset, 0 8px 18px -8px rgba(var(--glow), 0.8);
+}
+.glow-card-figure {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 6.5rem;
+}
+.glow-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: rgb(var(--glow));
+  opacity: 0.8;
+  transition: opacity 0.4s ease, transform 0.6s var(--ease-out-soft);
+}
+.dark .glow-art { color: rgb(var(--glow-hi)); opacity: 0.7; }
+.glow-card:hover .glow-art { opacity: 1; transform: translateY(-3px); }
+.glow-number {
+  font-size: clamp(3.5rem, 8vw, 4.75rem);
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: #1c1917;
+}
+.dark .glow-number {
+  color: #ffffff;
+  text-shadow: 0 0 28px rgba(var(--glow), 0.55);
+}
+
+/* Guide card: the same bottom light, shown when the card is hovered */
+.guide-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  border: 1px solid rgba(120, 90, 60, 0.16);
+  background: linear-gradient(180deg, #ffffff, #fffaf5);
+  transition: transform 0.4s var(--ease-out-soft), border-color 0.4s ease, box-shadow 0.4s ease;
+}
+.dark .guide-card {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, #15110f, #0d0b0a);
+}
+.guide-card::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 55%;
+  pointer-events: none;
+  background: radial-gradient(90% 100% at 50% 130%, rgba(249, 115, 22, 0.6), rgba(249, 115, 22, 0) 70%);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.guide-card > * { position: relative; z-index: 1; }
+.guide-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(249, 115, 22, 0.6);
+  box-shadow: 0 30px 56px -30px rgba(234, 88, 12, 0.7);
+}
+.guide-card:hover::after { opacity: 1; }
+
+
+/* ---------- Doctors ---------- */
+/* Directory card: art cover, round photo overlapping it, three facts, one wide button */
+.doc-card {
+  position: relative;
+  padding: 0.5rem 0.5rem 0;
+  border-radius: 2rem;
+  border: 1px solid rgba(120, 90, 60, 0.16);
+  background: #ffffff;
+  box-shadow: 0 30px 50px -34px rgba(124, 45, 18, 0.5);
+  transition: transform 0.4s var(--ease-out-soft), box-shadow 0.4s ease, border-color 0.4s ease;
+}
+.dark .doc-card {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: #161211;
+  box-shadow: 0 34px 60px -34px rgba(0, 0, 0, 1);
+}
+.doc-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(249, 115, 22, 0.55);
+  box-shadow: 0 40px 70px -34px rgba(234, 88, 12, 0.7);
+}
+.doc-cover {
+  position: relative;
+  height: 7rem;
+  overflow: hidden;
+  border-radius: 1.55rem;
+  background:
+    radial-gradient(70% 120% at 85% 10%, #fde68a 0%, rgba(253, 230, 138, 0) 55%),
+    radial-gradient(80% 140% at 10% 110%, #7c2d12 0%, rgba(124, 45, 18, 0) 60%),
+    linear-gradient(120deg, #f97316, #ea580c 55%, #9a3412);
+}
+.doc-cover-1 {
+  background:
+    radial-gradient(70% 120% at 15% 0%, #fbbf24 0%, rgba(251, 191, 36, 0) 55%),
+    radial-gradient(80% 140% at 95% 110%, #431407 0%, rgba(67, 20, 7, 0) 60%),
+    linear-gradient(200deg, #fb923c, #c2410c 60%, #7c2d12);
+}
+.doc-cover-2 {
+  background:
+    radial-gradient(60% 120% at 50% -10%, #fed7aa 0%, rgba(254, 215, 170, 0) 60%),
+    radial-gradient(90% 140% at 0% 120%, #9a3412 0%, rgba(154, 52, 18, 0) 60%),
+    linear-gradient(60deg, #c2410c, #f97316 60%, #fbbf24);
+}
+.doc-cover svg { transition: transform 0.8s var(--ease-out-soft); }
+.doc-card:hover .doc-cover svg { transform: scale(1.08) translateY(-4px); }
+.doc-chip {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: rgba(20, 14, 10, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+}
+.doc-avatar {
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-top: -2.5rem;
+  border-radius: 9999px;
+  object-fit: cover;
+  background: #f5ede4;
+  border: 4px solid #ffffff;
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.6);
+}
+.dark .doc-avatar { border-color: #161211; }
+.doc-round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  color: #1c1917;
+  border: 1px solid rgba(120, 90, 60, 0.25);
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+.dark .doc-round { color: #ffffff; border-color: rgba(255, 255, 255, 0.14); }
+.doc-round:hover { background: #f97316; border-color: #f97316; color: #ffffff; }
+
+/* Doctor profile: frosted panels floating over warm light */
+.frost-stage { position: relative; isolation: isolate; }
+.frost-stage::before {
+  content: '';
+  position: absolute;
+  inset: -4rem -2rem auto -2rem;
+  height: 46rem;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(34rem 26rem at 62% 30%, rgba(249, 115, 22, 0.42), transparent 70%),
+    radial-gradient(26rem 22rem at 12% 60%, rgba(251, 191, 36, 0.2), transparent 70%),
+    radial-gradient(24rem 20rem at 96% 78%, rgba(194, 65, 12, 0.3), transparent 70%);
+  filter: blur(10px);
+}
+html:not(.dark) .frost-stage::before { opacity: 0.7; }
+.frost {
+  border-radius: 2rem;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 30px 60px -40px rgba(124, 45, 18, 0.55);
+}
+.dark .frost {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.09) inset, 0 30px 60px -36px rgba(0, 0, 0, 0.9);
+}
+.frost-strip {
+  border-radius: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+}
+.dark .frost-strip {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(30, 20, 14, 0.45);
+}
+.doc-hero-sun {
+  position: absolute;
+  right: 4%;
+  top: 8%;
+  width: min(26rem, 62%);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 50% 45%, #fbbf24 0%, #f97316 42%, rgba(194, 65, 12, 0.35) 68%, transparent 72%);
+  box-shadow: 0 0 120px 30px rgba(249, 115, 22, 0.35);
+}
+.doc-hero-photo {
+  position: absolute;
+  right: 9%;
+  top: 14%;
+  width: min(19rem, 46%);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  object-fit: cover;
+  border: 5px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7);
+}
+@media (max-width: 639px) {
+  .doc-hero-sun { right: -12%; top: 4%; width: 62%; }
+  .doc-hero-photo { right: 4%; top: 9%; width: 36%; border-width: 3px; }
+}

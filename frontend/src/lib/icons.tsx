@@ -15,6 +15,7 @@ import {
   ArrowRight as PhArrowRight,
   ArrowSquareOut as PhArrowSquareOut,
   ArrowUp as PhArrowUp,
+  ArrowUpRight as PhArrowUpRight,
   ArrowsClockwise as PhArrowsClockwise,
   Bell as PhBell,
   BookOpen as PhBookOpen,
@@ -165,6 +166,7 @@ export const ArrowDown = make(PhArrowDown, 'bold', 'ArrowDown');
 export const ArrowLeft = make(PhArrowLeft, 'bold', 'ArrowLeft');
 export const ArrowRight = make(PhArrowRight, 'bold', 'ArrowRight');
 export const ArrowUp = make(PhArrowUp, 'bold', 'ArrowUp');
+export const ArrowUpRight = make(PhArrowUpRight, 'bold', 'ArrowUpRight');
 export const Award = make(PhMedal, 'duotone', 'Award');
 export const Ban = make(PhProhibit, 'duotone', 'Ban');
 export const BarChart3 = make(PhChartBar, 'duotone', 'BarChart3');

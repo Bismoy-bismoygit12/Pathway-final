@@ -9,7 +9,11 @@ import {
   Clock,
   MapPin,
   Sparkles,
-  X
+  X,
+  Video,
+  Award,
+  Wallet,
+  ArrowUpRight
 } from '@/lib/icons';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
@@ -20,6 +24,7 @@ import {
 } from '../services/doctors';
 import { resolveMediaUrl } from '../services/api';
 import { Doctor } from '../types';
+import { PageLoader } from '../components/common/PageLoader';
 
 export const FindPsychiatrist: React.FC = () => {
   const { language, t } = useLanguage();
@@ -73,22 +78,19 @@ export const FindPsychiatrist: React.FC = () => {
   return (
     <div className="space-y-8 pb-16 max-w-6xl mx-auto">
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
-            {isBn ? 'যাচাইকৃত সাইকিয়াট্রিস্ট ডিরেক্টরি' : 'Verified Psychiatrist Directory'}
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100">
+        <div className="space-y-3 pt-2 sm:pt-6">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-slate-900 dark:text-white">
             {t('doctors.title')}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
+          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl">
             {t('doctors.subtitle')}
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Link
             to="/register/doctor"
-            className="px-4 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            className="px-5 py-3 rounded-full border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-white/[0.04] text-sm font-semibold text-slate-700 dark:text-slate-200 hover:border-orange-400/60 transition whitespace-nowrap"
           >
             Join as a Doctor
           </Link>
@@ -97,33 +99,33 @@ export const FindPsychiatrist: React.FC = () => {
               setIsQuizOpen(true);
               setRecommendedList(null);
             }}
-            className="px-4 py-2.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300 font-semibold text-xs sm:text-sm hover:bg-blue-100/60 transition flex items-center gap-2 cursor-pointer"
+            className="px-5 py-3 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold text-sm shadow-lg shadow-black/20 hover:-translate-y-0.5 transition flex items-center gap-2 cursor-pointer"
           >
-            <Sparkles className="w-4 h-4 text-blue-600" />
+            <Sparkles className="w-5 h-5 text-orange-400 dark:text-orange-500" weight="fill" />
             <span>{t('doctors.helpMeChoose')}</span>
           </button>
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-xs space-y-4">
+      <div className="lux-card p-5 sm:p-6 space-y-4">
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-4 top-3.5 pointer-events-none" />
+          <Search className="w-5 h-5 text-slate-400 absolute left-4 top-3.5 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={isBn ? 'নাম, হাসপাতাল বা লক্ষণ দিয়ে খুঁজুন...' : 'Search doctor name, hospital, city, or specialty...'}
-            className="w-full pl-11 pr-4 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm"
+            className="w-full pl-12 pr-4 py-3 rounded-full border border-slate-300 dark:border-white/10 bg-white dark:bg-white/[0.04] text-sm"
           />
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-sm">
           <div>
-            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">Specialty</label>
+            <label className="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1.5">Specialty</label>
             <select
               value={selectedSpecialty}
               onChange={(e) => setSelectedSpecialty(e.target.value)}
-              className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#14110f]"
             >
               <option value="all">All Specialties</option>
               <option value="Substance & Alcohol Recovery">Substance & Alcohol Recovery</option>
@@ -134,11 +136,11 @@ export const FindPsychiatrist: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">Mode</label>
+            <label className="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1.5">Mode</label>
             <select
               value={selectedMode}
               onChange={(e) => setSelectedMode(e.target.value as any)}
-              className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#14110f]"
             >
               <option value="all">All Modes</option>
               <option value="online">Online Video/Audio</option>
@@ -146,11 +148,11 @@ export const FindPsychiatrist: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">Gender</label>
+            <label className="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1.5">Gender</label>
             <select
               value={selectedGender}
               onChange={(e) => setSelectedGender(e.target.value as any)}
-              className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#14110f]"
             >
               <option value="all">Any Gender</option>
               <option value="female">Female Doctors</option>
@@ -158,11 +160,11 @@ export const FindPsychiatrist: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">Language</label>
+            <label className="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1.5">Language</label>
             <select
               value={selectedLanguage}
               onChange={(e) => setSelectedLanguage(e.target.value)}
-              className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#14110f]"
             >
               <option value="all">All Languages</option>
               <option value="Bangla">Bangla</option>
@@ -171,11 +173,11 @@ export const FindPsychiatrist: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">Sort By</label>
+            <label className="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1.5">Sort By</label>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold"
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-white/10 bg-white dark:bg-[#14110f] font-semibold"
             >
               <option value="earliest">Default Order</option>
               <option value="lowestFee">Lowest Fee First</option>
@@ -186,9 +188,7 @@ export const FindPsychiatrist: React.FC = () => {
       </div>
 
       {loading ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-12 text-center text-xs text-slate-500">
-          Loading verified doctors...
-        </div>
+        <PageLoader label={isBn ? 'ডাক্তারদের তালিকা আসছে...' : 'Loading verified doctors...'} />
       ) : doctors.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-12 text-center space-y-3">
           <Stethoscope className="w-10 h-10 text-slate-400 mx-auto" />
@@ -209,90 +209,102 @@ export const FindPsychiatrist: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {doctors.map((doc) => (
-            <div
-              key={doc.id}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-5 hover:border-blue-400 transition"
-            >
-              <div className="space-y-4">
-                <div className="flex items-start gap-4">
-                  <img
-                    src={resolveMediaUrl(doc.photo)}
-                    alt={doc.name}
-                    className="w-16 h-16 rounded-2xl object-cover bg-slate-100 shrink-0 border border-slate-200"
-                  />
-                  <div className="space-y-1">
-                    <h3 className="font-bold text-base sm:text-lg text-slate-900 dark:text-slate-100">
-                      {doc.name}
-                    </h3>
-                    <p className="text-xs text-blue-700 dark:text-blue-400 font-medium">{doc.title}</p>
-                    <p className="text-[11px] text-slate-500">{doc.qualifications}</p>
-                    <div className="flex items-center gap-2 pt-1 text-[11px]">
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">
-                        {doc.experienceYears} yrs experience
-                      </span>
-                      <span className="text-slate-300">&bull;</span>
-                      <span className="text-slate-500 flex items-center gap-1">
-                        <MapPin className="w-3 h-3 text-slate-400" />
-                        {doc.city}
-                      </span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {doctors.map((doc, index) => {
+            const online = doc.consultationModes?.includes('online');
+            const inPerson = doc.consultationModes?.includes('in_person');
+            const modeLabel = online && inPerson
+              ? isBn ? 'অনলাইন ও চেম্বার' : 'Online & clinic'
+              : inPerson
+              ? isBn ? 'চেম্বারে' : 'In clinic'
+              : isBn ? 'অনলাইন' : 'Online';
+            return (
+              <article key={doc.id} className="doc-card group flex flex-col">
+                <div className={`doc-cover doc-cover-${index % 3}`}>
+                  <svg viewBox="0 0 320 120" preserveAspectRatio="none" fill="none" aria-hidden="true" className="absolute inset-0 h-full w-full">
+                    <path d="M-10 110 C 60 70, 110 120, 170 70 S 250 10, 330 30" stroke="rgba(255,255,255,0.55)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+                    <path d="M-10 126 C 70 90, 120 136, 190 92 S 270 40, 330 58" stroke="rgba(255,255,255,0.25)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                  </svg>
+                  <span className="doc-chip">
+                    {online ? <Video className="h-4 w-4" /> : <Building2 className="h-4 w-4" />}
+                    {modeLabel}
+                  </span>
+                </div>
+
+                <div className="relative flex flex-1 flex-col px-5 pb-5">
+                  <img src={resolveMediaUrl(doc.photo)} alt={doc.name} className="doc-avatar" />
+
+                  <div className="flex items-start justify-between gap-3 pt-3">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-xl font-semibold text-slate-900 dark:text-white">
+                        {isBn ? doc.nameBn || doc.name : doc.name}
+                      </h3>
+                      <p className="truncate text-sm text-slate-500 dark:text-slate-400">{isBn ? doc.titleBn || doc.title : doc.title}</p>
                     </div>
-                  </div>
-                </div>
-
-                <div className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/60 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                  <Building2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                  <span className="truncate">{doc.hospital}</span>
-                </div>
-
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">{doc.about}</p>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {doc.specialties.map((s, idx) => (
-                    <span
-                      key={idx}
-                      className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                    <Link
+                      to={`/doctors/${doc.id}`}
+                      aria-label={`${t('doctors.viewProfile')}: ${doc.name}`}
+                      className="doc-round"
                     >
-                      {s}
+                      <ArrowUpRight className="h-5 w-5 transition-transform duration-300 group-hover:rotate-45" />
+                    </Link>
+                  </div>
+
+                  <p className="mt-2 flex items-center gap-1.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                    <Building2 className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
+                    <span className="truncate">{isBn ? doc.hospitalBn || doc.hospital : doc.hospital}</span>
+                  </p>
+
+                  <dl className="mt-5 grid grid-cols-3 gap-2">
+                    <div className="flex items-start gap-2">
+                      <Award className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" weight="fill" />
+                      <div className="min-w-0">
+                        <dd className="text-sm font-semibold text-slate-900 dark:text-white">{doc.experienceYears} {isBn ? 'বছর' : 'yrs'}</dd>
+                        <dt className="text-xs text-slate-500 dark:text-slate-400">{isBn ? 'অভিজ্ঞতা' : 'Experience'}</dt>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <Wallet className="mt-0.5 h-5 w-5 shrink-0 text-orange-500" weight="fill" />
+                      <div className="min-w-0">
+                        <dd className="text-sm font-semibold text-slate-900 dark:text-white">৳{doc.feeBDT}</dd>
+                        <dt className="text-xs text-slate-500 dark:text-slate-400">{t('doctors.fee')}</dt>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-rose-500" weight="fill" />
+                      <div className="min-w-0">
+                        <dd className="truncate text-sm font-semibold text-slate-900 dark:text-white">{isBn ? doc.cityBn || doc.city : doc.city}</dd>
+                        <dt className="text-xs text-slate-500 dark:text-slate-400">{isBn ? 'শহর' : 'City'}</dt>
+                      </div>
+                    </div>
+                  </dl>
+
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {(isBn && doc.specialtiesBn?.length ? doc.specialtiesBn : doc.specialties).slice(0, 3).map((s, idx) => (
+                      <span key={idx} className="rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300">
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+
+                  <p className="mt-4 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="flex items-center gap-1.5">
+                      <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                      {t('doctors.nextSlot')}
                     </span>
-                  ))}
-                </div>
+                    <span className="truncate font-semibold text-slate-800 dark:text-slate-100">{isBn ? doc.nextFreeSlotBn || doc.nextFreeSlot : doc.nextFreeSlot}</span>
+                  </p>
 
-                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 flex items-center justify-between text-xs">
-                  <span className="text-slate-500 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-blue-600" />
-                    <span>{t('doctors.nextSlot')}:</span>
-                  </span>
-                  <span className="font-semibold text-slate-900 dark:text-slate-100">{doc.nextFreeSlot}</span>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                <div>
-                  <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-semibold">
-                    {t('doctors.fee')}
-                  </span>
-                  <span className="text-lg font-extrabold text-slate-900 dark:text-slate-100">৳{doc.feeBDT}</span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Link
-                    to={`/doctors/${doc.id}`}
-                    className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100"
-                  >
-                    {t('doctors.viewProfile')}
-                  </Link>
                   <Link
                     to={isAuthenticated ? `/book/${doc.id}` : '/login'}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+                    className="mt-5 flex w-full items-center justify-center rounded-full bg-blue-600 py-3.5 text-sm font-semibold text-white"
                   >
                     {t('doctors.bookVisit')}
                   </Link>
                 </div>
-              </div>
-            </div>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
 
