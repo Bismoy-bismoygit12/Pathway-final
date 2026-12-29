@@ -23,6 +23,7 @@ import { Doctor } from '../types';
 import { GetHelpModal } from '../components/common/GetHelpModal';
 import { LogoMark } from '../components/common/Logo';
 import { HeroBackground } from '../components/home/HeroBackground';
+import { StepsHighway } from '../components/home/StepsHighway';
 import { HeroPharmaCarousel } from '../components/home/HeroPharmaCarousel';
 import { useHeroPointer } from '../components/home/useHeroPointer';
 
@@ -315,22 +316,26 @@ export const Home: React.FC = () => {
               </p>
             </div>
 
-            {/* The steps sit on one path, like the logo */}
-            <ol className="steps-path relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-8">
-              {steps.map((st: any, idx: number) => (
-                <li key={st.id || idx} className="relative pl-16 lg:pl-0 lg:pt-16">
-                  <div className="step-node absolute left-0 top-0 flex h-11 w-11 items-center justify-center rounded-full font-display text-base font-bold text-white">
-                    {st.stepNumber || idx + 1}
-                  </div>
-                  <h3 className="font-semibold text-lg text-slate-900 dark:text-white mb-1.5">
-                    {isBn ? st.titleBn : st.titleEn}
-                  </h3>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                    {isBn ? st.descriptionBn : st.descriptionEn}
-                  </p>
-                </li>
-              ))}
-            </ol>
+            {/* The steps are stations on a highway; scrolling drives the car between them */}
+            <StepsHighway
+              isBn={isBn}
+              doctor={
+                featuredDoctors[0]
+                  ? {
+                      id: featuredDoctors[0].id,
+                      name: featuredDoctors[0].name,
+                      qualifications: featuredDoctors[0].qualifications,
+                      photo: featuredDoctors[0].photo ? resolveMediaUrl(featuredDoctors[0].photo) : undefined,
+                    }
+                  : undefined
+              }
+              steps={steps.map((st: any, idx: number) => ({
+                key: st.id || idx,
+                number: st.stepNumber || idx + 1,
+                title: isBn ? st.titleBn : st.titleEn,
+                description: isBn ? st.descriptionBn : st.descriptionEn,
+              }))}
+            />
           </section>
         );
 

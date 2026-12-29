@@ -78,7 +78,7 @@ export const HowItWorks: React.FC = () => {
       </ol>
 
       <div className="text-center pt-6">
-        <Link to="/signup" className="tl-cta">
+        <Link to="/register" className="tl-cta">
           <span>{t('nav.signup')}</span>
           <ArrowRight weight="bold" className="w-4 h-4" />
         </Link>

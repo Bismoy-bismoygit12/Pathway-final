@@ -2328,3 +2328,190 @@ html:not(.dark) .hero-trail { opacity: 0.75; }
 .reduced-motion .focus-mascot, .reduced-motion .companion-figure, .reduced-motion .celebrate-mascot,
 .reduced-motion .rpath-next, .reduced-motion .craving-sheet { animation: none; }
 .reduced-motion .celebrate-confetti { display: none; }
+
+
+/* ---------- Home: steps as a highway with stations ---------- */
+.hw {
+  --hw-start: 22px;
+  --hw-car: 22px;
+  --hw-road: 22px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hw-road {
+  position: absolute;
+  left: 11px;
+  top: -0.75rem;
+  bottom: -0.75rem;
+  width: var(--hw-road);
+  border-radius: 9999px;
+  background:
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.55) 55%, transparent 55%) center top / 2px 18px repeat-y,
+    linear-gradient(#26201d, #1a1513);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 3px 0 0 -2px rgba(255, 255, 255, 0.16), inset -3px 0 0 -2px rgba(255, 255, 255, 0.16);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+}
+:root:not(.dark) .hw-road { background: linear-gradient(to bottom, rgba(255, 255, 255, 0.85) 55%, transparent 55%) center top / 2px 18px repeat-y, linear-gradient(#57504b, #48413d); }
+/* the stretch already driven glows orange */
+.hw-road-lit {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(var(--hw-car) + 0.75rem);
+  background: linear-gradient(to bottom, rgba(255, 138, 40, 0), rgba(255, 138, 40, 0.34));
+}
+.hw-car {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--hw-car) + 0.75rem);
+  width: 30px;
+  height: 15px;
+  transform: translate(-50%, -50%) rotate(90deg);
+  filter: drop-shadow(0 0 8px rgba(255, 150, 50, 0.75));
+  z-index: 2;
+}
+.hw-car-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+.hw-stop { position: relative; padding-left: 4.25rem; min-height: 2.75rem; }
+.hw-sign {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #a3978e;
+  background: #1d1714;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  transition: color 0.45s ease, background 0.45s ease, border-color 0.45s ease, box-shadow 0.45s ease, transform 0.55s var(--ease-out-soft);
+}
+:root:not(.dark) .hw-sign { background: #ffffff; color: #8a7f77; border-color: rgba(60, 40, 30, 0.22); }
+.hw-title { margin-bottom: 0.4rem; font-size: 1.125rem; font-weight: 600; color: #0f172a; transition: color 0.45s ease, opacity 0.45s ease; }
+.dark .hw-title { color: #ffffff; }
+.hw-text { font-size: 0.875rem; line-height: 1.65; color: #475569; transition: opacity 0.45s ease; }
+.dark .hw-text { color: #94a3b8; }
+.hw-stop:not(.hw-stop-on) .hw-title, .hw-stop:not(.hw-stop-on) .hw-text { opacity: 0.45; }
+/* a station the car has reached lights up */
+.hw-stop-on .hw-sign {
+  color: #ffffff;
+  background: linear-gradient(140deg, #ffb347, #f26a1b);
+  border-color: rgba(255, 214, 150, 0.9);
+  box-shadow: 0 0 0 6px rgba(242, 106, 27, 0.16), 0 10px 26px -8px rgba(242, 106, 27, 0.85);
+  transform: scale(1.08);
+}
+
+@media (min-width: 1024px) {
+  .hw { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; }
+  .hw-road {
+    left: -1.5rem;
+    right: -1.5rem;
+    top: 11px;
+    bottom: auto;
+    width: auto;
+    height: var(--hw-road);
+    background:
+      linear-gradient(to right, rgba(255, 255, 255, 0.55) 55%, transparent 55%) left center / 18px 2px repeat-x,
+      linear-gradient(#26201d, #1a1513);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 3px 0 -2px rgba(255, 255, 255, 0.16), inset 0 -3px 0 -2px rgba(255, 255, 255, 0.16);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 5rem), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 5rem), transparent);
+  }
+  :root:not(.dark) .hw-road { background: linear-gradient(to right, rgba(255, 255, 255, 0.85) 55%, transparent 55%) left center / 18px 2px repeat-x, linear-gradient(#57504b, #48413d); }
+  .hw-road-lit { top: 0; bottom: 0; right: auto; height: auto; width: calc(var(--hw-car) + 1.5rem); background: linear-gradient(to right, rgba(255, 138, 40, 0), rgba(255, 138, 40, 0.34)); }
+  .hw-car { top: 50%; left: calc(var(--hw-car) + 1.5rem); width: 34px; height: 17px; transform: translate(-50%, -50%); }
+  .hw-stop { padding-left: 0; padding-top: 4.5rem; }
+}
+
+/* no motion: the whole road is simply lit, without a car */
+.hw-still .hw-car { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .hw-car { display: none; }
+  .hw-sign, .hw-title, .hw-text { transition: none; }
+}
+
+/* the companion rides the road instead of the car */
+.hw-rider {
+  position: absolute;
+  left: 36px;
+  top: var(--hw-car);
+  width: 30px;
+  transform: translateY(-50%);
+  z-index: 3;
+  filter: drop-shadow(0 6px 10px rgba(90, 60, 170, 0.6));
+}
+.hw-rider-svg { display: block; width: 100%; height: auto; animation: hw-bob 1.6s ease-in-out infinite; }
+@keyframes hw-bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-4px) rotate(3deg); } }
+.hw-stop { padding-left: 4.75rem; }
+
+/* station cards open when the traveller arrives */
+.hw-card {
+  margin-top: 0.9rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #ffffff;
+  box-shadow: 0 18px 40px -26px rgba(234, 88, 12, 0.7);
+  opacity: 0;
+  transform: translateY(14px) scale(0.96);
+  transform-origin: 20% 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease, transform 0.6s var(--ease-out-soft);
+}
+.dark .hw-card { background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)); border-color: rgba(255, 255, 255, 0.1); }
+.hw-stop-on .hw-card { opacity: 1; transform: none; pointer-events: auto; }
+.hw-card-strong { font-size: 0.85rem; font-weight: 600; color: #0f172a; }
+.dark .hw-card-strong { color: #ffffff; }
+.hw-card-mute { font-size: 0.72rem; color: #64748b; }
+.dark .hw-card-mute { color: #a3978e; }
+.hw-card-avatar, .hw-badge {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 2.4rem; height: 2.4rem; border-radius: 9999px;
+  color: #ea580c; background: rgba(249, 115, 22, 0.14);
+}
+.hw-card-photo { width: 2.4rem; height: 2.4rem; border-radius: 9999px; object-fit: cover; flex-shrink: 0; }
+.hw-card-btn {
+  display: block; margin-top: 0.7rem; padding: 0.45rem 0.75rem; border-radius: 9999px;
+  text-align: center; font-size: 0.78rem; font-weight: 600; color: #1b1310;
+  background: linear-gradient(140deg, #ffb347, #f26a1b);
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+.hw-card-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.hw-card-btn:focus-visible { outline: 2px solid #ffb347; outline-offset: 2px; }
+/* today's steps tick off one after another */
+.hw-task { display: flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; color: #475569; }
+.dark .hw-task { color: #cbd5e1; }
+.hw-tick {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 1.1rem; height: 1.1rem; border-radius: 9999px;
+  border: 1.5px solid rgba(148, 134, 124, 0.7); color: transparent;
+  transition: background 0.35s ease, border-color 0.35s ease, color 0.35s ease;
+  transition-delay: 0s;
+}
+.hw-stop-on .hw-tick { background: #22c55e; border-color: #22c55e; color: #ffffff; transition-delay: calc(0.45s + var(--i) * 0.4s); }
+/* the badge glows */
+.hw-stop-on .hw-badge { color: #ffffff; background: linear-gradient(140deg, #ffd166, #f26a1b); animation: hw-glow 2.4s ease-in-out infinite; }
+@keyframes hw-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 179, 71, 0.55); } 50% { box-shadow: 0 0 0 9px rgba(255, 179, 71, 0); } }
+
+@media (min-width: 1024px) {
+  .hw-stop { padding-left: 0; }
+  .hw-rider { left: var(--hw-car); top: -2.15rem; width: 38px; transform: translateX(-50%); }
+}
+.hw-still .hw-rider { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .hw-rider { display: none; }
+  .hw-card, .hw-tick { transition: none; }
+  .hw-stop-on .hw-badge { animation: none; }
+}

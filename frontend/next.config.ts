@@ -8,7 +8,18 @@ const apiBaseUrl =
   process.env.VITE_API_URL ||
   '';
 
-const nextConfig: NextConfig = {
+// PATHWAY_STATIC_EXPORT=1 builds plain files into ./out for cPanel (Apache).
+// There the headers and redirects below live in public/.htaccess instead.
+const staticExport = process.env.PATHWAY_STATIC_EXPORT === '1';
+
+const nextConfig: NextConfig = staticExport
+  ? {
+      reactStrictMode: true,
+      output: 'export',
+      env: { NEXT_PUBLIC_API_BASE_URL: apiBaseUrl, NEXT_PUBLIC_STATIC_EXPORT: '1' },
+      images: { unoptimized: true },
+    }
+  : {
   reactStrictMode: true,
   env: { NEXT_PUBLIC_API_BASE_URL: apiBaseUrl },
   images: { unoptimized: true },

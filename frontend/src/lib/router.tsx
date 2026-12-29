@@ -67,8 +67,27 @@ export function useLocation(): AppLocation {
 
 export function useParams<T extends Record<string, string | undefined> = Record<string, string | undefined>>(): T {
   const params = useNextParams() as Record<string, string | string[]> | null;
+  const pathname = usePathname() || '';
   return useMemo(() => {
     const out: Record<string, string | undefined> = {};
+    // Static (cPanel) build: every id is served by one placeholder page, so the
+    // route says "_" and the real value is the last part of the address.
+    if (process.env.NEXT_PUBLIC_STATIC_EXPORT === '1') {
+      // The router's own path is right during in-app navigation (the address bar
+      // updates a moment later); on a fresh load it can still say "_".
+      let last = pathname.split('/').filter(Boolean).pop() || '';
+      if ((!last || last === '_') && typeof window !== 'undefined') {
+        last = window.location.pathname.split('/').filter(Boolean).pop() || '';
+      }
+      Object.keys(params || {}).forEach((key) => {
+        try {
+          out[key] = decodeURIComponent(last);
+        } catch {
+          out[key] = last;
+        }
+      });
+      return out as T;
+    }
     Object.entries(params || {}).forEach(([key, value]) => {
       const raw = Array.isArray(value) ? value.join('/') : value;
       try {
@@ -78,7 +97,7 @@ export function useParams<T extends Record<string, string | undefined> = Record<
       }
     });
     return out as T;
-  }, [params]);
+  }, [params, pathname]);
 }
 
 type SearchParamsInit = URLSearchParams | Record<string, string> | string;
