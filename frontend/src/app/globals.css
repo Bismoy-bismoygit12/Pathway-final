@@ -2222,3 +2222,14 @@ html:not(.dark) .hero-trail { opacity: 0.75; }
   .mascot-float, .mascot-shadow, .mascot-eye, .mascot-wave .mascot-arm-right, .mascot-wave .mascot-sparks { animation: none; }
   .mascot-body, .mascot-bubble { transition: none; }
 }
+
+/* chat window in the mascot's purple */
+.mascot-chat { box-shadow: 0 30px 70px -20px rgba(60, 30, 120, 0.55); }
+.mascot-chat-head { background: linear-gradient(135deg, #7a5fd0 0%, #5b43ad 100%); }
+.mascot-chat-mine { background: linear-gradient(135deg, #7a5fd0 0%, #6049b8 100%); }
+.mascot-chat-send { background: #6f55c4; }
+.mascot-chat-send:hover:not(:disabled) { background: #5b43ad; }
+.mascot-chat-chip { border: 1px solid transparent; transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease; cursor: pointer; }
+.mascot-chat-chip:hover { background: rgba(124, 97, 214, 0.18); border-color: rgba(171, 149, 234, 0.6); color: #6f55c4; }
+.dark .mascot-chat-chip:hover { color: #d9cdfd; }
+.mascot-chat-input:focus { outline: none; border-color: #9379d8; box-shadow: 0 0 0 3px rgba(147, 121, 216, 0.25); }

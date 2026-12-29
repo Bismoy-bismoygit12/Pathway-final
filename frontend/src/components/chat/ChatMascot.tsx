@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 
 export type MascotPose = 'idle' | 'look-left' | 'look-right' | 'sleepy' | 'wave';
 
@@ -158,5 +158,45 @@ export const ChatMascot: React.FC<{
 
       <span className="mascot-tag">{isBn ? 'পাথওয়ে এআই' : 'Pathway AI'}</span>
     </button>
+  );
+};
+
+/** A still, small version of the companion for the chat header and beside its messages. */
+export const MascotAvatar: React.FC<{ className?: string; happy?: boolean }> = ({ className = '', happy = false }) => {
+  const id = useId().replace(/:/g, '');
+  return (
+    <svg viewBox="10 4 100 104" className={className} aria-hidden="true">
+      <defs>
+        <radialGradient id={`${id}b`} cx="38%" cy="22%" r="85%">
+          <stop offset="0%" stopColor="#ece2ff" />
+          <stop offset="38%" stopColor="#cbbaf8" />
+          <stop offset="78%" stopColor="#ab95ea" />
+          <stop offset="100%" stopColor="#9379d8" />
+        </radialGradient>
+        <radialGradient id={`${id}a`} cx="35%" cy="25%" r="80%">
+          <stop offset="0%" stopColor="#e6dbff" />
+          <stop offset="60%" stopColor="#bca8f3" />
+          <stop offset="100%" stopColor="#9f88e2" />
+        </radialGradient>
+      </defs>
+      <path
+        d="M17 62 C17 30 37 11 61 11 C87 11 104 31 104 62 L104 88 C104 100 95 104 89 97 C84 91 78 103 70 103 C62 103 58 93 52 97 C46 103 38 106 32 100 C26 94 17 100 17 86 Z"
+        fill={`url(#${id}b)`}
+      />
+      <ellipse cx="45" cy="57" rx="8.2" ry="10.4" fill="#2b1a22" transform="rotate(-8 45 57)" />
+      <ellipse cx="47.6" cy="52.2" rx="2.3" ry="2.9" fill="#ffffff" />
+      <ellipse cx="79" cy="50" rx="8.2" ry="10.4" fill="#2b1a22" transform="rotate(-8 79 50)" />
+      <ellipse cx="81.6" cy="45.2" rx="2.3" ry="2.9" fill="#ffffff" />
+      {happy ? (
+        <>
+          <path d="M56 61 Q63 76 71 58 Q63 62 56 61 Z" fill="#2b1a22" />
+          <ellipse cx="63.5" cy="67" rx="3.4" ry="2.4" fill="#ff7d8e" />
+        </>
+      ) : (
+        <path d="M57 63 Q63 70 70 60" fill="none" stroke="#2b1a22" strokeWidth="2.8" strokeLinecap="round" />
+      )}
+      <ellipse cx="26" cy="79" rx="13" ry="10" fill={`url(#${id}a)`} transform="rotate(-32 26 79)" />
+      <ellipse cx="97" cy="73" rx="10.5" ry="12.5" fill={`url(#${id}a)`} transform="rotate(18 97 73)" />
+    </svg>
   );
 };
