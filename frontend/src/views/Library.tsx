@@ -67,131 +67,157 @@ export const Library: React.FC = () => {
   const shelves = [
     {
       key: 'guides',
-      tone: 'glow-amber',
+      tone: 'neon-orange',
       icon: BookOpen,
-      count: articlesList.length,
-      unit: isBn ? 'টি গাইড' : articlesList.length === 1 ? 'guide' : 'guides',
-      title: isBn ? 'ছোট, শান্ত গাইড' : 'Short, calm guides',
+      title: isBn ? 'ছোট, শান্ত গাইড' : 'Short Guides',
       text: isBn ? 'তাড়না, ঘুম ও মন নিয়ে সহজ ভাষায় লেখা।' : 'Plain-language reads on urges, sleep and mood.',
-      link: isBn ? 'গাইড পড়ুন' : 'Read the guides',
+      link: isBn ? 'গাইড পড়ুন' : 'Read the Guides',
       onOpen: () => openSection('guides'),
-      art: (
-        <svg viewBox="0 0 240 90" fill="none" preserveAspectRatio="none" className="glow-art" aria-hidden="true">
-          <path d="M0 62 C 40 20, 70 22, 100 44 S 150 72, 180 40 S 220 8, 240 4" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-          {[[36, 33], [100, 44], [166, 54], [214, 14]].map(([x, y]) => (
-            <line key={x} x1={x} y1={y} x2={x} y2="90" stroke="currentColor" strokeWidth="0.75" opacity="0.45" vectorEffect="non-scaling-stroke" />
-          ))}
-        </svg>
-      ),
     },
     {
       key: 'tools',
-      tone: 'glow-orange',
+      tone: 'neon-blue',
       icon: Wind,
-      count: 2,
-      unit: isBn ? 'টি শান্ত করার টুল' : 'calming tools',
-      title: isBn ? 'এখনই শান্ত হোন' : 'Calm down right now',
-      text: isBn ? 'বক্স ব্রিদিং ও ৫-৪-৩-২-১ গ্রাউন্ডিং।' : 'Box breathing and 5-4-3-2-1 grounding.',
-      link: isBn ? 'টুল খুলুন' : 'Open a tool',
+      title: isBn ? 'শান্ত করার টুল' : 'Calming Tools',
+      text: isBn ? 'বক্স ব্রিদিং ও ৫-৪-৩-২-১ গ্রাউন্ডিং, এখনই।' : 'Box breathing and 5-4-3-2-1 grounding, ready right now.',
+      link: isBn ? 'টুল খুলুন' : 'Open a Tool',
+      onOpen: () => openSection('guides', 'breathing'),
+    },
+    {
+      key: 'journals',
+      tone: 'neon-green',
+      icon: LibraryIcon,
+      title: isBn ? 'গবেষণা জার্নাল' : 'Research Journals',
+      text: isBn ? 'Europe PMC ও DOAJ থেকে ওপেন-অ্যাক্সেস গবেষণা।' : 'Open-access papers from Europe PMC and DOAJ.',
+      link: isBn ? 'জার্নাল খুঁজুন' : 'Browse Journals',
+      onOpen: () => openSection('journals'),
+    },
+  ];
+
+  const num = (n: number) => (isBn ? n.toLocaleString('bn-BD') : String(n));
+  const metrics = [
+    {
+      key: 'tools',
+      shift: 'md:mt-11',
+      top: isBn ? 'শান্ত করার' : 'Calming tools',
+      bottom: isBn ? 'টুল প্রস্তুত' : 'ready to use',
+      value: num(2),
+      big: true,
       onOpen: () => openSection('guides', 'breathing'),
       art: (
-        <svg viewBox="0 0 240 90" fill="none" className="glow-art" aria-hidden="true">
-          {Array.from({ length: 41 }).map((_, i) => {
-            const a = Math.PI * (1 - i / 40);
-            const long = i % 5 === 0;
-            const r1 = long ? 96 : 104;
+        <svg viewBox="0 0 220 120" fill="none" className="metric-art" aria-hidden="true">
+          {Array.from({ length: 45 }).map((_, i) => {
+            const a = Math.PI * (1 - i / 44);
             return (
-              <line
-                key={i}
-                x1={120 + Math.cos(a) * r1}
-                y1={118 - Math.sin(a) * r1}
-                x2={120 + Math.cos(a) * 112}
-                y2={118 - Math.sin(a) * 112}
-                stroke="currentColor"
-                strokeWidth={long ? 1.4 : 0.8}
-                opacity={long ? 0.9 : 0.5}
-              />
+              <line key={i} x1={110 + Math.cos(a) * 104} y1={122 - Math.sin(a) * 104} x2={110 + Math.cos(a) * 112} y2={122 - Math.sin(a) * 112} stroke="currentColor" strokeWidth="1" opacity={0.25 + 0.5 * Math.sin(a)} />
             );
           })}
-          <line x1="120" y1="2" x2="120" y2="48" stroke="currentColor" strokeWidth="1.5" />
+          <line x1="110" y1="2" x2="110" y2="70" stroke="#ffffff" strokeWidth="1.2" opacity="0.85" />
         </svg>
       ),
     },
     {
       key: 'journals',
-      tone: 'glow-ember',
-      icon: LibraryIcon,
-      count: FREE_JOURNALS.length,
-      unit: isBn ? 'টি ফ্রি জার্নাল' : 'free journals',
-      title: isBn ? 'ফ্রি গবেষণা জার্নাল' : 'Free research journals',
-      text: isBn ? 'Europe PMC ও DOAJ থেকে ওপেন-অ্যাক্সেস গবেষণা।' : 'Open-access papers from Europe PMC and DOAJ.',
-      link: isBn ? 'জার্নাল খুঁজুন' : 'Browse journals',
+      shift: 'md:mt-24',
+      top: isBn ? 'ফ্রি গবেষণা' : 'Free research',
+      bottom: isBn ? 'জার্নাল' : 'journals to browse',
+      value: num(FREE_JOURNALS.length),
+      big: false,
       onOpen: () => openSection('journals'),
       art: (
-        <svg viewBox="0 0 240 90" fill="none" preserveAspectRatio="none" className="glow-art" aria-hidden="true">
-          <path d="M0 74 C 40 70, 60 60, 84 58 S 104 52, 116 18 S 138 60, 160 62 S 210 56, 240 46" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-          {[60, 116, 180].map((x) => (
-            <line key={x} x1={x} y1="20" x2={x} y2="90" stroke="currentColor" strokeWidth="0.75" opacity="0.4" vectorEffect="non-scaling-stroke" />
+        <svg viewBox="0 0 220 170" fill="none" preserveAspectRatio="none" className="metric-art" aria-hidden="true">
+          {[32, 80, 118, 178].map((x) => (
+            <line key={x} x1={x} y1={x === 118 ? 14 : 90} x2={x} y2="170" stroke="currentColor" strokeWidth="0.8" opacity="0.35" vectorEffect="non-scaling-stroke" />
           ))}
+          <path d="M0 132 C 22 118, 40 110, 60 114 S 88 108, 98 60 S 110 6, 118 12 S 132 70, 150 92 S 196 96, 220 84" stroke="currentColor" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
         </svg>
       ),
+      dots: [[53.6, 7]],
+    },
+    {
+      key: 'guides',
+      shift: 'md:mt-0',
+      top: isBn ? 'ছোট গাইড' : 'Short guides',
+      bottom: isBn ? 'পড়ার জন্য' : 'to read today',
+      value: num(articlesList.length),
+      big: true,
+      onOpen: () => openSection('guides'),
+      art: (
+        <svg viewBox="0 0 220 150" fill="none" preserveAspectRatio="none" className="metric-art" aria-hidden="true">
+          {[[32, 62], [84, 48], [136, 72], [188, 14]].map(([x, y]) => (
+            <line key={x} x1={x} y1={y} x2={x} y2="150" stroke="currentColor" strokeWidth="0.8" opacity="0.35" vectorEffect="non-scaling-stroke" />
+          ))}
+          <path d="M0 104 C 12 80, 22 64, 32 62 S 62 44, 84 48 S 116 74, 136 72 S 168 44, 188 14 S 210 -14, 220 -22" stroke="currentColor" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+        </svg>
+      ),
+      dots: [[14.5, 41.3], [38.2, 32], [61.8, 48], [85.5, 9.3]],
     },
   ];
 
   return (
-    <div className="space-y-10 sm:space-y-12 pb-16 max-w-6xl mx-auto">
-      <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 pt-2 sm:pt-6">
-        <div className="space-y-3">
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-stone-900 dark:text-white">
-            {t('nav.library')}
-          </h1>
-          <p className="text-base sm:text-lg text-stone-600 dark:text-stone-300 max-w-xl">
-            {isBn
-              ? 'ছোট, শান্ত গাইড, সহায়ক টুল এবং হাজার হাজার ফ্রি গবেষণা জার্নাল।'
-              : 'Short, calm guides, calming tools, and thousands of free research journals on addiction recovery.'}
-          </p>
-        </div>
-
-        <button
-          onClick={() => setLowDataMode(!lowDataMode)}
-          aria-pressed={lowDataMode}
-          className={`px-4 py-2.5 rounded-full border text-sm font-semibold transition flex items-center gap-2 shrink-0 cursor-pointer ${
-            lowDataMode
-              ? 'bg-amber-100 border-amber-300 text-amber-900 dark:bg-amber-400/15 dark:border-amber-400/40 dark:text-amber-200'
-              : 'border-stone-200 dark:border-white/10 bg-white/70 dark:bg-white/[0.04] text-stone-700 dark:text-stone-200 hover:border-orange-400/60'
-          }`}
-        >
-          <Wifi className="w-4 h-4" />
-          <span>{lowDataMode ? (isBn ? 'লো-ডেটা মোড চালু' : 'Low-Data Mode ON') : isBn ? 'লো-ডেটা মোড' : 'Low-Data Mode'}</span>
-        </button>
+    <div className="dark ref-stage lib-stage max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 pt-8 sm:pt-12 pb-14 space-y-10 sm:space-y-14">
+      <div className="space-y-3">
+        <h1 className="font-sans text-3xl sm:text-[2.3rem] font-normal tracking-normal text-white">
+          {isBn ? 'লাইব্রেরি' : 'Your Recovery Library'}
+        </h1>
+        <p className="text-sm text-neutral-400 max-w-sm leading-relaxed">
+          {isBn
+            ? 'ছোট, শান্ত গাইড, সহায়ক টুল এবং হাজার হাজার ফ্রি গবেষণা জার্নাল।'
+            : 'Short, calm guides, calming tools, and thousands of free research journals on addiction recovery.'}
+        </p>
+        <p className="pt-3 text-sm text-neutral-400">{isBn ? 'যেখান থেকে খুশি শুরু করুন।' : 'Start wherever feels right today.'}</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {shelves.map((shelf) => {
-          const Icon = shelf.icon;
-          return (
-            <button key={shelf.key} onClick={shelf.onOpen} className={`glow-card ${shelf.tone} group text-left cursor-pointer`}>
-              <span className="glow-card-icon">
-                <Icon className="w-5 h-5" />
-              </span>
-              <div className="glow-card-figure">
-                {shelf.art}
-                <div className="relative flex items-baseline gap-2">
-                  <span className="glow-number font-display">{isBn ? shelf.count.toLocaleString('bn-BD') : shelf.count}</span>
-                  <span className="text-sm font-medium text-stone-700 dark:text-white/80">{shelf.unit}</span>
-                </div>
-              </div>
-              <div className="relative space-y-1.5">
-                <h2 className="text-xl sm:text-2xl font-semibold text-stone-900 dark:text-white">{shelf.title}</h2>
-                <p className="text-sm text-stone-600 dark:text-stone-300">{shelf.text}</p>
-                <span className="inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-stone-900 dark:text-white">
-                  {shelf.link}
-                  <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {shelves.map((shelf) => {
+            const Icon = shelf.icon;
+            return (
+              <button key={shelf.key} onClick={shelf.onOpen} className={`neon-card ${shelf.tone} group text-left cursor-pointer`}>
+                <span className="neon-icon">
+                  <Icon weight="regular" className="w-[18px] h-[18px]" />
                 </span>
-              </div>
-            </button>
-          );
-        })}
+                <h2 className="mt-5 font-sans text-[1.6rem] leading-tight font-normal tracking-normal text-white">{shelf.title}</h2>
+                <p className="mt-2 text-[0.82rem] leading-snug text-neutral-300 max-w-[15rem]">{shelf.text}</p>
+                <span className="mt-3.5 inline-flex items-center gap-1.5 text-[0.8rem] font-bold text-white">
+                  {shelf.link}
+                  <ArrowRight weight="bold" className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-7 gap-y-3 text-[0.8rem] text-neutral-400">
+          <button
+            onClick={() => setLowDataMode(!lowDataMode)}
+            aria-pressed={lowDataMode}
+            className={`inline-flex items-center gap-2 cursor-pointer transition hover:text-white ${lowDataMode ? 'text-amber-300' : ''}`}
+          >
+            <Wifi weight="regular" className="w-4 h-4" />
+            {lowDataMode ? (isBn ? 'লো-ডেটা মোড চালু' : 'Low-Data Mode ON') : isBn ? 'লো-ডেটা মোড' : 'Low-Data Mode'}
+          </button>
+          <span className="inline-flex items-center gap-2"><Sparkles weight="regular" className="w-4 h-4" />{isBn ? 'পড়তে ফ্রি' : 'Free to Read'}</span>
+          <span className="inline-flex items-center gap-2"><Smile weight="regular" className="w-4 h-4" />{isBn ? 'বাংলা ও ইংরেজি' : 'Bangla and English'}</span>
+        </div>
+      </div>
+
+      <div className="metric-row grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-3xl mx-auto items-start md:pb-4">
+        {metrics.map((m) => (
+          <button key={m.key} onClick={m.onOpen} className={`metric-card ${m.shift} group cursor-pointer`}>
+            <span className="relative z-10 block text-center text-[0.95rem] leading-snug">
+              <span className="block text-[#e9a877]">{m.top}</span>
+              <span className="block text-white">{m.bottom}</span>
+            </span>
+            <span className="metric-art-wrap">
+              {m.art}
+              {(m.dots || []).map(([x, y]) => (
+                <i key={`${x}-${y}`} className="metric-dot" style={{ left: `${x}%`, top: `${y}%` }} />
+              ))}
+            </span>
+            <span className={`metric-number ${m.big ? '' : 'metric-number-sm'}`}>{m.value}</span>
+          </button>
+        ))}
       </div>
 
       <div id="library-content" className="scroll-mt-24 flex gap-1 p-1 rounded-full border border-stone-200 dark:border-white/10 bg-white/70 dark:bg-white/[0.04] w-full sm:w-fit">

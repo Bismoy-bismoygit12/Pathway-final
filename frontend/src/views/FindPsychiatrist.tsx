@@ -209,7 +209,7 @@ export const FindPsychiatrist: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 justify-items-center">
           {doctors.map((doc, index) => {
             const online = doc.consultationModes?.includes('online');
             const inPerson = doc.consultationModes?.includes('in_person');
@@ -219,89 +219,57 @@ export const FindPsychiatrist: React.FC = () => {
               ? isBn ? 'চেম্বারে' : 'In clinic'
               : isBn ? 'অনলাইন' : 'Online';
             return (
-              <article key={doc.id} className="doc-card group flex flex-col">
-                <div className={`doc-cover doc-cover-${index % 3}`}>
-                  <svg viewBox="0 0 320 120" preserveAspectRatio="none" fill="none" aria-hidden="true" className="absolute inset-0 h-full w-full">
-                    <path d="M-10 110 C 60 70, 110 120, 170 70 S 250 10, 330 30" stroke="rgba(255,255,255,0.55)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-                    <path d="M-10 126 C 70 90, 120 136, 190 92 S 270 40, 330 58" stroke="rgba(255,255,255,0.25)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                  </svg>
+              <article key={doc.id} className="doc-card group flex w-full max-w-[20rem] flex-col">
+                <div className="relative">
+                  <div className={`doc-cover doc-cover-${index % 3}`} />
+                  <img src={resolveMediaUrl(doc.photo)} alt={doc.name} className="doc-avatar" />
                   <span className="doc-chip">
-                    {online ? <Video className="h-4 w-4" /> : <Building2 className="h-4 w-4" />}
+                    {online ? <Video weight="fill" className="h-4 w-4 text-[#4f8df7]" /> : <Building2 weight="fill" className="h-4 w-4 text-[#f59e0b]" />}
                     {modeLabel}
                   </span>
                 </div>
 
-                <div className="relative flex flex-1 flex-col px-5 pb-5">
-                  <img src={resolveMediaUrl(doc.photo)} alt={doc.name} className="doc-avatar" />
-
-                  <div className="flex items-start justify-between gap-3 pt-3">
+                <div className="flex flex-1 flex-col px-2 pt-10">
+                  <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="truncate text-xl font-semibold text-slate-900 dark:text-white">
+                      <h3 className="truncate font-sans text-[1.08rem] font-medium tracking-normal text-neutral-900 dark:text-white">
                         {isBn ? doc.nameBn || doc.name : doc.name}
                       </h3>
-                      <p className="truncate text-sm text-slate-500 dark:text-slate-400">{isBn ? doc.titleBn || doc.title : doc.title}</p>
+                      <p className="mt-0.5 truncate text-[0.82rem] text-neutral-400 dark:text-neutral-500">{isBn ? doc.titleBn || doc.title : doc.title}</p>
                     </div>
-                    <Link
-                      to={`/doctors/${doc.id}`}
-                      aria-label={`${t('doctors.viewProfile')}: ${doc.name}`}
-                      className="doc-round"
-                    >
-                      <ArrowUpRight className="h-5 w-5 transition-transform duration-300 group-hover:rotate-45" />
+                    <Link to={`/doctors/${doc.id}`} aria-label={`${t('doctors.viewProfile')}: ${doc.name}`} className="doc-round">
+                      <ArrowUpRight weight="bold" className="h-4 w-4 transition-transform duration-300 group-hover:rotate-45" />
                     </Link>
                   </div>
 
-                  <p className="mt-2 flex items-center gap-1.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                    <Building2 className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
-                    <span className="truncate">{isBn ? doc.hospitalBn || doc.hospital : doc.hospital}</span>
-                  </p>
-
-                  <dl className="mt-5 grid grid-cols-3 gap-2">
+                  <dl className="mt-5 grid grid-cols-3 gap-1.5">
                     <div className="flex items-start gap-2">
-                      <Award className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" weight="fill" />
+                      <Award className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#f5b82e]" weight="fill" />
                       <div className="min-w-0">
-                        <dd className="text-sm font-semibold text-slate-900 dark:text-white">{doc.experienceYears} {isBn ? 'বছর' : 'yrs'}</dd>
-                        <dt className="text-xs text-slate-500 dark:text-slate-400">{isBn ? 'অভিজ্ঞতা' : 'Experience'}</dt>
+                        <dd className="text-[0.8rem] font-bold text-neutral-900 dark:text-white">{doc.experienceYears} {isBn ? 'বছর' : 'yrs'}</dd>
+                        <dt className="mt-0.5 text-[0.72rem] font-medium text-neutral-400 dark:text-neutral-400">{isBn ? 'অভিজ্ঞতা' : 'Experience'}</dt>
                       </div>
                     </div>
                     <div className="flex items-start gap-2">
-                      <Wallet className="mt-0.5 h-5 w-5 shrink-0 text-orange-500" weight="fill" />
+                      <Wallet className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#4f8df7]" weight="fill" />
                       <div className="min-w-0">
-                        <dd className="text-sm font-semibold text-slate-900 dark:text-white">৳{doc.feeBDT}</dd>
-                        <dt className="text-xs text-slate-500 dark:text-slate-400">{t('doctors.fee')}</dt>
+                        <dd className="text-[0.8rem] font-bold text-neutral-900 dark:text-white">৳{doc.feeBDT}</dd>
+                        <dt className="mt-0.5 text-[0.72rem] font-medium text-neutral-400 dark:text-neutral-400">{t('doctors.fee')}</dt>
                       </div>
                     </div>
                     <div className="flex items-start gap-2">
-                      <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-rose-500" weight="fill" />
+                      <MapPin className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#b780f0]" weight="fill" />
                       <div className="min-w-0">
-                        <dd className="truncate text-sm font-semibold text-slate-900 dark:text-white">{isBn ? doc.cityBn || doc.city : doc.city}</dd>
-                        <dt className="text-xs text-slate-500 dark:text-slate-400">{isBn ? 'শহর' : 'City'}</dt>
+                        <dd className="truncate text-[0.8rem] font-bold text-neutral-900 dark:text-white">{isBn ? doc.cityBn || doc.city : doc.city}</dd>
+                        <dt className="mt-0.5 text-[0.72rem] font-medium text-neutral-400 dark:text-neutral-400">{isBn ? 'শহর' : 'City'}</dt>
                       </div>
                     </div>
                   </dl>
-
-                  <div className="mt-4 flex flex-wrap gap-1.5">
-                    {(isBn && doc.specialtiesBn?.length ? doc.specialtiesBn : doc.specialties).slice(0, 3).map((s, idx) => (
-                      <span key={idx} className="rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300">
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-
-                  <p className="mt-4 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="flex items-center gap-1.5">
-                      <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                      {t('doctors.nextSlot')}
-                    </span>
-                    <span className="truncate font-semibold text-slate-800 dark:text-slate-100">{isBn ? doc.nextFreeSlotBn || doc.nextFreeSlot : doc.nextFreeSlot}</span>
-                  </p>
-
-                  <Link
-                    to={isAuthenticated ? `/book/${doc.id}` : '/login'}
-                    className="mt-5 flex w-full items-center justify-center rounded-full bg-blue-600 py-3.5 text-sm font-semibold text-white"
-                  >
-                    {t('doctors.bookVisit')}
-                  </Link>
                 </div>
+
+                <Link to={isAuthenticated ? `/book/${doc.id}` : '/login'} className="doc-btn mt-5">
+                  {t('doctors.bookVisit')}
+                </Link>
               </article>
             );
           })}
