@@ -79,7 +79,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const logout = useCallback(
-    (redirectPath: string = '/home') => {
+    (redirectPath: string = '/') => {
       endSession();
       lockVault();
       setPublicComputerSession(false);

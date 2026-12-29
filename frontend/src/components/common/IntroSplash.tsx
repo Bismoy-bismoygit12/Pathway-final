@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 
 const SEEN_KEY = 'pathway_intro_seen';
 
+// Decided once per page load, so a re-run of the effect cannot cancel the animation.
+let shouldPlay: boolean | null = null;
+
 /**
  * Opening moment: the logo's path draws itself up toward the rising sun, then
  * the curtain lifts. Plays once per browser tab session and is skipped for
@@ -14,17 +17,20 @@ export function IntroSplash() {
   const [phase, setPhase] = useState<'play' | 'leave' | 'done'>('play');
 
   useEffect(() => {
-    let seen = false;
-    try {
-      seen = sessionStorage.getItem(SEEN_KEY) === '1';
-      sessionStorage.setItem(SEEN_KEY, '1');
-    } catch {
-      /* private mode: just play it */
+    if (shouldPlay === null) {
+      let seen = false;
+      try {
+        seen = sessionStorage.getItem(SEEN_KEY) === '1';
+        sessionStorage.setItem(SEEN_KEY, '1');
+      } catch {
+        /* private mode: just play it */
+      }
+      const reduced =
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+        localStorage.getItem('pathway_reduced_motion') === 'true';
+      shouldPlay = !seen && !reduced;
     }
-    const reduced =
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-      localStorage.getItem('pathway_reduced_motion') === 'true';
-    if (seen || reduced) {
+    if (!shouldPlay) {
       setPhase('done');
       return;
     }

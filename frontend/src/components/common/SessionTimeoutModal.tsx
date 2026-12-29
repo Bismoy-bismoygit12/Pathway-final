@@ -11,7 +11,7 @@ export const SessionTimeoutModal: React.FC = () => {
   const initialSeconds = isPublicComputer ? 30 : 60;
   const [countdown, setCountdown] = useState(initialSeconds);
 
-  const logoutRedirect = currentUser?.role === 'admin' ? '/admin/login' : '/home';
+  const logoutRedirect = currentUser?.role === 'admin' ? '/admin/login' : '/';
 
   useEffect(() => {
     if (!sessionTimeoutWarning) return;
