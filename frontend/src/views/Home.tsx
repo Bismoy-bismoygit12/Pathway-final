@@ -402,7 +402,12 @@ export const Home: React.FC = () => {
       case 'testimonials':
         return (
           <section key="testimonials" className="max-w-7xl mx-auto px-1 sm:px-6 lg:px-8">
-            {sectionHead(isBn ? 'নিরাপদ দেয়াল' : 'Safe Wall', isBn ? 'আপনি এখানে একা নন' : 'You are not alone here')}
+            <div className="flex flex-col items-center text-center gap-2 mb-6 sm:mb-8">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-blue-600 dark:text-blue-400">
+                <span aria-hidden="true" className="h-px w-6 bg-gradient-to-r from-amber-400 to-orange-500" />
+                {isBn ? 'আপনি এখানে একা নন' : 'You are not alone here'}
+              </span>
+            </div>
             <SafeWall
               isBn={isBn}
               memberNotes={testimonials.map((item: any) => ({

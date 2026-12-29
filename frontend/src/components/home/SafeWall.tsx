@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Heart, Pause, Play } from '@/lib/icons';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Heart } from '@/lib/icons';
 import { useTheme } from '@/context/ThemeContext';
 import { MascotAvatar } from '@/components/chat/ChatMascot';
 
@@ -30,61 +30,35 @@ const HUES = [0, 150, 95, 210, 300, 55, 250, 180, 120, 330];
 
 const FELT_KEY = 'pathway_wall_felt';
 
-const NoteCard: React.FC<{
-  note: WallNote;
-  hue: number;
-  isBn: boolean;
-  felt: boolean;
-  onFeel: (id: string) => void;
-  copy?: boolean;
-}> = ({ note, hue, isBn, felt, onFeel, copy = false }) => {
-  const [hearts, setHearts] = useState<number[]>([]);
-  const press = () => {
-    if (!felt) {
-      const stamp = Date.now();
-      setHearts([stamp, stamp + 1, stamp + 2, stamp + 3, stamp + 4]);
-      window.setTimeout(() => setHearts([]), 1100);
-    }
-    onFeel(note.id);
-  };
-  return (
-    <figure className="wall-card">
-      <span className="wall-face" style={{ filter: `hue-rotate(${hue}deg)` }}>
-        <MascotAvatar className="wall-face-svg" happy={felt} />
-      </span>
-      <blockquote className="wall-text">{note.text}</blockquote>
-      <figcaption className="wall-from">
-        <span className="wall-from-name">{note.from || (isBn ? 'পাথওয়ের কথা' : 'From Pathway')}</span>
-        {note.context && <span className="wall-from-context">{note.context}</span>}
-      </figcaption>
-      <button
-        type="button"
-        className={`wall-feel ${felt ? 'wall-feel-on' : ''}`}
-        aria-pressed={felt}
-        tabIndex={copy ? -1 : undefined}
-        onClick={press}
-      >
-        <Heart className="w-4 h-4" weight={felt ? 'fill' : 'regular'} />
-        <span>{isBn ? 'আমিও এটা অনুভব করি' : 'I feel this too'}</span>
-        {hearts.map((h, i) => (
-          <span key={h} className="wall-heart" style={{ ['--i' as string]: i }} aria-hidden="true">
-            <Heart className="w-3.5 h-3.5" weight="fill" />
-          </span>
-        ))}
-      </button>
-    </figure>
-  );
-};
+const ROTATE_MS = 7000;
 
 /**
- * A wall of short anonymous notes drifting in two rows, one each way.
- * Hovering, focusing or pressing Pause stops the drift. "I feel this too" is a
- * private mark kept on this device: it shows no counts.
+ * One short note at a time, large and centred, with a small character above it
+ * and a single "I feel this too" button below. It fades slowly to the next note;
+ * the dots and arrows let people move on their own, and hovering or focusing
+ * holds the current note. The heart is a private mark kept on this device: it
+ * shows no counts.
  */
 export const SafeWall: React.FC<{ isBn: boolean; memberNotes: WallNote[] }> = ({ isBn, memberNotes }) => {
   const { reducedMotion } = useTheme();
-  const [paused, setPaused] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [held, setHeld] = useState(false);
+  const [manual, setManual] = useState(false);
   const [felt, setFelt] = useState<string[]>([]);
+  const [hearts, setHearts] = useState<number[]>([]);
+  const heartTimer = useRef<number | undefined>(undefined);
+
+  const own: WallNote[] = PATHWAY_LINES.map((line, i) => ({ id: `pathway-${i}`, text: isBn ? line.bn : line.en }));
+  // Members' notes are spread between Pathway's own lines.
+  const notes: WallNote[] = [];
+  const members = [...memberNotes];
+  own.forEach((line, i) => {
+    if (i % 3 === 0 && members.length) notes.push(members.shift() as WallNote);
+    notes.push(line);
+  });
+  notes.push(...members);
+  const count = notes.length;
+  const current = notes[index % count];
 
   useEffect(() => {
     try {
@@ -93,11 +67,34 @@ export const SafeWall: React.FC<{ isBn: boolean; memberNotes: WallNote[] }> = ({
     } catch {
       /* ignore a broken saved value */
     }
+    return () => window.clearTimeout(heartTimer.current);
   }, []);
 
-  const toggleFeel = (id: string) => {
+  useEffect(() => {
+    const still = reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || held || count < 2) return;
+    const timer = window.setTimeout(() => {
+      setManual(false);
+      setIndex((i) => (i + 1) % count);
+    }, ROTATE_MS);
+    return () => window.clearTimeout(timer);
+  }, [index, held, reducedMotion, count]);
+
+  const go = (next: number) => {
+    setManual(true);
+    setIndex((next + count) % count);
+  };
+
+  const isFelt = felt.includes(current.id);
+  const toggleFeel = () => {
+    if (!isFelt) {
+      const stamp = Date.now();
+      setHearts([stamp, stamp + 1, stamp + 2, stamp + 3, stamp + 4]);
+      window.clearTimeout(heartTimer.current);
+      heartTimer.current = window.setTimeout(() => setHearts([]), 1100);
+    }
     setFelt((prev) => {
-      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      const next = prev.includes(current.id) ? prev.filter((x) => x !== current.id) : [...prev, current.id];
       try {
         localStorage.setItem(FELT_KEY, JSON.stringify(next));
       } catch {
@@ -107,41 +104,63 @@ export const SafeWall: React.FC<{ isBn: boolean; memberNotes: WallNote[] }> = ({
     });
   };
 
-  const own: WallNote[] = PATHWAY_LINES.map((line, i) => ({ id: `pathway-${i}`, text: isBn ? line.bn : line.en }));
-  // Spread members' notes between Pathway's lines, then deal the cards into two rows.
-  const all: WallNote[] = [];
-  const members = [...memberNotes];
-  own.forEach((line, i) => {
-    if (i % 3 === 0 && members.length) all.push(members.shift() as WallNote);
-    all.push(line);
-  });
-  all.push(...members);
-  const rows = [all.filter((_, i) => i % 2 === 0), all.filter((_, i) => i % 2 === 1)];
-
   return (
-    <div className={`wall ${paused ? 'wall-paused' : ''} ${reducedMotion ? 'wall-still' : ''}`}>
-      <div className="wall-bar">
-        <button type="button" className="wall-toggle" onClick={() => setPaused((p) => !p)} aria-pressed={paused}>
-          {paused ? <Play className="w-3.5 h-3.5" weight="fill" /> : <Pause className="w-3.5 h-3.5" weight="fill" />}
-          <span>{paused ? (isBn ? 'চালু করুন' : 'Play') : isBn ? 'থামান' : 'Pause'}</span>
-        </button>
+    <div
+      className="wall"
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+    >
+      <span className="wall-face" style={{ filter: `hue-rotate(${HUES[index % HUES.length]}deg)` }} aria-hidden="true">
+        <MascotAvatar className="wall-face-svg" happy={isFelt} />
+      </span>
+
+      {/* every note sits in the same cell, so the stage keeps the height of the longest one */}
+      <div className="wall-stage" aria-live={manual ? 'polite' : 'off'}>
+        {notes.map((note, i) => (
+          <figure key={note.id} className={`wall-note ${i === index ? 'wall-note-on' : ''}`} aria-hidden={i !== index}>
+            <blockquote className="wall-text font-display">{note.text}</blockquote>
+            <figcaption className="wall-from">
+              {note.from || (isBn ? 'পাথওয়ের কথা' : 'From Pathway')}
+              {note.context ? `, ${note.context}` : ''}
+            </figcaption>
+          </figure>
+        ))}
       </div>
-      {rows.map((row, r) => (
-        <div key={r} className="wall-row">
-          <div className={`wall-track ${r === 1 ? 'wall-track-back' : ''}`}>
-            {[false, true].map((copy) => (
-              <div key={String(copy)} className="wall-set" aria-hidden={copy || undefined}>
-                {row.map((note, i) => {
-                  const hue = HUES[(i * 2 + r) % HUES.length];
-                  return (
-                    <NoteCard key={note.id} note={note} hue={hue} isBn={isBn} felt={felt.includes(note.id)} onFeel={toggleFeel} copy={copy} />
-                  );
-                })}
-              </div>
+
+      <button type="button" className={`wall-feel ${isFelt ? 'wall-feel-on' : ''}`} aria-pressed={isFelt} onClick={toggleFeel}>
+        <Heart className="w-4 h-4" weight={isFelt ? 'fill' : 'regular'} />
+        <span>{isBn ? 'আমিও এটা অনুভব করি' : 'I feel this too'}</span>
+        {hearts.map((h, i) => (
+          <span key={h} className="wall-heart" style={{ ['--i' as string]: i }} aria-hidden="true">
+            <Heart className="w-3.5 h-3.5" weight="fill" />
+          </span>
+        ))}
+      </button>
+
+      {count > 1 && (
+        <div className="wall-nav">
+          <button type="button" className="wall-arrow" onClick={() => go(index - 1)} aria-label={isBn ? 'আগের কথা' : 'Previous note'}>
+            <ChevronLeft className="w-4 h-4" weight="bold" />
+          </button>
+          <div className="wall-dots">
+            {notes.map((note, i) => (
+              <button
+                key={note.id}
+                type="button"
+                className={`wall-dot ${i === index ? 'wall-dot-on' : ''}`}
+                onClick={() => go(i)}
+                aria-label={isBn ? `কথা ${i + 1}` : `Note ${i + 1} of ${count}`}
+                aria-current={i === index || undefined}
+              />
             ))}
           </div>
+          <button type="button" className="wall-arrow" onClick={() => go(index + 1)} aria-label={isBn ? 'পরের কথা' : 'Next note'}>
+            <ChevronRight className="w-4 h-4" weight="bold" />
+          </button>
         </div>
-      ))}
+      )}
     </div>
   );
 };
