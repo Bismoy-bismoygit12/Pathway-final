@@ -77,8 +77,8 @@ export const AdminLogin: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 space-y-6 shadow-2xl">
+    <div className="adm adm-login dark min-h-screen text-white flex items-center justify-center p-4">
+      <div className="adm-panel max-w-md w-full p-8 space-y-6 shadow-2xl">
         <div className="text-center space-y-2">
           <div className="w-12 h-12 rounded-2xl bg-blue-600/20 border border-blue-500/40 text-blue-400 mx-auto flex items-center justify-center">
             <Shield className="w-6 h-6" />

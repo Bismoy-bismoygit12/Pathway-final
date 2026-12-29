@@ -74,12 +74,12 @@ const AnalyticsContent: React.FC = () => {
             <div className="w-full h-64 min-h-[256px]">
               <ResponsiveContainer width="100%" height={256}>
                 <BarChart data={monthlySeries}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <CartesianGrid vertical={false} />
                   <XAxis dataKey="month" fontSize={11} />
                   <YAxis fontSize={11} allowDecimals={false} />
-                  <Tooltip />
-                  <Bar dataKey="patients" name="Patients" fill="#ea580c" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="doctors" name="Doctors" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                  <Tooltip cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+                  <Bar dataKey="patients" name="Patients" fill="#ff7a2f" radius={[6, 6, 6, 6]} maxBarSize={22} />
+                  <Bar dataKey="doctors" name="Doctors" fill="#ffffff" radius={[6, 6, 6, 6]} maxBarSize={22} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -94,12 +94,12 @@ const AnalyticsContent: React.FC = () => {
             <div className="w-full h-64 min-h-[256px]">
               <ResponsiveContainer width="100%" height={256}>
                 <AreaChart data={monthlySeries}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <CartesianGrid vertical={false} />
                   <XAxis dataKey="month" fontSize={11} />
                   <YAxis fontSize={11} allowDecimals={false} />
-                  <Tooltip />
-                  <Area type="monotone" dataKey="appointments" name="Appointments" stroke="#ea580c" fill="#ffedd5" />
-                  <Area type="monotone" dataKey="revenueBDT" name="Revenue (BDT)" stroke="#059669" fill="#d1fae5" />
+                  <Tooltip cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+                  <Area type="monotone" dataKey="appointments" name="Appointments" stroke="#ff7a2f" fill="#ff7a2f" fillOpacity={0.22} />
+                  <Area type="monotone" dataKey="revenueBDT" name="Revenue (BDT)" stroke="#ffffff" fill="#ffffff" fillOpacity={0.08} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
