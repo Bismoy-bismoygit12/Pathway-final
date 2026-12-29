@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from '@/lib/icons';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const CookieBanner: React.FC = () => {

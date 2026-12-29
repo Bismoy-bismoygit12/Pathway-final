@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useEffect, useState } from 'react';
-import { Upload, User } from 'lucide-react';
+import { Upload, User } from '@/lib/icons';
 import { api, resolveMediaUrl } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { FieldError, errorRing } from '../common/FieldError';

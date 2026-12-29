@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState, useRef } from 'react';
-import { Upload, Check, Camera } from 'lucide-react';
+import { Upload, Check, Camera } from '@/lib/icons';
 import avatars from '../../data/avatars.json';
 import { useLanguage } from '../../context/LanguageContext';
 

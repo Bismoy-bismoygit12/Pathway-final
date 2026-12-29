@@ -1,13 +1,15 @@
+'use client';
+
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ChevronLeft, ChevronRight, Play, Pause, Sparkles, Award } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play, Pause, Sparkles, Award } from '@/lib/icons';
 import { useLanguage } from '../../context/LanguageContext';
 import { resolveMediaUrl } from '../../services/api';
 
-import imgLab from '../../assets/images/pharma_microscope_lab_1794420573618.webp';
-import imgCapsules from '../../assets/images/pharma_capsules_tablets_1794420574939.webp';
-import imgVials from '../../assets/images/pharma_sterile_vials_1794420574478.webp';
-import imgScientist from '../../assets/images/pharma_scientist_research_1794420574894.webp';
-import imgSyrup from '../../assets/images/pharma_syrup_formulation_1794420612985.webp';
+import imgLabFile from '../../assets/images/pharma_microscope_lab_1794420573618.webp';
+import imgCapsulesFile from '../../assets/images/pharma_capsules_tablets_1794420574939.webp';
+import imgVialsFile from '../../assets/images/pharma_sterile_vials_1794420574478.webp';
+import imgScientistFile from '../../assets/images/pharma_scientist_research_1794420574894.webp';
+import imgSyrupFile from '../../assets/images/pharma_syrup_formulation_1794420612985.webp';
 
 export interface CarouselSlideInput {
   id: string;
@@ -27,6 +29,12 @@ export interface CarouselSlideInput {
   statLabelEn: string;
   statLabelBn: string;
 }
+
+const imgLab = imgLabFile.src;
+const imgCapsules = imgCapsulesFile.src;
+const imgVials = imgVialsFile.src;
+const imgScientist = imgScientistFile.src;
+const imgSyrup = imgSyrupFile.src;
 
 const FALLBACK_IMAGES = [imgLab, imgCapsules, imgVials, imgScientist, imgSyrup];
 

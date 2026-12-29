@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState, useRef, useEffect } from 'react';
-import { MessageSquareHeart, X, Send, RotateCcw } from 'lucide-react';
+import { MessageSquareHeart, X, Send, RotateCcw } from '@/lib/icons';
 import { useLanguage } from '../../context/LanguageContext';
 import {
   createInitialAssistantMessage,

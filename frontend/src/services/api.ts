@@ -1,6 +1,6 @@
 // Central API client with JWT token handling, FormData support, and timeout handling
 
-const DEFAULT_PROD_API_URL = 'https://pathway-final-production.up.railway.app/api';
+const DEFAULT_PROD_API_URL = 'https://pathwaybackend.wearm3s.com/api';
 
 function resolveApiBaseUrl(): string {
   // Runtime override from /config.js (lets a static host like cPanel change the API URL without a rebuild).
@@ -8,12 +8,12 @@ function resolveApiBaseUrl(): string {
     ? (window as unknown as { __PATHWAY_CONFIG__?: { API_BASE_URL?: string } }).__PATHWAY_CONFIG__?.API_BASE_URL
     : undefined;
   if (runtime && runtime.trim()) return runtime.trim().replace(/\/+$/, '');
-  const configured = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL;
+  const configured = process.env.NEXT_PUBLIC_API_BASE_URL;
   if (configured) return configured.replace(/\/+$/, '');
   if (typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname)) {
     return 'http://localhost:5000/api';
   }
-  return import.meta.env.PROD ? DEFAULT_PROD_API_URL : 'http://localhost:5000/api';
+  return process.env.NODE_ENV === 'production' ? DEFAULT_PROD_API_URL : 'http://localhost:5000/api';
 }
 
 const API_BASE_URL = resolveApiBaseUrl();

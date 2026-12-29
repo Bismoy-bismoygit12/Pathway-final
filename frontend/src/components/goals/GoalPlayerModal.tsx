@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { Play, Pause, RotateCcw, CheckCircle2, X, AlertCircle, Sparkles, Lightbulb, PenLine } from 'lucide-react';
+import { Play, Pause, RotateCcw, CheckCircle2, X, AlertCircle, Sparkles, Lightbulb, PenLine } from '@/lib/icons';
 import { Goal } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 

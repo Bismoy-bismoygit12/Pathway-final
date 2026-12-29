@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState } from 'react';
-import { NavLink, Link, Outlet } from 'react-router-dom';
+import { NavLink, Link } from '@/lib/router';
 import {
   LayoutDashboard,
   BarChart3,
@@ -18,7 +20,7 @@ import {
   Wallet,
   PlugZap,
   Inbox
-} from 'lucide-react';
+} from '@/lib/icons';
 import { useAuth } from '../../context/AuthContext';
 import { ErrorBoundary } from '../common/ErrorBoundary';
 
@@ -38,7 +40,7 @@ const ADMIN_NAV = [
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
-export const AdminLayout: React.FC = () => {
+export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { currentUser, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -124,7 +126,7 @@ export const AdminLayout: React.FC = () => {
 
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl">
           <ErrorBoundary fallbackTitle="An admin module failed to render safely">
-            <Outlet />
+            {children}
           </ErrorBoundary>
         </main>
       </div>

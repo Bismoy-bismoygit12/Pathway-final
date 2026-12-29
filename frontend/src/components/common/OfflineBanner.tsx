@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { WifiOff, PhoneCall } from 'lucide-react';
+import { WifiOff, PhoneCall } from '@/lib/icons';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const OfflineBanner: React.FC<{ onOpenEmergency: () => void }> = ({ onOpenEmergency }) => {

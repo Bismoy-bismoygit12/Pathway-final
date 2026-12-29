@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { Play, Pause, RotateCcw, Wind } from 'lucide-react';
+import { Play, Pause, RotateCcw, Wind } from '@/lib/icons';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const BreathingTool: React.FC = () => {

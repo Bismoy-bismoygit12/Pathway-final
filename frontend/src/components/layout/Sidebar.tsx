@@ -1,5 +1,7 @@
+'use client';
+
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink } from '@/lib/router';
 import {
   Sun,
   CheckCircle2,
@@ -15,7 +17,7 @@ import {
   Stethoscope,
   Clock,
   Brain
-} from 'lucide-react';
+} from '@/lib/icons';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 
@@ -47,13 +49,13 @@ export const Sidebar: React.FC = () => {
   const navItems = currentUser?.role === 'doctor' ? doctorItems : patientItems;
 
   return (
-    <aside className="hidden md:flex flex-col w-64 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 min-h-full p-4 space-y-6 transition-colors">
+    <div className="flex flex-col min-h-full space-y-5">
       {currentUser && (
-        <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/40 dark:to-indigo-950/20 border border-blue-100 dark:border-blue-900/40 rounded-2xl p-3.5">
-          <div className="text-xs font-bold text-blue-900 dark:text-blue-200 truncate">
+        <div className="lux-card !rounded-2xl p-3.5">
+          <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
             {currentUser.fullName || currentUser.nickname}
           </div>
-          <div className="text-[11px] text-blue-700 dark:text-blue-400 capitalize mt-0.5">
+          <div className="text-xs text-blue-700 dark:text-blue-400 capitalize mt-0.5">
             {currentUser.role} Portal
             {currentUser.role === 'doctor' && currentUser.approvalStatus
               ? ` • ${currentUser.approvalStatus}`
@@ -70,29 +72,36 @@ export const Sidebar: React.FC = () => {
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all ${
+                `side-link group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   isActive
-                    ? 'bg-gradient-to-r from-amber-100 to-orange-50 text-orange-800 border border-orange-300 dark:from-amber-500/20 dark:to-orange-600/10 dark:text-orange-300 dark:border-orange-500/40 font-semibold'
-                    : 'border border-transparent text-slate-600 dark:text-slate-300 hover:text-orange-700 dark:hover:text-orange-300 hover:bg-orange-50 dark:hover:bg-orange-500/10'
+                    ? 'side-link-active text-orange-900 dark:text-white font-semibold'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-900/[0.04] dark:hover:bg-white/[0.05]'
                 }`
               }
             >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{item.label}</span>
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    weight={isActive ? 'fill' : 'duotone'}
+                    className={`w-5 h-5 shrink-0 transition-transform duration-300 group-hover:scale-110 ${isActive ? 'text-blue-600 dark:text-blue-400' : ''}`}
+                  />
+                  <span>{item.label}</span>
+                </>
+              )}
             </NavLink>
           );
         })}
       </nav>
 
-      <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-auto">
+      <div className="pt-4 border-t border-slate-200/70 dark:border-white/[0.07] mt-auto">
         <NavLink
           to="/emergency"
-          className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100/60 transition"
+          className="flex items-center gap-2.5 px-3 py-3 rounded-xl text-sm font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-400/20 hover:bg-emerald-100 dark:hover:bg-emerald-500/15 transition"
         >
-          <LifeBuoy className="w-4 h-4 shrink-0" />
+          <LifeBuoy className="w-5 h-5 shrink-0" />
           <span>{t('app.getHelpNow')}</span>
         </NavLink>
       </div>
-    </aside>
+    </div>
   );
 };

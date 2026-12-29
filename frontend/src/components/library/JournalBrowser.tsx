@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, ExternalLink, Search, Loader2, X, Library as LibraryIcon, RefreshCw, Bookmark } from 'lucide-react';
+import { BookOpen, ExternalLink, Search, Loader2, X, Library as LibraryIcon, RefreshCw, Bookmark } from '@/lib/icons';
 import {
   FREE_JOURNALS,
   JOURNAL_TOPICS,

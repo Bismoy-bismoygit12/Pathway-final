@@ -1,3 +1,5 @@
+'use client';
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { NotificationItem, NotificationSettings } from '../types';
 import { api } from '../services/api';

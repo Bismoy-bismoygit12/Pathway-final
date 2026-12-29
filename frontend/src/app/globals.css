@@ -1,0 +1,882 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Sunrise Glow theme: brand palette remapped to warm orange, dark neutrals to deep black */
+@theme {
+  --font-sans: var(--font-body-face), var(--font-bn-face), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-display-face), var(--font-body-face), var(--font-bn-face), sans-serif;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --color-blue-50: #fff7ed;
+  --color-blue-100: #ffedd5;
+  --color-blue-200: #fed7aa;
+  --color-blue-300: #fdba74;
+  --color-blue-400: #fb923c;
+  --color-blue-500: #f97316;
+  --color-blue-600: #ea580c;
+  --color-blue-700: #c2410c;
+  --color-blue-800: #9a3412;
+  --color-blue-900: #7c2d12;
+  --color-blue-950: #431407;
+
+  --color-indigo-50: #fff7ed;
+  --color-indigo-100: #ffedd5;
+  --color-indigo-200: #fed7aa;
+  --color-indigo-300: #fdba74;
+  --color-indigo-400: #fb923c;
+  --color-indigo-500: #f97316;
+  --color-indigo-600: #ea580c;
+  --color-indigo-700: #c2410c;
+  --color-indigo-800: #9a3412;
+  --color-indigo-900: #7c2d12;
+  --color-indigo-950: #431407;
+
+  --color-sky-50: #fffbeb;
+  --color-sky-100: #fef3c7;
+  --color-sky-200: #fde68a;
+  --color-sky-300: #fcd34d;
+  --color-sky-400: #fbbf24;
+  --color-sky-500: #f59e0b;
+  --color-sky-600: #d97706;
+  --color-sky-700: #b45309;
+  --color-sky-800: #92400e;
+  --color-sky-900: #78350f;
+  --color-sky-950: #451a03;
+
+  --color-cyan-400: #fbbf24;
+
+  --color-slate-50: #fffbf7;
+  --color-slate-100: #f7efe7;
+  --color-slate-200: #eee2d6;
+  --color-slate-300: #dccbbb;
+  --color-slate-400: #a8a29e;
+  --color-slate-500: #78716c;
+  --color-slate-600: #57534e;
+  --color-slate-700: #3a3430;
+  --color-slate-800: #24201d;
+  --color-slate-900: #121010;
+  --color-slate-950: #050505;
+
+  --color-stone-50: #fffbf7;
+  --color-stone-100: #f7efe7;
+  --color-stone-200: #eee2d6;
+  --color-stone-300: #dccbbb;
+  --color-stone-700: #3a3430;
+  --color-stone-800: #24201d;
+  --color-stone-850: #1a1715;
+  --color-stone-900: #121010;
+  --color-stone-950: #050505;
+}
+
+@layer base {
+  :root {
+    /* Brand palette, taken from the logo: the sun, its spark, and the path. */
+    --brand-sun: #f97316;
+    --brand-spark: #fbbf24;
+    --brand-ember: #c2410c;
+    --brand-night: #0b0908;
+    --brand-paper: #fffbf7;
+
+    --color-primary: #ea580c;
+    --color-primary-hover: #c2410c;
+    --color-accent: #f59e0b;
+    --color-bg-light: var(--brand-paper);
+    --color-surface-light: #ffffff;
+    --color-border-light: #eee2d6;
+  }
+
+  html, body {
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: 'ss01', 'cv11';
+    text-rendering: optimizeLegibility;
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-bg-light);
+    color: #1c1917;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  html.dark body {
+    background-color: #000000;
+    color: #f8fafc;
+  }
+
+  /* Bangla mode: body and every Tailwind font-sans element read --font-sans,
+     so swap it here. Inter stays first for Latin text; Bengali glyphs (which
+     Inter lacks) come from Noto Sans Bengali instead of a random system font. */
+  html[lang="bn"] {
+    font-family: var(--font-sans);
+  }
+  /* Bangla headings read better in the Bengali face than in the Latin display face. */
+  html[lang="bn"] :is(h1, h2, h3, .font-display) {
+    font-family: var(--font-sans);
+  }
+
+  /* Letter-spacing pulls Bengali conjuncts and vowel signs apart or onto
+     neighbouring letters, so drop it in Bangla mode. */
+  html[lang="bn"] body * {
+    letter-spacing: normal !important;
+  }
+
+  /* Large Tailwind text sizes ship with ~1.1 line-height, too tight once a
+     Bangla heading wraps onto a second line. */
+  html[lang="bn"] :is([class*="text-3xl"], [class*="text-4xl"], [class*="text-5xl"], [class*="text-6xl"], [class*="text-7xl"]) {
+    line-height: 1.3 !important;
+  }
+
+  /* Bengali vowel signs sit above and below the letter, so tight leading makes
+     lines collide. Give tight-leading text enough room in Bangla mode. */
+  html[lang="bn"] :is(.leading-none, .leading-tight, .leading-snug, [class*="leading-[1"]) {
+    line-height: 1.4 !important;
+  }
+
+  /* Let fields shrink inside flex rows on small screens */
+  input, textarea, select {
+    min-width: 0;
+  }
+
+  /* Ensure all form inputs, textareas, and selects always display typed text clearly */
+  input, textarea, select {
+    color: #1c1917 !important;
+    caret-color: #ea580c !important;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #94a3b8 !important;
+    opacity: 1 !important;
+  }
+
+  .dark input,
+  .dark textarea,
+  .dark select,
+  html.dark input,
+  html.dark textarea,
+  html.dark select {
+    color: #f8fafc !important;
+    caret-color: #fb923c !important;
+  }
+
+  .dark input::placeholder,
+  .dark textarea::placeholder,
+  html.dark input::placeholder,
+  html.dark textarea::placeholder {
+    color: #64748b !important;
+    opacity: 1 !important;
+  }
+}
+
+/* Custom Clinical Glassmorphism & Card Elevation */
+.pharma-card-shadow {
+  box-shadow: 0 4px 20px -2px rgba(194, 65, 12, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+}
+
+.dark .pharma-card-shadow {
+  box-shadow: 0 4px 25px -2px rgba(0, 0, 0, 0.4), 0 0 15px rgba(249, 115, 22, 0.12);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #e7d5c5;
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #3a3430;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #fdba74;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #9a3412;
+}
+
+/* Reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.reduced-motion *,
+.reduced-motion ::before,
+.reduced-motion ::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Print friendly styles */
+@media print {
+  header, footer, nav, .no-print, button:not(.print-include) {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 12pt;
+  }
+  .print-card {
+    border: 1px solid #ccc !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+  }
+}
+
+/* Phones: stop iOS zooming in when a small form field gets focus */
+@media (max-width: 767px) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* Phones and tablets: tables marked "rtable" turn into one labelled card per row */
+@media (max-width: 1023px) {
+  table.rtable,
+  table.rtable tbody,
+  table.rtable tr,
+  table.rtable td {
+    display: block;
+    width: 100%;
+  }
+
+  table.rtable thead {
+    display: none;
+  }
+
+  table.rtable tbody tr {
+    padding: 0.5rem 0.25rem;
+  }
+
+  table.rtable td {
+    text-align: left !important;
+    padding: 0.375rem 0.75rem !important;
+    overflow-wrap: anywhere;
+    white-space: normal !important;
+  }
+
+  table.rtable td[data-label] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.375rem 0.5rem;
+  }
+
+  table.rtable td[data-label]::before {
+    content: attr(data-label);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #64748b;
+    padding-top: 0.15rem;
+    overflow-wrap: normal;
+    flex: 0 0 30%;
+    max-width: 7.5rem;
+  }
+
+  table.rtable td[data-label] > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Sunrise Glow helpers */
+.glow-tile {
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.glow-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px -16px rgba(234, 88, 12, 0.45);
+}
+
+/* ---------- Calm motion system ---------- */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes glow-drift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.6); }
+  70% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes flame-flicker {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.12) rotate(-4deg); }
+}
+@keyframes soft-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.45); }
+  50% { box-shadow: 0 0 0 8px rgba(249, 115, 22, 0); }
+}
+@keyframes fill-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.page-enter {
+  animation: page-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Sections fade up as they scroll into view (added by ScrollReveal) */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/* Gentle press feedback on every button */
+button {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter;
+  transition-duration: 0.18s;
+}
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* Hero slowly shifts its warm light */
+.glow-hero {
+  background: linear-gradient(120deg, #fbbf24 0%, #f59e0b 20%, #ea580c 55%, #9a3412 85%, #7c2d12 100%);
+  background-size: 200% 200%;
+  animation: glow-drift 14s ease-in-out infinite alternate;
+}
+
+.anim-pop {
+  animation: pop-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.anim-flame {
+  display: inline-block;
+  transform-origin: 50% 80%;
+  animation: flame-flicker 2.4s ease-in-out infinite;
+}
+.anim-pulse {
+  animation: soft-pulse 2.6s ease-out infinite;
+}
+.anim-rise {
+  animation: page-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anim-fill {
+  transform-origin: left center;
+  animation: fill-grow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
+}
+.reduced-motion .reveal { opacity: 1; transform: none; }
+
+/* ---------- Homepage hero backdrop: fireflies ---------- */
+@keyframes firefly-rise {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+  15% { opacity: 0.9; }
+  50% { transform: translate(var(--sway, 20px), -45vh) scale(1); opacity: 0.7; }
+  85% { opacity: 0.5; }
+  100% { transform: translate(0, -90vh) scale(0.5); opacity: 0; }
+}
+
+.hero-firefly {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fde68a 0%, #fb923c 45%, rgba(249, 115, 22, 0) 70%);
+  box-shadow: 0 0 10px 2px rgba(249, 115, 22, 0.45);
+  opacity: 0;
+  animation-name: firefly-rise;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+html:not(.dark) .hero-firefly {
+  box-shadow: 0 0 8px 1px rgba(234, 88, 12, 0.35);
+}
+
+
+/* Phones: fewer fireflies, lighter work */
+@media (max-width: 640px) {
+  .hero-firefly:nth-child(2n) { display: none; }
+}
+
+/* Reduced motion: no moving lights */
+@media (prefers-reduced-motion: reduce) {
+  .hero-firefly { display: none; }
+}
+.reduced-motion .hero-firefly { display: none; }
+
+/* ---------- Homepage hero: mouse-interactive motion ---------- */
+@keyframes hero-word-in {
+  from { opacity: 0; transform: translateY(0.45em); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes hero-ring {
+  0% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.45); }
+  70%, 100% { box-shadow: 0 0 0 12px rgba(249, 115, 22, 0); }
+}
+
+/* Headline words fade up one by one */
+.hero-word {
+  display: inline-block;
+  animation: hero-word-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hero-fade {
+  animation: page-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+}
+.hero-fade-late { animation-delay: 0.65s; }
+.hero-trust {
+  animation: pop-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Buttons */
+.hero-cta-primary {
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.2s ease;
+}
+.hero-cta-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px -10px rgba(249, 115, 22, 0.75);
+}
+.hero-cta-help {
+  animation: hero-ring 2.4s ease-out 1.6s infinite;
+}
+.hero-cta-help:hover { animation-play-state: paused; }
+
+/* Orange glow that follows the mouse */
+.hero-cursor-glow {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  background: radial-gradient(
+    520px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(249, 115, 22, 0.32),
+    rgba(249, 115, 22, 0.10) 40%,
+    transparent 70%
+  );
+}
+.hero-interactive.hero-hovering .hero-cursor-glow { opacity: 1; }
+html:not(.dark) .hero-cursor-glow {
+  background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 50%), rgba(249, 115, 22, 0.14), transparent 65%);
+}
+
+/* Fireflies drift opposite to the mouse (depth) */
+.hero-parallax-far {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hero-interactive .hero-parallax-far {
+  transform: translate3d(calc(var(--tx, 0) * -18px), calc(var(--ty, 0) * -12px), 0);
+}
+
+/* Carousel card tilts toward the mouse, badges float above it */
+.hero-tilt-wrap { perspective: 1200px; }
+.hero-tilt {
+  position: relative;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.hero-interactive .hero-tilt {
+  transform: rotateY(calc(var(--tx, 0) * 7deg)) rotateX(calc(var(--ty, 0) * -5deg));
+}
+.hero-tilt-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.5rem;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: radial-gradient(
+    400px circle at calc(50% + var(--tx, 0) * 50%) calc(50% + var(--ty, 0) * 50%),
+    rgba(255, 255, 255, 0.16),
+    transparent 60%
+  );
+  z-index: 30;
+}
+.hero-interactive.hero-hovering .hero-tilt-shine { opacity: 1; }
+.hero-parallax-near {
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hero-interactive .hero-parallax-near {
+  transform: translate3d(calc(var(--tx, 0) * 10px), calc(var(--ty, 0) * 8px), 0);
+}
+
+/* Reduced motion: OS setting skips the intro animations; the site's own
+   Reduced motion toggle also turns off the mouse effects (see useHeroPointer). */
+@media (prefers-reduced-motion: reduce) {
+  .hero-word, .hero-fade, .hero-trust, .hero-cta-help { animation: none !important; }
+}
+.reduced-motion .hero-word,
+.reduced-motion .hero-fade,
+.reduced-motion .hero-trust,
+.reduced-motion .hero-cta-help { animation: none !important; }
+.reduced-motion .hero-cursor-glow,
+.reduced-motion .hero-tilt-shine { display: none; }
+
+
+/* =====================================================================
+   Pathway design system (Next.js rebuild)
+   Colors come from the logo: sun orange, spark amber, a path in ink/white.
+   ===================================================================== */
+
+@layer base {
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+
+  ::selection {
+    background: rgba(249, 115, 22, 0.28);
+    color: inherit;
+  }
+
+  /* One clear keyboard focus style everywhere */
+  :focus-visible {
+    outline: 2px solid var(--brand-sun);
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+  input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: none;
+  }
+
+  /* Fields: calm by default, a warm halo when active */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select {
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
+  textarea:focus,
+  select:focus {
+    border-color: var(--brand-sun);
+    box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.16);
+  }
+  input[type="checkbox"], input[type="radio"], input[type="range"] {
+    accent-color: var(--brand-sun);
+  }
+
+  /* Primary actions: every solid brand button gets the sunrise gradient and a soft glow */
+  :is(a, button)[class*="bg-blue-7"]:not([class*="hover:bg-blue-7"]):not([class*="/"]),
+  :is(a, button)[class*="bg-blue-6"][class*="text-white"]:not([class*="/"]) {
+    background-image: linear-gradient(135deg, #fb923c 0%, #ea580c 48%, #c2410c 100%);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 8px 22px -10px rgba(234, 88, 12, 0.75);
+    transition: transform 0.2s var(--ease-out-soft), box-shadow 0.2s ease, filter 0.2s ease;
+  }
+  :is(a, button)[class*="bg-blue-7"]:not(:disabled):hover,
+  :is(a, button)[class*="bg-blue-6"][class*="text-white"]:not(:disabled):hover {
+    filter: brightness(1.07);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 12px 28px -10px rgba(234, 88, 12, 0.9);
+  }
+  :is(a, button):disabled {
+    background-image: none;
+    box-shadow: none;
+  }
+
+  /* Cards in dark mode catch a little light on their top edge */
+  .dark :is(.rounded-2xl, .rounded-3xl)[class*="border"][class*="dark:bg-slate-900"] {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 38%);
+  }
+}
+
+/* Page canvas: night sky with the logo's sunrise glowing from the top corner */
+.app-canvas {
+  background-color: var(--brand-paper);
+  background-image:
+    radial-gradient(900px 520px at 88% -8%, rgba(251, 191, 36, 0.16), transparent 62%),
+    radial-gradient(700px 420px at 4% 0%, rgba(249, 115, 22, 0.07), transparent 60%);
+  background-attachment: fixed;
+}
+.dark .app-canvas {
+  background-color: var(--brand-night);
+  background-image:
+    radial-gradient(1000px 560px at 88% -10%, rgba(249, 115, 22, 0.17), transparent 62%),
+    radial-gradient(760px 460px at 0% 4%, rgba(251, 191, 36, 0.05), transparent 60%);
+}
+
+/* Glass surfaces (header, sidebar, floating bars) */
+.glass {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: saturate(160%) blur(18px);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
+}
+.dark .glass {
+  background: rgba(14, 12, 11, 0.68);
+}
+
+/* Premium card: hairline border, top light, lift on hover */
+.lux-card {
+  position: relative;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(120, 90, 60, 0.14);
+  background: linear-gradient(180deg, #ffffff, #fffaf5);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 18px 40px -28px rgba(124, 45, 18, 0.35);
+  transition: transform 0.35s var(--ease-out-soft), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+.dark .lux-card {
+  border-color: rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 24px 48px -32px rgba(0, 0, 0, 0.9);
+}
+.lux-card-hover:hover {
+  transform: translateY(-4px);
+  border-color: rgba(249, 115, 22, 0.45);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 28px 56px -30px rgba(234, 88, 12, 0.55);
+}
+
+/* Icon tile used across cards */
+.icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1rem;
+  color: #c2410c;
+  background: linear-gradient(140deg, #ffedd5, #fed7aa);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 6px 16px -8px rgba(234, 88, 12, 0.5);
+}
+.dark .icon-tile {
+  color: #fdba74;
+  background: linear-gradient(140deg, rgba(249, 115, 22, 0.26), rgba(251, 191, 36, 0.08));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1) inset, 0 0 0 1px rgba(249, 115, 22, 0.22);
+}
+
+/* Brand gradient text for the second line of big headlines */
+.text-sunrise {
+  background: linear-gradient(100deg, #fbbf24 0%, #fb923c 38%, #ea580c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Nav link underline that slides in */
+.nav-link {
+  position: relative;
+}
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.3rem;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--brand-spark), var(--brand-sun));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--ease-out-soft);
+}
+.nav-link:hover::after,
+.nav-link[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* Menus and popovers open with a small rise */
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.menu-in {
+  animation: menu-in 0.2s var(--ease-out-soft) both;
+  transform-origin: top right;
+}
+
+/* Loader: the logo breathes */
+@keyframes loader-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.75; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+.loader-breathe { animation: loader-breathe 1.4s ease-in-out infinite; }
+
+/* ---------- Opening logo animation ---------- */
+.intro-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-night);
+  overflow: hidden;
+  transition: opacity 0.5s ease, transform 0.55s var(--ease-out-soft);
+}
+.intro-splash-leave {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+.intro-glow {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(249, 115, 22, 0.34), rgba(251, 191, 36, 0.08) 38%, transparent 62%);
+  opacity: 0;
+  transform: translateY(18%) scale(0.6);
+  animation: intro-glow 1.5s var(--ease-out-soft) 0.35s both;
+}
+.intro-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: intro-draw 0.95s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both;
+}
+.intro-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: intro-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.85s both;
+}
+.intro-sun {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: intro-sunrise 0.75s cubic-bezier(0.34, 1.4, 0.64, 1) 0.7s both;
+}
+.intro-word {
+  animation: intro-word 0.6s var(--ease-out-soft) 1s both;
+}
+@keyframes intro-draw { to { stroke-dashoffset: 0; } }
+@keyframes intro-pop {
+  from { opacity: 0; transform: scale(0); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes intro-sunrise {
+  from { opacity: 0; transform: translateY(14px) scale(0.3); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes intro-glow {
+  to { opacity: 1; transform: none; }
+}
+@keyframes intro-word {
+  from { opacity: 0; transform: translateY(10px); letter-spacing: 0.12em; }
+  to { opacity: 1; transform: none; letter-spacing: -0.02em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-splash { display: none; }
+}
+
+
+/* ---------- Home ---------- */
+.hero-trail-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: intro-draw 2.4s cubic-bezier(0.65, 0, 0.35, 1) 0.3s both;
+}
+html:not(.dark) .hero-trail { opacity: 0.75; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-trail-path { animation: none; stroke-dashoffset: 0; }
+}
+.reduced-motion .hero-trail-path { animation: none; stroke-dashoffset: 0; }
+
+.metrics-band {
+  background:
+    radial-gradient(600px 260px at 12% 0%, rgba(251, 191, 36, 0.55), transparent 65%),
+    linear-gradient(120deg, #ea580c 0%, #c2410c 55%, #7c2d12 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 30px 60px -34px rgba(234, 88, 12, 0.8);
+}
+
+/* Steps joined by one line */
+.step-node {
+  background: linear-gradient(135deg, #fbbf24, #ea580c);
+  box-shadow: 0 0 0 6px rgba(249, 115, 22, 0.14), 0 10px 22px -8px rgba(234, 88, 12, 0.8);
+  z-index: 1;
+}
+.steps-path::before {
+  content: '';
+  position: absolute;
+  left: 1.375rem;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #fbbf24, #f97316 60%, rgba(249, 115, 22, 0));
+  opacity: 0.55;
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .steps-path::before { display: none; }
+}
+@media (min-width: 1024px) {
+  .steps-path::before {
+    left: 0;
+    right: 12%;
+    top: 1.375rem;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+    transform: translateY(-50%);
+    background: linear-gradient(90deg, #fbbf24, #f97316 70%, rgba(249, 115, 22, 0));
+  }
+}
+
+/* Closing panel: the sun coming up */
+.cta-sunrise {
+  background:
+    radial-gradient(60% 90% at 50% 118%, #fbbf24 0%, #f97316 28%, rgba(194, 65, 12, 0.55) 52%, transparent 74%),
+    linear-gradient(180deg, #17100c 0%, #2a1309 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 40px 80px -40px rgba(234, 88, 12, 0.6);
+}
+
+
+/* ---------- Shell ---------- */
+/* Logo: on hover the sun lifts a little, like the intro */
+.logo-live circle:first-of-type {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.group:hover .logo-live circle:first-of-type {
+  transform: translateY(-2px) scale(1.15);
+}
+
+.help-pill {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 8px 20px -10px rgba(5, 150, 105, 0.9);
+}
+
+/* Portal sidebar */
+.side-link { position: relative; }
+.side-link-active {
+  background: linear-gradient(90deg, rgba(249, 115, 22, 0.16), rgba(249, 115, 22, 0.03));
+}
+.side-link-active::before {
+  content: '';
+  position: absolute;
+  left: -1rem;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--brand-spark), var(--brand-sun));
+}
+
+/* Mobile menu slides open, items follow one by one */
+.mobile-menu { animation: menu-in 0.25s var(--ease-out-soft) both; transform-origin: top center; }
+.mobile-menu-item { animation: page-in 0.35s var(--ease-out-soft) both; }
+
+/* Headline words animate one by one, so each word carries the gradient itself */
+.text-sunrise .hero-word {
+  background: linear-gradient(100deg, #fbbf24 0%, #fb923c 38%, #ea580c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 0.08em;
+}
+.hero-trail { opacity: 0.6; }

@@ -126,12 +126,15 @@ async function syncFromOtherTab() {
   }
 }
 
-window.addEventListener('storage', (e) => {
-  if (vault && e.key === vault.storageKey) syncFromOtherTab();
-});
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') syncFromOtherTab();
-});
+// Browser only: Next.js also loads this module on the server while building.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (vault && e.key === vault.storageKey) syncFromOtherTab();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') syncFromOtherTab();
+  });
+}
 
 // ---------------------------------------------------------------- Data saved before encryption
 const legacyKeys = (userId: string): Record<VaultName, string> => ({
