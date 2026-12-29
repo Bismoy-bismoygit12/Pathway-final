@@ -2145,6 +2145,9 @@ html:not(.dark) .hero-trail { opacity: 0.75; }
   border: 0;
   padding: 0;
   -webkit-tap-highlight-color: transparent;
+  /* sits above the cookie bar while that bar is showing */
+  margin-bottom: var(--cookie-bar-h, 0px);
+  transition: margin-bottom 0.45s var(--ease-out-soft);
 }
 @media (min-width: 640px) { .mascot { width: 5.4rem; } }
 .mascot:focus-visible { outline: 2px solid #cbbaf8; outline-offset: 4px; border-radius: 1.5rem; }
