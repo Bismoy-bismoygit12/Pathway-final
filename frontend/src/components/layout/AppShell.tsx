@@ -30,6 +30,8 @@ const PORTAL_PATHS = [
   '/notifications',
   '/community',
   '/relapse-support',
+  '/chat',
+  '/library',
 ];
 
 /** Frame around every screen: header, portal sidebar, footer and the floating helpers. */
