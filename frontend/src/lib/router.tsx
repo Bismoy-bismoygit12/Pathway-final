@@ -73,8 +73,12 @@ export function useParams<T extends Record<string, string | undefined> = Record<
     // Static (cPanel) build: every id is served by one placeholder page, so the
     // route says "_" and the real value is the last part of the address.
     if (process.env.NEXT_PUBLIC_STATIC_EXPORT === '1') {
-      const path = typeof window !== 'undefined' ? window.location.pathname : pathname;
-      const last = path.split('/').filter(Boolean).pop() || '';
+      // The router's own path is right during in-app navigation (the address bar
+      // updates a moment later); on a fresh load it can still say "_".
+      let last = pathname.split('/').filter(Boolean).pop() || '';
+      if ((!last || last === '_') && typeof window !== 'undefined') {
+        last = window.location.pathname.split('/').filter(Boolean).pop() || '';
+      }
       Object.keys(params || {}).forEach((key) => {
         try {
           out[key] = decodeURIComponent(last);
