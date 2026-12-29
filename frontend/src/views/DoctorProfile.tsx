@@ -8,12 +8,9 @@ import {
   MapPin,
   ShieldCheck,
   AlertCircle,
-  User,
-  FileText,
   Stethoscope,
   Heart,
   Lock,
-  LifeBuoy,
   ArrowRight,
   ArrowLeft,
   Globe,
@@ -94,13 +91,6 @@ export const DoctorProfile: React.FC = () => {
     { value: `${languages.length || 1}`, unit: '', label: isBn ? 'ভাষা' : languages.length === 1 ? 'Language' : 'Languages', dot: '#f87171' },
   ];
 
-  const rail = [
-    { href: '#profile', icon: User, label: isBn ? 'প্রোফাইল' : 'Profile', active: true },
-    { href: '#book', icon: Calendar, label: isBn ? 'বুকিং' : 'Booking' },
-    { href: '#about', icon: FileText, label: isBn ? 'সম্পর্কে' : 'About' },
-    { href: '#clinic', icon: Building2, label: isBn ? 'চেম্বার' : 'Clinic' },
-  ];
-
   const rows = [
     {
       icon: Stethoscope,
@@ -130,22 +120,6 @@ export const DoctorProfile: React.FC = () => {
 
   return (
     <div className="dark glass-shell no-reveal max-w-6xl mx-auto">
-      <aside className="glass-rail" aria-label={isBn ? 'পেজের অংশ' : 'Page sections'}>
-        <Link to="/doctors" aria-label={isBn ? 'সব ডাক্তার' : 'All psychiatrists'} className="glass-rail-btn text-white">
-          <ArrowLeft weight="bold" className="w-[18px] h-[18px]" />
-        </Link>
-        <nav className="mt-6 flex flex-col gap-2.5">
-          {rail.map((item) => (
-            <a key={item.href} href={item.href} aria-label={item.label} title={item.label} className={`glass-rail-btn ${item.active ? 'glass-rail-btn-active' : ''}`}>
-              <item.icon weight="regular" className="w-[18px] h-[18px]" />
-            </a>
-          ))}
-        </nav>
-        <Link to="/emergency" aria-label={t('app.getHelpNow')} title={t('app.getHelpNow')} className="glass-rail-btn mt-auto">
-          <LifeBuoy weight="regular" className="w-[18px] h-[18px]" />
-        </Link>
-      </aside>
-
       <div className="min-w-0 flex-1 space-y-4 sm:space-y-5">
         <header className="flex items-center justify-between gap-4 px-1 pt-1">
           <div className="flex items-center gap-3 min-w-0">
