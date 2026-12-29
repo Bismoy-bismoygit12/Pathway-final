@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { MascotAccessory, paletteFor } from './mascotLook';
 
 export type MascotPose = 'idle' | 'look-left' | 'look-right' | 'sleepy' | 'wave';
 
@@ -16,7 +17,9 @@ export const ChatMascot: React.FC<{
   isBn: boolean;
   reducedMotion: boolean;
   className?: string;
-}> = ({ onOpen, isBn, reducedMotion, className = '' }) => {
+  look?: { color?: string; accessory?: string };
+}> = ({ onOpen, isBn, reducedMotion, className = '', look }) => {
+  const palette = paletteFor(look?.color);
   const [pose, setPose] = useState<MascotPose>('idle');
   const [bubble, setBubble] = useState(false);
   const hovering = useRef(false);
@@ -94,15 +97,15 @@ export const ChatMascot: React.FC<{
         <svg viewBox="0 0 120 124" className="mascot-svg" aria-hidden="true">
           <defs>
             <radialGradient id="mascotBody" cx="38%" cy="22%" r="85%">
-              <stop offset="0%" stopColor="#ece2ff" />
-              <stop offset="38%" stopColor="#cbbaf8" />
-              <stop offset="78%" stopColor="#ab95ea" />
-              <stop offset="100%" stopColor="#9379d8" />
+              <stop offset="0%" stopColor={palette.body[0]} />
+              <stop offset="38%" stopColor={palette.body[1]} />
+              <stop offset="78%" stopColor={palette.body[2]} />
+              <stop offset="100%" stopColor={palette.body[3]} />
             </radialGradient>
             <radialGradient id="mascotArm" cx="35%" cy="25%" r="80%">
-              <stop offset="0%" stopColor="#e6dbff" />
-              <stop offset="60%" stopColor="#bca8f3" />
-              <stop offset="100%" stopColor="#9f88e2" />
+              <stop offset="0%" stopColor={palette.arm[0]} />
+              <stop offset="60%" stopColor={palette.arm[1]} />
+              <stop offset="100%" stopColor={palette.arm[2]} />
             </radialGradient>
             <filter id="mascotSoft" x="-20%" y="-20%" width="140%" height="140%">
               <feGaussianBlur stdDeviation="2.2" />
@@ -117,7 +120,7 @@ export const ChatMascot: React.FC<{
               fill="url(#mascotBody)"
             />
             {/* soft shade under the arms and along the hem */}
-            <path d="M24 84 C40 96 82 96 98 82 L98 90 C80 100 42 100 24 92 Z" fill="#7f64c9" opacity="0.22" filter="url(#mascotSoft)" />
+            <path d="M24 84 C40 96 82 96 98 82 L98 90 C80 100 42 100 24 92 Z" fill={palette.shade} opacity="0.22" filter="url(#mascotSoft)" />
 
             <g className="mascot-face">
               <g className="mascot-eyes">
@@ -141,15 +144,18 @@ export const ChatMascot: React.FC<{
               </g>
             </g>
 
+            {look?.accessory !== 'lantern' && <MascotAccessory kind={look?.accessory} />}
+
             <g className="mascot-arm-left">
               <ellipse cx="26" cy="79" rx="13" ry="10" fill="url(#mascotArm)" transform="rotate(-32 26 79)" />
             </g>
             <g className="mascot-arm-right">
               <ellipse cx="97" cy="73" rx="10.5" ry="12.5" fill="url(#mascotArm)" transform="rotate(18 97 73)" />
             </g>
+            {look?.accessory === 'lantern' && <MascotAccessory kind="lantern" />}
           </g>
 
-          <g className="mascot-sparks" stroke="#cbbaf8" strokeWidth="3" strokeLinecap="round">
+          <g className="mascot-sparks" stroke={palette.body[1]} strokeWidth="3" strokeLinecap="round">
             <path d="M108 22 L111 14" />
             <path d="M113 30 L119 26" />
           </g>
@@ -162,21 +168,27 @@ export const ChatMascot: React.FC<{
 };
 
 /** A still, small version of the companion for the chat header and beside its messages. */
-export const MascotAvatar: React.FC<{ className?: string; happy?: boolean }> = ({ className = '', happy = false }) => {
+export const MascotAvatar: React.FC<{
+  className?: string;
+  happy?: boolean;
+  look?: { color?: string; accessory?: string };
+}> = ({ className = '', happy = false, look }) => {
   const id = useId().replace(/:/g, '');
+  const palette = paletteFor(look?.color);
+  const tall = look?.accessory === 'lantern';
   return (
-    <svg viewBox="10 4 100 104" className={className} aria-hidden="true">
+    <svg viewBox={tall ? '2 -4 112 120' : '10 -4 100 112'} className={className} aria-hidden="true">
       <defs>
         <radialGradient id={`${id}b`} cx="38%" cy="22%" r="85%">
-          <stop offset="0%" stopColor="#ece2ff" />
-          <stop offset="38%" stopColor="#cbbaf8" />
-          <stop offset="78%" stopColor="#ab95ea" />
-          <stop offset="100%" stopColor="#9379d8" />
+          <stop offset="0%" stopColor={palette.body[0]} />
+          <stop offset="38%" stopColor={palette.body[1]} />
+          <stop offset="78%" stopColor={palette.body[2]} />
+          <stop offset="100%" stopColor={palette.body[3]} />
         </radialGradient>
         <radialGradient id={`${id}a`} cx="35%" cy="25%" r="80%">
-          <stop offset="0%" stopColor="#e6dbff" />
-          <stop offset="60%" stopColor="#bca8f3" />
-          <stop offset="100%" stopColor="#9f88e2" />
+          <stop offset="0%" stopColor={palette.arm[0]} />
+          <stop offset="60%" stopColor={palette.arm[1]} />
+          <stop offset="100%" stopColor={palette.arm[2]} />
         </radialGradient>
       </defs>
       <path
@@ -195,8 +207,10 @@ export const MascotAvatar: React.FC<{ className?: string; happy?: boolean }> = (
       ) : (
         <path d="M57 63 Q63 70 70 60" fill="none" stroke="#2b1a22" strokeWidth="2.8" strokeLinecap="round" />
       )}
+      {!tall && <MascotAccessory kind={look?.accessory} />}
       <ellipse cx="26" cy="79" rx="13" ry="10" fill={`url(#${id}a)`} transform="rotate(-32 26 79)" />
       <ellipse cx="97" cy="73" rx="10.5" ry="12.5" fill={`url(#${id}a)`} transform="rotate(18 97 73)" />
+      {tall && <MascotAccessory kind="lantern" />}
     </svg>
   );
 };

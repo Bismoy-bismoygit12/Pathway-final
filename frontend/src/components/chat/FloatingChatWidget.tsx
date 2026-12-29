@@ -11,6 +11,7 @@ import {
 import { ChatMessage } from '../../types';
 import { useTheme } from '../../context/ThemeContext';
 import { ChatMascot, MascotAvatar } from './ChatMascot';
+import { useCompanionLook } from '../../services/recovery';
 
 export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBottomNav?: boolean }> = ({
   onOpenEmergency,
@@ -19,6 +20,7 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
   const { language } = useLanguage();
   const isBn = language === 'bn';
   const { reducedMotion } = useTheme();
+  const look = useCompanionLook();
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -94,6 +96,7 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
           onOpen={() => setIsOpen(true)}
           isBn={isBn}
           reducedMotion={reducedMotion}
+          look={look}
           className={`fixed ${hasBottomNav ? 'bottom-20 lg:bottom-5' : 'bottom-3 sm:bottom-5'} right-3 sm:right-5 z-30`}
         />
       )}
@@ -103,7 +106,7 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
           <div className="px-4 py-3 mascot-chat-head text-white flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0">
-                <MascotAvatar happy className="w-8 h-8" />
+                <MascotAvatar look={look} happy className="w-8 h-8" />
               </div>
               <div>
                 <h4 className="font-bold text-xs sm:text-sm">Pathway Companion</h4>
@@ -131,7 +134,7 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
           <div className="flex-1 overflow-y-auto overscroll-contain min-h-0 p-4 space-y-3 text-xs">
             {messages.map((m) => (
               <div key={m.id} className={`flex items-end gap-1.5 ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
-                {m.sender !== 'user' && <MascotAvatar className="w-7 h-7 shrink-0 mb-0.5" />}
+                {m.sender !== 'user' && <MascotAvatar look={look} className="w-7 h-7 shrink-0 mb-0.5" />}
                 <div
                   className={`max-w-[85%] rounded-2xl p-3 leading-relaxed ${
                     m.sender === 'user'
@@ -147,7 +150,7 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
 
             {isTyping && (
               <div className="flex items-end gap-1.5 justify-start">
-                <MascotAvatar className="w-7 h-7 shrink-0 mb-0.5" />
+                <MascotAvatar look={look} className="w-7 h-7 shrink-0 mb-0.5" />
                 <div className="bg-stone-100 dark:bg-stone-800 p-2.5 rounded-2xl text-stone-500 text-[11px] animate-pulse">
                   {isBn ? 'সহায়ক লিখছে...' : 'Pathway AI is thinking...'}
                 </div>

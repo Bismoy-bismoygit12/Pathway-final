@@ -17,11 +17,16 @@ import { useLanguage } from '../context/LanguageContext';
 import rewardsData from '../data/rewards.json';
 import { Reward, RedeemedReward } from '../types';
 import { Celebration } from '../components/common/Celebration';
+import { CompanionCard } from '../components/recovery/CompanionCard';
+import { useVaultStatus } from '../services/patientVault';
+import { getTotals, useRecoveryVersion } from '../services/recovery';
 
 export const Rewards: React.FC = () => {
   const { currentUser, updateCurrentUser } = useAuth();
   const { language, t } = useLanguage();
   const isBn = language === 'bn';
+  const vaultStatus = useVaultStatus();
+  useRecoveryVersion();
 
   const [redeemedList, setRedeemedList] = useState<RedeemedReward[]>([
     {
@@ -90,6 +95,8 @@ export const Rewards: React.FC = () => {
 
   return (
     <div className="space-y-8 pb-16 max-w-5xl mx-auto">
+      {currentUser?.role === 'patient' && vaultStatus === 'ready' && <CompanionCard totals={getTotals(currentUser.id)} />}
+
       {/* Title & Points Header */}
       <div className="bg-gradient-to-r from-blue-800 to-blue-700 text-white rounded-3xl p-6 sm:p-8 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div className="space-y-1">

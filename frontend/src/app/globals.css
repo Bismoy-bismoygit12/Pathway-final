@@ -2236,3 +2236,95 @@ html:not(.dark) .hero-trail { opacity: 0.75; }
 .mascot-chat-chip:hover { background: rgba(124, 97, 214, 0.18); border-color: rgba(171, 149, 234, 0.6); color: #6f55c4; }
 .dark .mascot-chat-chip:hover { color: #d9cdfd; }
 .mascot-chat-input:focus { outline: none; border-color: #9379d8; box-shadow: 0 0 0 3px rgba(147, 121, 216, 0.25); }
+
+/* ---------- Daily recovery support ---------- */
+.focus-card {
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(167, 139, 250, 0.28), transparent 60%),
+    linear-gradient(135deg, #f5f1ff 0%, #fff7ed 100%);
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  box-shadow: 0 18px 40px -26px rgba(91, 67, 173, 0.55);
+}
+.dark .focus-card {
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(124, 97, 214, 0.32), transparent 60%),
+    linear-gradient(135deg, #17122b 0%, #1a1410 100%);
+  border-color: rgba(171, 149, 234, 0.3);
+}
+.focus-mascot { animation: mascot-float 3.6s ease-in-out infinite; filter: drop-shadow(0 10px 12px rgba(60, 30, 120, 0.3)); }
+.focus-bubble { text-wrap: balance; }
+
+.craving-btn {
+  background: linear-gradient(135deg, #7a5fd0 0%, #5b43ad 100%);
+  box-shadow: 0 10px 24px -10px rgba(60, 30, 120, 0.7);
+}
+.craving-btn:hover { filter: brightness(1.08); }
+.craving-btn:focus-visible { outline: 2px solid #cbbaf8; outline-offset: 3px; }
+.craving-head { background: linear-gradient(135deg, #7a5fd0 0%, #5b43ad 100%); }
+.craving-sheet { animation: page-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* The recovery path map */
+.rpath {
+  background-color: #0b0b0b;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 5px 5px;
+}
+.rpath-line { filter: drop-shadow(0 0 4px rgba(255, 122, 20, 0.9)); }
+.rpath-next { animation: rpath-next 2.6s ease-in-out infinite; }
+@keyframes rpath-next {
+  0%, 100% { stroke: rgba(255, 255, 255, 0.3); }
+  50% { stroke: #ffb057; }
+}
+
+/* Where the companion lives */
+.companion-place { min-height: 10.5rem; position: relative; overflow: hidden; }
+.companion-figure { position: relative; animation: mascot-float 3.6s ease-in-out infinite; filter: drop-shadow(0 10px 12px rgba(30, 20, 60, 0.35)); }
+.companion-place-room { background: linear-gradient(180deg, #ede9fe 0%, #ddd6fe 62%, #c4b5fd 62%, #a78bfa 100%); }
+.companion-place-garden {
+  background:
+    radial-gradient(circle at 18% 78%, #f472b6 0 5px, transparent 6px),
+    radial-gradient(circle at 82% 84%, #fde047 0 5px, transparent 6px),
+    radial-gradient(circle at 68% 74%, #fb7185 0 4px, transparent 5px),
+    linear-gradient(180deg, #bae6fd 0%, #e0f2fe 60%, #86efac 60%, #4ade80 100%);
+}
+.companion-place-river {
+  background:
+    linear-gradient(180deg, transparent 72%, rgba(255, 255, 255, 0.35) 73%, transparent 75%),
+    linear-gradient(180deg, #fde68a 0%, #fdba74 45%, #7dd3fc 45%, #38bdf8 100%);
+}
+.companion-place-hill {
+  background:
+    radial-gradient(circle at 50% 58%, #fff7d6 0 26px, rgba(253, 224, 71, 0.55) 27px, transparent 62px),
+    radial-gradient(ellipse 80% 46% at 20% 104%, #9a3412 0 99%, transparent 100%),
+    radial-gradient(ellipse 80% 50% at 84% 108%, #7c2d12 0 99%, transparent 100%),
+    linear-gradient(180deg, #312e81 0%, #be185d 48%, #fb923c 78%, #fbbf24 100%);
+}
+
+/* Small celebration */
+.celebrate-confetti { position: absolute; inset: 0; pointer-events: none; }
+.celebrate-confetti span {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: celebrate-fall 1.6s ease-in forwards;
+}
+.celebrate-mascot { animation: celebrate-hop 0.6s ease-in-out 3; }
+@keyframes celebrate-fall {
+  0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+  100% { opacity: 0; transform: translateY(260px) rotate(300deg); }
+}
+@keyframes celebrate-hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-mascot, .companion-figure, .celebrate-mascot, .rpath-next, .craving-sheet { animation: none; }
+  .celebrate-confetti { display: none; }
+}
+.reduced-motion .focus-mascot, .reduced-motion .companion-figure, .reduced-motion .celebrate-mascot,
+.reduced-motion .rpath-next, .reduced-motion .craving-sheet { animation: none; }
+.reduced-motion .celebrate-confetti { display: none; }

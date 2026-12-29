@@ -9,7 +9,7 @@ import { api } from './api';
 // Reads and writes are synchronous against an in-memory copy; encryption happens right after.
 
 type UserId = string | number | null | undefined;
-type VaultName = 'progress' | 'plan' | 'history' | 'doctorGoals';
+type VaultName = 'progress' | 'plan' | 'history' | 'doctorGoals' | 'recovery';
 type VaultData = Partial<Record<VaultName, any>>;
 
 /** locked: signed out. unavailable: the key or the saved data could not be opened, nothing is overwritten. */
@@ -64,6 +64,26 @@ async function decrypt(v: OpenVault, raw: string): Promise<VaultData> {
   const box = JSON.parse(raw);
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(box.iv) }, v.key, fromBase64(box.data));
   return JSON.parse(new TextDecoder().decode(plain));
+}
+
+// ---------------------------------------------------------------- Private files (photos, voice notes)
+/** Locks a file with the signed-in patient's key. Null when their data is not open. */
+export async function sealBytes(userId: UserId, bytes: ArrayBuffer): Promise<{ iv: string; data: ArrayBuffer } | null> {
+  const v = vault;
+  if (!v || v.userId !== String(userId)) return null;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, v.key, bytes);
+  return { iv: toBase64(iv), data };
+}
+
+export async function openBytes(userId: UserId, sealed: { iv: string; data: ArrayBuffer }): Promise<ArrayBuffer | null> {
+  const v = vault;
+  if (!v || v.userId !== String(userId)) return null;
+  try {
+    return await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(sealed.iv) }, v.key, sealed.data);
+  } catch {
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------- Read and write
@@ -121,6 +141,7 @@ async function syncFromOtherTab() {
     v.lastRaw = raw;
     window.dispatchEvent(new CustomEvent('pathway:cbt-progress'));
     window.dispatchEvent(new CustomEvent('pathway:goals-changed'));
+    window.dispatchEvent(new CustomEvent('pathway:recovery-changed'));
   } catch {
     /* keep this tab's copy */
   }
@@ -141,7 +162,9 @@ const legacyKeys = (userId: string): Record<VaultName, string> => ({
   progress: `pathway_cbt_progress_${userId}`,
   plan: `pathway_daily_plan_${userId}`,
   history: `pathway_goal_history_${userId}`,
-  doctorGoals: 'pathway_doctor_goals'
+  doctorGoals: 'pathway_doctor_goals',
+  // Never existed unencrypted. The name can match nothing in storage.
+  recovery: `pathway_recovery_never_plain_${userId}`
 });
 
 /** Joins old unencrypted data with the vault without dropping an answer from either side. */
