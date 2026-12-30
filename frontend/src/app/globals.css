@@ -2515,3 +2515,58 @@ html:not(.dark) .hero-trail { opacity: 0.75; }
   .hw-card, .hw-tick { transition: none; }
   .hw-stop-on .hw-badge { animation: none; }
 }
+
+
+/* ---------- Home: Safe Wall, one note at a time ---------- */
+.wall { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 46rem; margin: 0 auto; padding: 0.5rem 0 0.25rem; }
+.wall-face { display: block; width: 4rem; margin-bottom: 1.4rem; transition: filter 1.2s ease; }
+.wall-face-svg { display: block; width: 100%; height: auto; animation: wall-bob 4s ease-in-out infinite; }
+@keyframes wall-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.wall-stage { display: grid; width: 100%; }
+.wall-note { grid-area: 1 / 1; align-self: center; margin: 0; opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity 0.9s ease, transform 0.9s var(--ease-out-soft), visibility 0s linear 0.9s; }
+.wall-note-on { opacity: 1; visibility: visible; transform: none; transition: opacity 0.9s ease 0.25s, transform 0.9s var(--ease-out-soft) 0.25s, visibility 0s; }
+.wall-text { font-size: clamp(1.45rem, 1rem + 2.1vw, 2.35rem); line-height: 1.28; font-weight: 600; letter-spacing: -0.01em; color: #0f172a; text-wrap: balance; }
+.dark .wall-text { color: #ffffff; }
+.wall-from { margin-top: 1rem; font-size: 0.82rem; color: #64748b; }
+.dark .wall-from { color: #a3978e; }
+.wall-feel {
+  position: relative; margin-top: 1.6rem;
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  padding: 0.55rem 1.1rem; border-radius: 9999px; cursor: pointer;
+  font-size: 0.82rem; font-weight: 600; color: #475569;
+  border: 1px solid rgba(15, 23, 42, 0.16); background: transparent;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.dark .wall-feel { color: #e2e8f0; border-color: rgba(255, 255, 255, 0.16); }
+.wall-feel:hover { border-color: rgba(244, 63, 94, 0.6); color: #e11d48; }
+.dark .wall-feel:hover { color: #fda4af; }
+.wall-feel-on { color: #e11d48; border-color: rgba(244, 63, 94, 0.55); background: rgba(244, 63, 94, 0.1); }
+.dark .wall-feel-on { color: #fda4af; }
+/* little hearts fly up from the button */
+.wall-heart { position: absolute; left: calc(12% + var(--i) * 18%); bottom: 80%; color: #fb7185; pointer-events: none; opacity: 0; animation: wall-heart 1s ease-out forwards; animation-delay: calc(var(--i) * 70ms); }
+@keyframes wall-heart {
+  0% { opacity: 0; transform: translateY(6px) scale(0.5); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-52px) translateX(calc((var(--i) - 2) * 8px)) scale(1.2) rotate(calc((var(--i) - 2) * 12deg)); }
+}
+.wall-nav { display: flex; align-items: center; gap: 0.9rem; margin-top: 1.7rem; }
+.wall-arrow {
+  display: flex; align-items: center; justify-content: center; width: 2.1rem; height: 2.1rem; border-radius: 9999px; cursor: pointer;
+  color: #475569; border: 1px solid rgba(15, 23, 42, 0.14); background: transparent; transition: color 0.2s ease, border-color 0.2s ease;
+}
+.dark .wall-arrow { color: #cbd5e1; border-color: rgba(255, 255, 255, 0.14); }
+.wall-arrow:hover { color: #ea580c; border-color: rgba(249, 115, 22, 0.65); }
+.wall-dots { display: flex; align-items: center; gap: 0.15rem; }
+/* a small dot inside a comfortable tap area */
+.wall-dot { position: relative; width: 1.15rem; height: 1.5rem; padding: 0; border: 0; background: none; cursor: pointer; }
+.wall-dot::before { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; border-radius: 9999px; transform: translate(-50%, -50%); background: rgba(100, 116, 139, 0.45); transition: width 0.3s ease, background 0.3s ease; }
+.wall-dot:hover::before { background: rgba(249, 115, 22, 0.7); }
+.wall-dot-on::before { width: 16px; background: #f97316; }
+.wall-feel:focus-visible, .wall-arrow:focus-visible, .wall-dot:focus-visible { outline: 2px solid #f97316; outline-offset: 2px; border-radius: 9999px; }
+.reduced-motion .wall-face-svg { animation: none; }
+.reduced-motion .wall-note, .reduced-motion .wall-note-on, .reduced-motion .wall-face { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .wall-face-svg { animation: none; }
+  .wall-note, .wall-note-on, .wall-face { transition: none; }
+  .wall-heart { display: none; }
+}

@@ -11,8 +11,7 @@ import {
   Stethoscope,
   FlaskConical,
   Globe2,
-  HeartHandshake,
-  Quote
+  HeartHandshake
 } from '@/lib/icons';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
@@ -24,6 +23,7 @@ import { GetHelpModal } from '../components/common/GetHelpModal';
 import { LogoMark } from '../components/common/Logo';
 import { HeroBackground } from '../components/home/HeroBackground';
 import { StepsHighway } from '../components/home/StepsHighway';
+import { SafeWall } from '../components/home/SafeWall';
 import { HeroPharmaCarousel } from '../components/home/HeroPharmaCarousel';
 import { useHeroPointer } from '../components/home/useHeroPointer';
 
@@ -400,23 +400,23 @@ export const Home: React.FC = () => {
         );
 
       case 'testimonials':
-        if (testimonials.length === 0) return null;
         return (
           <section key="testimonials" className="max-w-7xl mx-auto px-1 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
-              {testimonials.map((item: any) => (
-                <figure key={item.id} className="lux-card p-6 sm:p-8 space-y-4">
-                  <Quote className="w-8 h-8 text-blue-500" weight="fill" />
-                  <blockquote className="font-display text-lg sm:text-xl text-slate-800 dark:text-slate-100 leading-snug">
-                    {isBn ? item.quoteBn : item.quoteEn}
-                  </blockquote>
-                  <figcaption className="pt-1 text-sm">
-                    <span className="font-semibold text-slate-900 dark:text-white">{item.authorAlias}</span>
-                    <span className="block text-xs text-slate-500 dark:text-slate-400">{isBn ? item.roleOrContextBn : item.roleOrContextEn}</span>
-                  </figcaption>
-                </figure>
-              ))}
+            <div className="flex flex-col items-center text-center gap-2 mb-6 sm:mb-8">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-blue-600 dark:text-blue-400">
+                <span aria-hidden="true" className="h-px w-6 bg-gradient-to-r from-amber-400 to-orange-500" />
+                {isBn ? 'আপনি এখানে একা নন' : 'You are not alone here'}
+              </span>
             </div>
+            <SafeWall
+              isBn={isBn}
+              memberNotes={testimonials.map((item: any) => ({
+                id: `member-${item.id}`,
+                text: isBn ? item.quoteBn : item.quoteEn,
+                from: item.authorAlias,
+                context: isBn ? item.roleOrContextBn : item.roleOrContextEn,
+              }))}
+            />
           </section>
         );
 
