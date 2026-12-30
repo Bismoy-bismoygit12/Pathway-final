@@ -1,15 +1,16 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from '@/lib/router';
-import { CheckCircle2, AlertCircle, User, Lock, Sun, Moon, Globe, HeartHandshake, Trash2, Plus } from '@/lib/icons';
+import { CheckCircle2, AlertCircle, User, Lock, Sun, Moon, Globe, HeartHandshake, Trash2, Plus, ShieldCheck } from '@/lib/icons';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { FieldError, errorRing } from '../components/common/FieldError';
 import { changePasswordSchema, profileSchema, sanitizePhoneInput, trustedContactSchema, validateForm, type FieldErrors } from '../lib/validation';
-import { addTrustedContact, fetchTrustedContacts, removeTrustedContact } from '../services/trustedContacts';
+import { addTrustedContact, fetchTrustedContacts, removeTrustedContact, setTrustedContactAlert } from '../services/trustedContacts';
 import type { TrustedContact } from '../types';
 
 const MAX_TRUSTED_CONTACTS = 3;
@@ -46,6 +47,10 @@ export const Profile: React.FC = () => {
   const [contactsLoaded, setContactsLoaded] = useState(false);
   const [tcName, setTcName] = useState('');
   const [tcRelationship, setTcRelationship] = useState('');
+  const [tcNotify, setTcNotify] = useState(false);
+  // The contact whose safety alert the user is about to switch on (waiting for their clear yes).
+  const [consentFor, setConsentFor] = useState<TrustedContact | null>(null);
+  const [alertBusyId, setAlertBusyId] = useState<string | null>(null);
   const [tcPhone, setTcPhone] = useState('');
   const [tcErrors, setTcErrors] = useState<FieldErrors>({});
   const [savingContact, setSavingContact] = useState(false);
@@ -166,6 +171,7 @@ export const Profile: React.FC = () => {
       name: check.data.name,
       relationship: check.data.relationship || undefined,
       phone: check.data.phone,
+      notifyOnRisk: tcNotify,
     });
     setSavingContact(false);
     if (res.success && res.contact) {
@@ -175,11 +181,35 @@ export const Profile: React.FC = () => {
       setTcName('');
       setTcRelationship('');
       setTcPhone('');
+      setTcNotify(false);
       setToast('Trusted contact saved.');
     } else {
       if (res.fieldErrors) setTcErrors({ name: res.fieldErrors.name, relationship: res.fieldErrors.relationship, phone: res.fieldErrors.phone });
       setError(res.error || 'Failed to save trusted contact.');
     }
+  };
+
+  const applyAlert = async (contact: TrustedContact, on: boolean) => {
+    setError('');
+    setToast('');
+    setAlertBusyId(contact.id);
+    const res = await setTrustedContactAlert(contact.id, on);
+    setAlertBusyId(null);
+    setConsentFor(null);
+    if (res.success && res.contact) {
+      const next = contacts.map((c) => (c.id === contact.id ? res.contact! : c));
+      setContacts(next);
+      updateCurrentUser({ trustedContacts: next });
+      setToast(on ? `Safety alert is on for ${contact.name}.` : `Safety alert is off for ${contact.name}.`);
+    } else {
+      setError(res.error || 'Failed to update trusted contact.');
+    }
+  };
+
+  // Turning it off is instant. Turning it on first shows exactly what will happen and asks for a yes.
+  const handleToggleAlert = (contact: TrustedContact) => {
+    if (contact.notifyOnRisk) applyAlert(contact, false);
+    else setConsentFor(contact);
   };
 
   const handleRemoveContact = async (id: string) => {
@@ -290,12 +320,29 @@ export const Profile: React.FC = () => {
             <ul className="space-y-2">
               {contacts.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-3 p-3 rounded-2xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800/50">
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="font-semibold text-sm">
                       {c.name}
                       {c.relationship && <span className="text-stone-500 font-normal"> ({c.relationship})</span>}
                     </p>
                     <p className="text-stone-500">{c.phone}</p>
+                    <div className="mt-2 flex items-start gap-2.5">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={c.notifyOnRisk}
+                        aria-label={`${t('profile.riskAlertLabel')}: ${c.name}`}
+                        disabled={alertBusyId === c.id}
+                        onClick={() => handleToggleAlert(c)}
+                        className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition disabled:opacity-50 ${c.notifyOnRisk ? 'bg-emerald-600' : 'bg-stone-300 dark:bg-stone-600'}`}
+                      >
+                        <span className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${c.notifyOnRisk ? 'translate-x-4' : ''}`} />
+                      </button>
+                      <p className="text-stone-600 dark:text-stone-300">
+                        <span className="font-semibold">{t('profile.riskAlertLabel')}: {c.notifyOnRisk ? 'On' : 'Off'}</span>
+                        <span className="block text-stone-500">{t('profile.riskAlertHint')}</span>
+                      </p>
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -328,6 +375,13 @@ export const Profile: React.FC = () => {
                 <input type="tel" required inputMode="numeric" maxLength={11} placeholder="01XXXXXXXXX" value={tcPhone} onChange={(e) => setTcPhone(sanitizePhoneInput(e.target.value))} aria-invalid={!!tcErrors.phone} className={`w-full p-2.5 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900${errorRing(!!tcErrors.phone)}`} />
                 <FieldError message={tcErrors.phone} />
               </div>
+              <label className="sm:col-span-3 flex items-start gap-2 cursor-pointer">
+                <input type="checkbox" checked={tcNotify} onChange={(e) => setTcNotify(e.target.checked)} className="mt-0.5 w-4 h-4 shrink-0 accent-emerald-600" />
+                <span>
+                  <span className="font-semibold">{t('profile.riskAlertAddCheckbox')}</span>
+                  <span className="block text-stone-500">{t('profile.riskAlertConsent')}</span>
+                </span>
+              </label>
               <div className="sm:col-span-3">
                 <button type="submit" disabled={savingContact} className="px-5 py-2.5 rounded-xl bg-blue-700 text-white font-semibold flex items-center gap-1.5">
                   <Plus className="w-3.5 h-3.5" />
@@ -335,6 +389,28 @@ export const Profile: React.FC = () => {
                 </button>
               </div>
             </form>
+          )}
+
+          {consentFor && createPortal(
+            <div role="dialog" aria-modal="true" aria-labelledby="risk-consent-title" className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="w-full max-w-md bg-white dark:bg-stone-900 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-2xl p-6 space-y-4">
+                <h3 id="risk-consent-title" className="font-bold text-base flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                  <span>{t('profile.riskAlertConsentTitle')}</span>
+                </h3>
+                <p className="font-semibold text-sm">{consentFor.name} ({consentFor.phone})</p>
+                <p className="text-stone-600 dark:text-stone-300 leading-relaxed">{t('profile.riskAlertConsent')}</p>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <button type="button" onClick={() => setConsentFor(null)} className="px-4 py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 font-semibold">
+                    {t('common.cancel')}
+                  </button>
+                  <button type="button" disabled={alertBusyId === consentFor.id} onClick={() => applyAlert(consentFor, true)} className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold disabled:opacity-50">
+                    {t('profile.riskAlertAgree')}
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body
           )}
         </div>
       )}

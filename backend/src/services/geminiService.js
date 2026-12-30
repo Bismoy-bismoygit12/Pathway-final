@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { RISK_TAG_INSTRUCTION, extractRiskTag } from "./riskService.js";
 import { loadSetting, saveSetting, mergeSecrets, redactSecrets } from "./secureSettingsStore.js";
 
 /**
@@ -41,6 +42,9 @@ Safety rules (never break these):
 3. Never invent doctor availability, appointment slots or records, and never claim to see private patient data.
 4. Don't present uncertain medical claims as fact.
 5. If someone mentions suicide, self-harm, overdose, a medical emergency, or dangerous withdrawal (seizures, confusion, hallucinations, chest pain), respond with care first, keep it short and clear, and urge them to get help now: call 999 (Bangladesh emergency), Kaan Pete Roi 09612-119911 for emotional support, or go to the nearest hospital emergency department. Encourage them to reach out to someone they trust nearby. Stay with them in the conversation.
+6. When the user is struggling hard or close to relapse but not in danger, gently suggest talking to one of Pathway's psychiatrists (/doctors) and mention Relapse Support (/relapse-support).
+
+${RISK_TAG_INSTRUCTION}
 `.trim();
 
 /* ---------------- Config ---------------- */
@@ -362,7 +366,11 @@ async function generateWithConfig(config, { message, history = [], language = "e
         try {
             const call = config.provider === "openai" ? callOpenAI : callGemini;
             const text = await call({ apiKey: config.apiKey, model, turns, timeoutMs });
-            if (text) return { reply: text, model, provider: config.provider };
+            if (text) {
+                // The model starts its reply with a hidden [[risk:...]] tag. Take it off before anyone sees it.
+                const tagged = extractRiskTag(text);
+                if (tagged.reply) return { reply: tagged.reply, riskLevel: tagged.level, model, provider: config.provider };
+            }
             lastError = makeError(502, "Pathway AI gave an empty answer. Please try saying it a different way.");
         } catch (error) {
             const { kind, error: classified } = classifyError(error, config.provider);

@@ -1,6 +1,7 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
 import { sendChatMessage } from "../controllers/chatController.js";
+import { optionalAuth } from "../middleware/authMiddleware.js";
 import { validate } from "../validation/validate.js";
 import {
     chatMessageSchema
@@ -19,6 +20,6 @@ const chatLimiter = rateLimit({
     }
 });
 
-router.post("/message", chatLimiter, validate(chatMessageSchema), sendChatMessage);
+router.post("/message", chatLimiter, optionalAuth, validate(chatMessageSchema), sendChatMessage);
 
 export default router;

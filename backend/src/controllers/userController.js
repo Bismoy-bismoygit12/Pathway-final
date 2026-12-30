@@ -165,6 +165,7 @@ const mapTrustedContact = (row) => ({
     name: row.name,
     relationship: row.relationship || "",
     phone: row.phone,
+    notifyOnRisk: Boolean(row.notify_on_risk),
     created_at: row.created_at
 });
 
@@ -172,7 +173,7 @@ const mapTrustedContact = (row) => ({
 export const listTrustedContacts = async (req, res) => {
     try {
         const [rows] = await pool.execute(
-            `SELECT id, name, relationship, phone, created_at
+            `SELECT id, name, relationship, phone, notify_on_risk, created_at
              FROM trusted_contacts WHERE user_id = ? ORDER BY id ASC`,
             [req.user.id]
         );
@@ -188,6 +189,8 @@ export const addTrustedContact = async (req, res) => {
     try {
         const userId = req.user.id;
         const { name, relationship, phone } = req.body;
+        // Texting this person when the AI notices risk is off unless the user ticked it themselves.
+        const notifyOnRisk = req.body.notifyOnRisk === true;
 
         const [[{ cnt }]] = await pool.execute(
             `SELECT COUNT(*) AS cnt FROM trusted_contacts WHERE user_id = ?`,
@@ -201,11 +204,12 @@ export const addTrustedContact = async (req, res) => {
         }
 
         const [result] = await pool.execute(
-            `INSERT INTO trusted_contacts (user_id, name, relationship, phone) VALUES (?, ?, ?, ?)`,
-            [userId, name, relationship || null, phone]
+            `INSERT INTO trusted_contacts (user_id, name, relationship, phone, notify_on_risk, risk_consent_at)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [userId, name, relationship || null, phone, notifyOnRisk ? 1 : 0, notifyOnRisk ? new Date() : null]
         );
         const [rows] = await pool.execute(
-            `SELECT id, name, relationship, phone, created_at FROM trusted_contacts WHERE id = ?`,
+            `SELECT id, name, relationship, phone, notify_on_risk, created_at FROM trusted_contacts WHERE id = ?`,
             [result.insertId]
         );
         return res.status(201).json({
@@ -216,6 +220,37 @@ export const addTrustedContact = async (req, res) => {
     } catch (error) {
         console.error("Add Trusted Contact Error:", error);
         return res.status(500).json({ success: false, message: "Failed to save trusted contact." });
+    }
+};
+
+// PATCH /api/users/trusted-contacts/:id  { notifyOnRisk }
+// The user's own switch for "text this person if the AI notices I may be in danger".
+export const setTrustedContactAlert = async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({ success: false, message: "Invalid contact id." });
+        }
+        const on = req.body.notifyOnRisk === true;
+        const [result] = await pool.execute(
+            `UPDATE trusted_contacts SET notify_on_risk = ?, risk_consent_at = ? WHERE id = ? AND user_id = ?`,
+            [on ? 1 : 0, on ? new Date() : null, id, req.user.id]
+        );
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ success: false, message: "Trusted contact not found." });
+        }
+        const [rows] = await pool.execute(
+            `SELECT id, name, relationship, phone, notify_on_risk, created_at FROM trusted_contacts WHERE id = ?`,
+            [id]
+        );
+        return res.json({
+            success: true,
+            message: on ? "Safety alert turned on for this contact." : "Safety alert turned off for this contact.",
+            contact: mapTrustedContact(rows[0])
+        });
+    } catch (error) {
+        console.error("Set Trusted Contact Alert Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to update trusted contact." });
     }
 };
 
