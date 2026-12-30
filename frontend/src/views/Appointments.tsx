@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from '@/lib/router';
-import { Calendar, Video, Building2, Download, Plus } from '@/lib/icons';
+import { Calendar, Video, Building2, Download, Plus, Star } from '@/lib/icons';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import {
   fetchAppointmentsFromBackend,
   cancelAppointment,
@@ -13,7 +14,8 @@ import { Appointment } from '../types';
 
 export const Appointments: React.FC = () => {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState<'upcoming' | 'past' | 'cancelled'>('upcoming');
   const [appointmentsList, setAppointmentsList] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -146,6 +148,17 @@ export const Appointments: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
+                {activeTab === 'past' && currentUser?.role === 'patient' && (
+                  <Link
+                    to={`/post-visit/${apt.id}`}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 px-3.5 rounded-xl border border-amber-300 text-xs font-semibold text-amber-800 dark:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-500/10"
+                  >
+                    <Star className={`w-4 h-4 ${apt.rating ? 'fill-amber-400 text-amber-400' : ''}`} />
+                    {apt.rating
+                      ? language === 'bn' ? 'আমার রিভিউ বদলান' : 'Edit my review'
+                      : language === 'bn' ? 'ডাক্তারকে রেটিং দিন' : 'Rate this visit'}
+                  </Link>
+                )}
                 {activeTab === 'upcoming' && (
                   <>
                     {(apt.paymentStatus === 'unpaid' || apt.paymentStatus === 'failed') && (

@@ -14,18 +14,19 @@ import {
   ArrowRight,
   ArrowLeft,
   Globe,
-  Video
+  Video,
+  Star
 } from '@/lib/icons';
-import { fetchDoctorByIdFromBackend, fetchDoctorSlotsFromBackend } from '../services/doctors';
+import { fetchDoctorByIdFromBackend, fetchDoctorReviews, fetchDoctorSlotsFromBackend } from '../services/doctors';
 import { resolveMediaUrl } from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
-import { Doctor, DoctorSlot } from '../types';
+import { Doctor, DoctorReview, DoctorSlot } from '../types';
 import { PageLoader } from '../components/common/PageLoader';
 
 export const DoctorProfile: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { language, t } = useLanguage();
+  const { language, t, toBanglaDigits } = useLanguage();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const isBn = language === 'bn';
@@ -33,6 +34,7 @@ export const DoctorProfile: React.FC = () => {
   const [doctor, setDoctor] = useState<Doctor | null>(null);
   const [slots, setSlots] = useState<DoctorSlot[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reviews, setReviews] = useState<{ count: number; average: number | null; reviews: DoctorReview[] }>({ count: 0, average: null, reviews: [] });
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [selectedSlotTime, setSelectedSlotTime] = useState<string | null>(null);
 
@@ -45,6 +47,7 @@ export const DoctorProfile: React.FC = () => {
       if (slotRes.length > 0) setSelectedDate(slotRes[0].date);
       setLoading(false);
     });
+    fetchDoctorReviews(id).then(setReviews);
   }, [id]);
 
   if (loading) {
@@ -73,6 +76,7 @@ export const DoctorProfile: React.FC = () => {
     navigate(`/book/${doctor.id}?date=${selectedDate}&time=${encodeURIComponent(selectedSlotTime || '')}`);
   };
 
+  const bn = (v: number | string) => (isBn ? toBanglaDigits(v) : String(v));
   const openSlots = slots.filter((s) => !s.isBooked).length;
   const online = doctor.consultationModes?.includes('online');
   const inPerson = doctor.consultationModes?.includes('in_person');
@@ -145,6 +149,11 @@ export const DoctorProfile: React.FC = () => {
                   <ShieldCheck weight="fill" className="w-3.5 h-3.5 text-emerald-300" />
                   {isBn ? 'যাচাইকৃত সাইকিয়াট্রিস্ট' : 'Verified psychiatrist'}
                 </p>
+                {doctor.licenseNumber && (
+                  <p className="mt-1 text-[0.66rem] text-white/65">
+                    {isBn ? `নিবন্ধন নম্বর ${doctor.licenseNumber} · পাথওয়ে কাগজপত্র যাচাই করেছে` : `Registration no. ${doctor.licenseNumber} · documents checked by Pathway`}
+                  </p>
+                )}
                 <h1 className="glass-headline mt-2.5">
                   {nameTop}
                   {nameRest && <><br />{nameRest}</>}
@@ -153,6 +162,15 @@ export const DoctorProfile: React.FC = () => {
                   {isBn ? doctor.titleBn || doctor.title : doctor.title}
                   {doctor.qualifications ? ` (${doctor.qualifications})` : ''}
                 </p>
+                {reviews.count > 0 && reviews.average !== null && (
+                  <a href="#reviews" className="mt-3 flex w-fit items-center gap-1.5 text-[0.8rem] text-white/90 hover:text-white">
+                    <Star weight="fill" className="w-4 h-4 text-[#f5c842]" />
+                    <strong>{bn(reviews.average.toFixed(1))}</strong>
+                    <span className="text-white/70">
+                      {isBn ? `(${bn(reviews.count)}টি রিভিউ)` : `(${reviews.count} ${reviews.count === 1 ? 'review' : 'reviews'})`}
+                    </span>
+                  </a>
+                )}
                 <a href="#book" className="glass-white-btn mt-6">
                   {t('doctors.bookVisit')}
                 </a>
@@ -205,6 +223,47 @@ export const DoctorProfile: React.FC = () => {
                   </li>
                 ))}
               </ul>
+            </section>
+
+            {/* Reviews */}
+            <section id="reviews" className="glass-panel no-reveal scroll-mt-24 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-1.5">
+                <h2 className="font-sans text-[0.95rem] font-normal tracking-normal text-white">{isBn ? 'রোগীদের রিভিউ' : 'Patient reviews'}</h2>
+                {reviews.count > 0 && reviews.average !== null && (
+                  <span className="glass-pill">
+                    <Star weight="fill" className="w-3.5 h-3.5 text-[#f5c842]" />
+                    {bn(reviews.average.toFixed(1))} / {bn(5)}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1.5 px-1.5 text-[0.7rem] text-white/65">
+                {isBn
+                  ? 'শুধু যাঁরা এই ডাক্তারের সঙ্গে সেশন শেষ করেছেন, তাঁরাই রিভিউ দিতে পারেন। কারও নাম দেখানো হয় না।'
+                  : 'Only patients who completed a session with this doctor can leave a review. Names are never shown.'}
+              </p>
+              {reviews.reviews.length === 0 ? (
+                <p className="mt-3 rounded-2xl border border-dashed border-white/25 px-4 py-6 text-center text-[0.8rem] text-white/70">
+                  {isBn ? 'এখনো কোনো রিভিউ নেই।' : 'No reviews yet.'}
+                </p>
+              ) : (
+                <ul className="mt-3 space-y-2.5">
+                  {reviews.reviews.map((review) => (
+                    <li key={review.id} className="rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="flex items-center gap-0.5" aria-label={isBn ? `৫-এর মধ্যে ${bn(review.rating)}` : `${review.rating} out of 5`}>
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star key={star} weight="fill" className={`w-3.5 h-3.5 ${star <= review.rating ? 'text-[#f5c842]' : 'text-white/20'}`} />
+                          ))}
+                        </span>
+                        <span className="text-[0.66rem] text-white/60">
+                          {isBn ? 'যাচাইকৃত রোগী' : 'Verified patient'} · {bn(review.month)}
+                        </span>
+                      </div>
+                      {review.comment && <p className="mt-2 text-[0.8rem] leading-relaxed text-white/85">{review.comment}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           </div>
 

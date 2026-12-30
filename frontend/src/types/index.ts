@@ -177,6 +177,20 @@ export interface Doctor {
   nextFreeSlotBn: string;
   about: string;
   aboutBn: string;
+  /** An admin has checked this doctor's registration and documents. */
+  verified?: boolean;
+  verifiedAt?: string | null;
+  licenseNumber?: string | null;
+  reviewCount?: number;
+  ratingAverage?: number | null;
+}
+
+export interface DoctorReview {
+  id: string;
+  rating: number;
+  comment: string;
+  /** YYYY-MM. Reviews never carry a name or an exact day. */
+  month: string;
 }
 
 export interface DoctorSlot {

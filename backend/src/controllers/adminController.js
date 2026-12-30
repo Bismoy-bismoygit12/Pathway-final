@@ -210,6 +210,123 @@ export const getAnalyticsGrowth = async (req, res) => {
     }
 };
 
+// Figures about fewer people than this are held back, so no single patient can be picked out.
+const MIN_GROUP_SIZE = 5;
+
+// GET /api/admin/analytics/engagement
+// Totals only: how many patients are active, how many come back, and whether screening scores
+// move. Nothing here names a patient or shows one person's answers.
+export const getAnalyticsEngagement = async (req, res) => {
+    try {
+        const [[active]] = await pool.query(`
+            SELECT
+                (SELECT COUNT(*) FROM users WHERE role = 'patient') AS totalPatients,
+                COUNT(DISTINCT CASE WHEN activity_date = CURDATE() THEN user_id END) AS activeToday,
+                COUNT(DISTINCT CASE WHEN activity_date > DATE_SUB(CURDATE(), INTERVAL 7 DAY) THEN user_id END) AS active7d,
+                COUNT(DISTINCT user_id) AS active30d
+            FROM user_activity_days
+            WHERE activity_date > DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+        `);
+
+        const [dailyRows] = await pool.query(`
+            SELECT DATE_FORMAT(activity_date, '%Y-%m-%d') AS day, COUNT(*) AS activeUsers
+            FROM user_activity_days
+            WHERE activity_date > DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+            GROUP BY activity_date
+        `);
+        const byDay = new Map(dailyRows.map((r) => [r.day, Number(r.activeUsers)]));
+        const [[{ today }]] = await pool.query(`SELECT DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS today`);
+        const dailyActive = [];
+        for (let i = 29; i >= 0; i--) {
+            const d = new Date(`${today}T00:00:00Z`);
+            d.setUTCDate(d.getUTCDate() - i);
+            const day = d.toISOString().slice(0, 10);
+            dailyActive.push({ day, activeUsers: byDay.get(day) || 0 });
+        }
+
+        // Of the patients who joined N to N+30 days ago, how many used the app again N or more days after joining.
+        const retention = async (days) => {
+            const [[row]] = await pool.query(
+                `SELECT COUNT(*) AS cohort,
+                        COALESCE(SUM(EXISTS (
+                            SELECT 1 FROM user_activity_days d
+                            WHERE d.user_id = u.id AND d.activity_date >= DATE_ADD(DATE(u.created_at), INTERVAL ? DAY)
+                        )), 0) AS retained
+                 FROM users u
+                 WHERE u.role = 'patient'
+                   AND DATE(u.created_at) <= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+                   AND DATE(u.created_at) > DATE_SUB(CURDATE(), INTERVAL ? DAY)`,
+                [days, days, days + 30]
+            );
+            const cohort = Number(row.cohort || 0);
+            const retained = Number(row.retained || 0);
+            return { days, cohort, retained, rate: cohort ? Math.round((retained / cohort) * 1000) / 10 : null };
+        };
+
+        const [testedRows] = await pool.query(`
+            SELECT instrument, COUNT(DISTINCT user_id) AS usersTested, COUNT(*) AS testsTaken
+            FROM user_assessments GROUP BY instrument
+        `);
+        // First result against latest result, for patients who took the same questionnaire on two different days.
+        const [changeRows] = await pool.query(`
+            SELECT a.instrument,
+                   COUNT(*) AS usersWithFollowUp,
+                   AVG(f.score) AS avgFirst,
+                   AVG(l.score) AS avgLatest,
+                   SUM(l.score < f.score) AS improved
+            FROM (
+                SELECT user_id, instrument, MIN(taken_on) AS first_on, MAX(taken_on) AS last_on
+                FROM user_assessments GROUP BY user_id, instrument
+                HAVING MIN(taken_on) < MAX(taken_on)
+            ) a
+            JOIN user_assessments f ON f.user_id = a.user_id AND f.instrument = a.instrument AND f.taken_on = a.first_on
+            JOIN user_assessments l ON l.user_id = a.user_id AND l.instrument = a.instrument AND l.taken_on = a.last_on
+            GROUP BY a.instrument
+        `);
+        const changeBy = new Map(changeRows.map((r) => [r.instrument, r]));
+        const testedBy = new Map(testedRows.map((r) => [r.instrument, r]));
+        const round1 = (n) => Math.round(Number(n) * 10) / 10;
+        const outcomes = ["phq9", "gad7", "audit"].map((instrument) => {
+            const tested = testedBy.get(instrument);
+            const change = changeBy.get(instrument);
+            const followUps = Number(change?.usersWithFollowUp || 0);
+            const enough = followUps >= MIN_GROUP_SIZE;
+            return {
+                instrument,
+                usersTested: Number(tested?.usersTested || 0),
+                testsTaken: Number(tested?.testsTaken || 0),
+                usersWithFollowUp: followUps,
+                avgFirst: enough ? round1(change.avgFirst) : null,
+                avgLatest: enough ? round1(change.avgLatest) : null,
+                improvedPercent: enough ? round1((Number(change.improved) / followUps) * 100) : null
+            };
+        });
+
+        const [[since]] = await pool.query(
+            `SELECT DATE_FORMAT(MIN(activity_date), '%Y-%m-%d') AS firstDay FROM user_activity_days`
+        );
+
+        return res.json({
+            success: true,
+            engagement: {
+                totalPatients: Number(active?.totalPatients || 0),
+                activeToday: Number(active?.activeToday || 0),
+                active7d: Number(active?.active7d || 0),
+                active30d: Number(active?.active30d || 0),
+                dailyActive,
+                retention7: await retention(7),
+                retention30: await retention(30),
+                outcomes,
+                minGroupSize: MIN_GROUP_SIZE,
+                trackingSince: since?.firstDay || null
+            }
+        });
+    } catch (error) {
+        console.error("Analytics Engagement Error:", error);
+        return res.status(500).json({ success: false, message: "Failed to load engagement figures." });
+    }
+};
+
 // GET /api/admin/users
 export const getUsers = async (req, res) => {
     try {

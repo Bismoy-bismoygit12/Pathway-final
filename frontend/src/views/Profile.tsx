@@ -12,6 +12,7 @@ import { FieldError, errorRing } from '../components/common/FieldError';
 import { changePasswordSchema, profileSchema, sanitizePhoneInput, trustedContactSchema, validateForm, type FieldErrors } from '../lib/validation';
 import { addTrustedContact, fetchTrustedContacts, removeTrustedContact, setTrustedContactAlert } from '../services/trustedContacts';
 import type { TrustedContact } from '../types';
+import { MyDataCard } from '../components/common/MyDataCard';
 
 const MAX_TRUSTED_CONTACTS = 3;
 
@@ -414,6 +415,8 @@ export const Profile: React.FC = () => {
           )}
         </div>
       )}
+
+      <MyDataCard />
 
       <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">

@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import pool from "../config/db.js";
+import { recordActiveDay } from "../services/activityService.js";
 
 /**
  * Development-only email verification bypass.
@@ -167,6 +168,8 @@ export const protect = async (req, res, next) => {
             account_status: user.account_status,
             email_verified: Boolean(user.email_verified)
         };
+
+        if (user.role === "patient") recordActiveDay(user.id);
 
         next();
     } catch (error) {

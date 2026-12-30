@@ -198,10 +198,12 @@ export const getMyAppointments = async (req, res) => {
                     a.consultation_mode, a.concerns, a.doctor_note, a.consent_to_share_data, a.status, a.created_at,
                     du.full_name AS doctorName, du.profile_image AS doctorPhoto,
                     dp.hospital AS doctorHospital, dp.designation AS doctorTitle,
-                    COALESCE(p.amount, dp.consultation_fee) AS feeBDT, p.payment_method, p.status AS paymentStatus
+                    COALESCE(p.amount, dp.consultation_fee) AS feeBDT, p.payment_method, p.status AS paymentStatus,
+                    rv.rating AS reviewRating, rv.comment AS reviewComment
                 FROM appointments a
                 JOIN doctor_profiles dp ON a.doctor_id = dp.id
                 JOIN users du ON dp.user_id = du.id
+                LEFT JOIN doctor_reviews rv ON rv.appointment_id = a.id
                 LEFT JOIN payments p ON p.id = (
                     SELECT p2.id FROM payments p2
                     WHERE p2.appointment_id = a.id
@@ -238,6 +240,9 @@ export const getMyAppointments = async (req, res) => {
                 paymentStatus: r.paymentStatus || "unpaid",
                 reason: r.concerns || "",
                 doctorNote: r.doctor_note || null,
+                // The patient's own review. Never sent to the doctor's list.
+                rating: r.reviewRating ? Number(r.reviewRating) : undefined,
+                feedback: r.reviewComment || undefined,
                 concernsList: r.concerns ? [r.concerns] : [],
                 sharedData: {
                     profile: Boolean(r.consent_to_share_data),

@@ -9,7 +9,9 @@ import { api } from './api';
 // Reads and writes are synchronous against an in-memory copy; encryption happens right after.
 
 type UserId = string | number | null | undefined;
-type VaultName = 'progress' | 'plan' | 'history' | 'doctorGoals' | 'recovery';
+type VaultName = 'progress' | 'plan' | 'history' | 'doctorGoals' | 'recovery' | 'assessments';
+
+export const VAULT_NAMES: VaultName[] = ['progress', 'plan', 'history', 'doctorGoals', 'recovery', 'assessments'];
 type VaultData = Partial<Record<VaultName, any>>;
 
 /** locked: signed out. unavailable: the key or the saved data could not be opened, nothing is overwritten. */
@@ -164,7 +166,8 @@ const legacyKeys = (userId: string): Record<VaultName, string> => ({
   history: `pathway_goal_history_${userId}`,
   doctorGoals: 'pathway_doctor_goals',
   // Never existed unencrypted. The name can match nothing in storage.
-  recovery: `pathway_recovery_never_plain_${userId}`
+  recovery: `pathway_recovery_never_plain_${userId}`,
+  assessments: `pathway_assessments_never_plain_${userId}`
 });
 
 /** Joins old unencrypted data with the vault without dropping an answer from either side. */
@@ -259,4 +262,22 @@ export function lockVault() {
   attempt++;
   vault = null;
   if (status !== 'locked') setStatus('locked');
+}
+
+/**
+ * Removes this patient's private data from this device for good: the locked copy, any older
+ * readable copy, and the key held in memory. Used when the patient deletes their account.
+ */
+export function wipeVault(userId: string) {
+  if (vault?.userId === userId) lockVault();
+  const doomed: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(`pathway_vault_${userId}_`)) doomed.push(key);
+  }
+  Object.entries(legacyKeys(userId)).forEach(([name, key]) => {
+    // The old doctor-goals key was shared by every account on the device, so it is left alone.
+    if (name !== 'doctorGoals') doomed.push(key);
+  });
+  doomed.forEach((key) => localStorage.removeItem(key));
 }

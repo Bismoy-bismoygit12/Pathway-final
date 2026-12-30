@@ -25,6 +25,7 @@ import adminRoutes from "./routes/adminRoutes.js";
 import videoRoutes from "./routes/videoRoutes.js";
 import contactRoutes from "./routes/contactRoutes.js";
 import trainingRoutes from "./routes/trainingRoutes.js";
+import assessmentRoutes from "./routes/assessmentRoutes.js";
 
 dotenv.config();
 
@@ -111,6 +112,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/video", videoRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/training", trainingRoutes);
+app.use("/api/assessments", assessmentRoutes);
 
 // Backend health check (reports app & MySQL connectivity without sensitive info)
 app.get("/api/health", async (req, res) => {

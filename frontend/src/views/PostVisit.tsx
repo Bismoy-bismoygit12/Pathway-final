@@ -13,6 +13,7 @@ import {
   Stethoscope
 } from '@/lib/icons';
 import { fetchAppointmentsFromBackend } from '../services/appointments';
+import { saveAppointmentReview } from '../services/doctors';
 import { addDoctorGoal } from '../services/goals';
 import { useLanguage } from '../context/LanguageContext';
 import { Appointment } from '../types';
@@ -28,12 +29,15 @@ export const PostVisit: React.FC = () => {
   const [rating, setRating] = useState<number>(5);
   const [feedback, setFeedback] = useState<string>('');
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const L = (en: string, bn: string) => (isBn ? bn : en);
 
   useEffect(() => {
     let active = true;
     fetchAppointmentsFromBackend().then((list) => {
       if (!active) return;
-      const found = list.find((a) => a.id === appointmentId) || list[0] || null;
+      const found = list.find((a) => a.id === appointmentId || String(a.id).replace('apt-', '') === String(appointmentId).replace('apt-', '')) || null;
       setApt(found);
       if (found) {
         setRating(found.rating || 5);
@@ -46,10 +50,22 @@ export const PostVisit: React.FC = () => {
     };
   }, [appointmentId]);
 
-  const handleSaveFeedback = () => {
-    if (apt) {
+  const handleSaveFeedback = async () => {
+    if (!apt || saving) return;
+    setSaving(true);
+    setSaveError('');
+    const res = await saveAppointmentReview(apt.id, rating, feedback.trim());
+    setSaving(false);
+    if (res.success) {
+      setApt({ ...apt, rating, feedback: feedback.trim() });
       setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
+      setTimeout(() => setSaved(false), 4000);
+    } else {
+      setSaveError(
+        res.status === 404 || res.status === 0
+          ? L('Reviews cannot be saved right now. Please try again later.', 'এই মুহূর্তে রিভিউ জমা দেওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।')
+          : res.error || L('Could not save your review.', 'আপনার রিভিউ জমা দেওয়া যায়নি।')
+      );
     }
   };
 
@@ -98,18 +114,26 @@ export const PostVisit: React.FC = () => {
           <Heart className="w-7 h-7" />
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-stone-100">
-          How did your visit go?
+          {L('How did your visit go?', 'আপনার ভিজিট কেমন হলো?')}
         </h1>
         <p className="text-xs sm:text-sm text-stone-500 max-w-md mx-auto">
-          Your feedback is completely confidential and helps us maintain a gentle, safe standard of care.
+          {L(
+            'Your review is shown on the doctor\'s page without your name, to help other people choose. You can change it later.',
+            'আপনার রিভিউ ডাক্তারের পাতায় আপনার নাম ছাড়া দেখানো হবে, যাতে অন্যরা বেছে নিতে পারেন। পরে বদলাতে পারবেন।'
+          )}
         </p>
       </div>
 
       {/* Rating & Feedback Card */}
+      {apt.status !== 'completed' ? (
+        <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 sm:p-8 text-center text-sm text-stone-600 dark:text-stone-300">
+          {L('You can rate this visit once the session is completed.', 'সেশন শেষ হলে আপনি এই ভিজিটের রেটিং দিতে পারবেন।')}
+        </div>
+      ) : (
       <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 sm:p-8 shadow-xs space-y-5">
         <div className="text-center space-y-2">
           <label className="text-xs font-semibold text-stone-600 uppercase tracking-wider block">
-            Rate your consultation with {apt.doctorName}
+            {L(`Rate your consultation with ${apt.doctorName}`, `${apt.doctorName}-এর সঙ্গে পরামর্শের রেটিং দিন`)}
           </label>
           <div className="flex items-center justify-center gap-2">
             {[1, 2, 3, 4, 5].map((star) => (
@@ -117,7 +141,9 @@ export const PostVisit: React.FC = () => {
                 key={star}
                 type="button"
                 onClick={() => setRating(star)}
-                className="p-1.5 transition transform hover:scale-110"
+                aria-label={L(`${star} of 5 stars`, `৫-এর মধ্যে ${star} তারা`)}
+                aria-pressed={star === rating}
+                className="p-2 transition transform hover:scale-110"
               >
                 <Star
                   className={`w-7 h-7 ${
@@ -131,24 +157,39 @@ export const PostVisit: React.FC = () => {
 
         <div>
           <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 uppercase tracking-wider block mb-1.5">
-            Personal Reflection or Feedback (Optional)
+            {L('Your review (optional)', 'আপনার রিভিউ (ঐচ্ছিক)')}
           </label>
           <textarea
             rows={3}
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
-            placeholder="How did you feel during the conversation? Did the doctor explain things clearly?"
+            maxLength={1000}
+            placeholder={L('Did the doctor listen and explain things clearly? Please do not write your name or phone number.', 'ডাক্তার কি মন দিয়ে শুনেছেন, পরিষ্কার করে বুঝিয়েছেন? দয়া করে নিজের নাম বা ফোন নম্বর লিখবেন না।')}
             className="w-full rounded-2xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-slate-900 p-3.5 text-xs text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
+        {saveError && (
+          <p role="alert" className="flex items-center gap-2 rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-800">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            {saveError}
+          </p>
+        )}
         <button
           onClick={handleSaveFeedback}
-          className="w-full py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-xs transition"
+          disabled={saving}
+          className="w-full min-h-[44px] py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white font-semibold text-sm transition"
         >
-          {saved ? 'Saved kindly!' : 'Save Feedback'}
+          {saving
+            ? L('Saving...', 'জমা হচ্ছে...')
+            : saved
+              ? L('Saved. Thank you!', 'জমা হয়েছে। ধন্যবাদ!')
+              : apt.rating
+                ? L('Update my review', 'রিভিউ বদলান')
+                : L('Post my review', 'রিভিউ দিন')}
         </button>
       </div>
+      )}
 
       {/* Doctor's Notes & Suggested Goal */}
       <div className="bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/50 rounded-3xl p-6 space-y-4">

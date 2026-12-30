@@ -11,6 +11,7 @@ import {
     getAdminDoctors,
     getAdmins,
     getAnalyticsGrowth,
+    getAnalyticsEngagement,
     getDashboardSummary,
     getEmailGatewayConfig,
     getPlatformSettings,
@@ -61,6 +62,7 @@ import {
     listContactMessages,
     updateContactMessage
 } from "../controllers/contactController.js";
+import { listReviewsAdmin, updateReviewStatusAdmin } from "../controllers/reviewController.js";
 import { authorize, protect, requireAdminPermission } from "../middleware/authMiddleware.js";
 import { uploadImageMiddleware } from "../middleware/uploadMiddleware.js";
 import { validate } from "../validation/validate.js";
@@ -79,7 +81,8 @@ import {
     smsTestSchema,
     reviewPaymentSchema,
     aiChatTestSchema,
-    contactMessageUpdateSchema
+    contactMessageUpdateSchema,
+    adminReviewStatusSchema
 } from "../validation/schemas.js";
 
 const router = express.Router();
@@ -89,6 +92,7 @@ router.use(protect, authorize("admin"));
 // Dashboard & Analytics
 router.get("/dashboard/summary", requireAdminPermission("dashboard:read"), getDashboardSummary);
 router.get("/analytics/growth", requireAdminPermission("analytics:read"), getAnalyticsGrowth);
+router.get("/analytics/engagement", requireAdminPermission("analytics:read"), getAnalyticsEngagement);
 
 // User Management
 router.get("/users", requireAdminPermission("users:read"), getUsers);
@@ -105,6 +109,10 @@ router.patch("/doctors/:id/review", requireAdminPermission("doctors:write"), val
 router.put("/doctors/:id/availability", requireAdminPermission("doctors:write"), validate(availabilitySchema), updateDoctorAvailability);
 router.delete("/doctors/:id", requireAdminPermission("doctors:write"), deleteOrArchiveDoctor);
 router.get("/doctors/:doctorId/documents/:docId/file", requireAdminPermission("doctors:read"), streamDoctorDocument);
+
+// Patient reviews of doctors (moderation)
+router.get("/reviews", requireAdminPermission("doctors:read"), listReviewsAdmin);
+router.patch("/reviews/:id", requireAdminPermission("doctors:write"), validate(adminReviewStatusSchema), updateReviewStatusAdmin);
 
 // Appointments
 router.get("/appointments", requireAdminPermission("appointments:read"), getAdminAppointments);

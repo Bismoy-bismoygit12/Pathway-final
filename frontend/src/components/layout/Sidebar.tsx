@@ -18,7 +18,8 @@ import {
   Clock,
   Brain,
   Heart,
-  Lightbulb
+  Lightbulb,
+  ClipboardList
 } from '@/lib/icons';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
@@ -37,6 +38,7 @@ export const Sidebar: React.FC = () => {
     { to: '/library', label: t('nav.library'), icon: BookOpen },
     { to: '/dashboard/reports', label: t('nav.reports'), icon: FileText },
     { to: '/progress', label: t('nav.progress'), icon: TrendingUp },
+    { to: '/wellbeing-check', label: language === 'bn' ? 'সুস্থতা যাচাই' : 'Wellbeing check', icon: ClipboardList },
     { to: '/rewards', label: t('nav.rewards'), icon: Award },
     { to: '/relapse-support', label: t('nav.relapse'), icon: HeartHandshake },
     { to: '/my-reasons', label: language === 'bn' ? 'আমার কারণ' : 'My reasons', icon: Heart },
