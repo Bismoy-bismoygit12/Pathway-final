@@ -325,6 +325,24 @@ export const exportMyData = async (req, res) => {
                 `SELECT mood, craving_level, triggers_json, notes, created_at
                  FROM mood_checkins WHERE user_id = ? ORDER BY created_at`
             ),
+            training: await own(
+                `SELECT track_key, status, experience, minutes_per_day, consent_at, started_at, paused_at
+                 FROM training_enrollments WHERE user_id = ?`
+            ),
+            trainingLessons: await own(
+                `SELECT track_key, day_no, task_answer, task_feedback, task_submitted_at, quiz_tries, completed_at
+                 FROM training_day_progress WHERE user_id = ? ORDER BY track_key, day_no`
+            ),
+            trainingSharedWithDoctors: await own(
+                `SELECT du.full_name AS doctor_name, tda.granted_at, tda.revoked_at
+                 FROM training_doctor_access tda
+                 JOIN doctor_profiles dp ON tda.doctor_id = dp.id
+                 JOIN users du ON dp.user_id = du.id
+                 WHERE tda.user_id = ? ORDER BY tda.granted_at`
+            ),
+            trainingCertificates: await own(
+                `SELECT track_key, code, holder_name, issued_at FROM training_certificates WHERE user_id = ? ORDER BY issued_at`
+            ),
             screeningResults: await own(
                 `SELECT instrument, score, DATE_FORMAT(taken_on, '%Y-%m-%d') AS taken_on
                  FROM user_assessments WHERE user_id = ? ORDER BY taken_on, id`

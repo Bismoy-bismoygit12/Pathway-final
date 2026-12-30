@@ -1,4 +1,5 @@
 import { api } from './api';
+import type { ChatRisk } from '../lib/risk';
 
 // Pathway training: the user finds a path, learns one short lesson a day with an AI trainer,
 // and decides which of their doctors may see the progress. Every rule (what is unlocked, who may
@@ -100,6 +101,8 @@ export interface TrainingDayDetail {
 /** Sent instead of the trainer's answer when a message is about relapse or self-harm. */
 export interface SafetyNotice {
   safety: true;
+  /** From the app's shared risk path, the same shape the AI Helper chat gets. */
+  risk?: ChatRisk;
   message: string;
   links: { emergency: string; doctors: string; visits: string };
 }

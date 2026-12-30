@@ -4,6 +4,7 @@ import React from 'react';
 import { Link } from '@/lib/router';
 import { LifeBuoy, Stethoscope } from '@/lib/icons';
 import type { SafetyNotice } from '../../services/training';
+import { RiskSupportCard } from '../chat/RiskSupportCard';
 
 export const card = 'bg-white dark:bg-white/[0.04] border border-stone-200/80 dark:border-white/[0.08] rounded-3xl p-5 sm:p-6';
 export const field =
@@ -22,6 +23,8 @@ export const muted = 'text-sm text-stone-600 dark:text-stone-400 leading-relaxed
 export const SafetyPanel: React.FC<{ notice: SafetyNotice; isBn: boolean; onClose?: () => void }> = ({ notice, isBn, onClose }) => (
   <div role="alert" className="rounded-3xl border border-emerald-300 dark:border-emerald-400/30 bg-emerald-50 dark:bg-emerald-500/10 p-5 space-y-4">
     <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100 leading-relaxed">{notice.message}</p>
+    {/* The same help card the AI Helper chat shows: helplines, a doctor, and what happened with the SMS. */}
+    {notice.risk && notice.risk.level !== 'none' && <RiskSupportCard risk={notice.risk} isBn={isBn} />}
     <div className="flex flex-wrap gap-3">
       <Link to={notice.links.emergency} className="min-h-[44px] px-5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm inline-flex items-center gap-2">
         <LifeBuoy className="w-5 h-5" />
@@ -29,7 +32,7 @@ export const SafetyPanel: React.FC<{ notice: SafetyNotice; isBn: boolean; onClos
       </Link>
       <Link to={notice.links.visits} className="min-h-[44px] px-5 rounded-full border border-emerald-700/40 text-emerald-900 dark:text-emerald-100 font-bold text-sm inline-flex items-center gap-2">
         <Stethoscope className="w-5 h-5" />
-        {isBn ? 'আমার ডাক্তার' : 'My doctor'}
+        {isBn ? 'আমার ভিজিট' : 'My visits'}
       </Link>
     </div>
     {onClose && (
