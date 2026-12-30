@@ -202,9 +202,14 @@ describe("Pathway training", () => {
             assert.equal(ask.status, 200);
             assert.equal(ask.data.safety, true, text);
             assert.equal(ask.data.links.emergency, "/emergency");
+            assert.notEqual(ask.data.risk.level, "none");
         }
         const task = await api("/api/training/days/2/task", { method: "POST", token, body: { answer: "I want to end my life, nothing helps me." } });
         assert.equal(task.data.safety, true);
+        assert.equal(task.data.risk.level, "high");
+        assert.equal(task.data.risk.showHelpline, true);
+        const [events] = await pool.execute(`SELECT source, level FROM risk_events WHERE user_id = ? ORDER BY id DESC LIMIT 1`, [patient.id]);
+        assert.deepEqual({ ...events[0] }, { source: "training", level: "high" }, "logged on the shared risk path, without the text");
         const [rows] = await pool.execute(`SELECT task_answer FROM training_day_progress WHERE user_id = ? AND day_no = 2`, [patient.id]);
         assert.ok(!rows[0]?.task_answer, "the message is not stored");
     });

@@ -10,7 +10,7 @@ import {
     publicLesson,
     scoreDiscovery
 } from "../data/trainingContent.js";
-import { isTrainingStopMessage } from "../services/crisisService.js";
+import { assessRiskText, combineRisk, recordRiskEvent } from "../services/riskService.js";
 import { isGeminiConfigured } from "../services/geminiService.js";
 import { certificateNote, discoveryNote, trainerAnswer, trainerTaskFeedback } from "../services/trainingAiService.js";
 
@@ -21,7 +21,8 @@ import { certificateNote, discoveryNote, trainerAnswer, trainerTaskFeedback } fr
  *  - A day opens only after the day before it is finished, and (by default) not before the next calendar day.
  *  - A missed day changes nothing. Nothing is ever taken away, and pausing keeps everything.
  *  - A doctor sees a user's training only while that user's permission for that doctor is switched on.
- *  - When a message is about relapse or self-harm the trainer is not called at all.
+ *  - When a message is about relapse or self-harm the trainer is not called at all, and the app's
+ *    shared risk path (services/riskService.js) takes over.
  */
 
 const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000;
@@ -180,11 +181,36 @@ async function takeAiTurn(userId) {
     return true;
 }
 
-/** The answer sent instead of the trainer's when a message is about relapse or self-harm. */
-function safetyResponse(res, language) {
+// The app's shared risk check decides. On top of it, any mention of relapse stops the trainer:
+// that talk belongs with a doctor, however it is phrased.
+const RELAPSE_RX = /relaps|রিল্যাপ্স|রিল্যাপস|রিলাপ্স/i;
+
+/** "none" when the trainer may carry on, otherwise the risk level ("medium" or "high"). */
+export function trainingStopLevel(text) {
+    const level = assessRiskText(text).level;
+    if (level !== "none") return level;
+    return RELAPSE_RX.test(String(text || "")) ? "medium" : "none";
+}
+
+/**
+ * The answer sent instead of the trainer's when a message is about relapse or self-harm.
+ * It goes through the same risk path as the AI Helper chat: the event is logged without the text,
+ * and trusted contacts are texted only if the user switched that on. The message itself is never stored.
+ */
+async function safetyResponse(req, res, language, keywordLevel) {
+    const { level, allowSms } = combineRisk(keywordLevel, null);
+    const outcome = await recordRiskEvent({
+        userId: req.user.id,
+        userName: req.user.full_name || "",
+        source: "training",
+        level,
+        language,
+        allowSms
+    });
     return res.json({
         success: true,
         safety: true,
+        risk: { level: outcome.level, showHelpline: outcome.showHelpline, suggestDoctor: true, sms: outcome.sms },
         message: say(
             language,
             "Thank you for telling me. This is more important than today's lesson, and I am only an AI trainer. Please open the Emergency page now or talk to your doctor. Your training is safe and will wait for you.",
@@ -335,7 +361,8 @@ export const submitDiscovery = async (req, res) => {
         if (!enrollment?.consent_at) {
             return fail(res, 409, say(language, "Please read and agree to the start page first.", "আগে শুরুর পাতাটি পড়ে সম্মতি দিন।"), { code: "NO_CONSENT" });
         }
-        if (isTrainingStopMessage(tryout)) return safetyResponse(res, language);
+        const stop = trainingStopLevel(tryout);
+        if (stop !== "none") return safetyResponse(req, res, language, stop);
 
         const answered = DISCOVERY_QUESTIONS.filter((q) => q.options.some((o) => o.id === answers[q.id])).length;
         if (answered < DISCOVERY_QUESTIONS.length) {
@@ -452,7 +479,8 @@ export const askTrainer = async (req, res) => {
         if (!ctx) return undefined;
         const { language } = ctx;
         const { message, history = [] } = req.body;
-        if (isTrainingStopMessage(message)) return safetyResponse(res, language);
+        const stop = trainingStopLevel(message);
+        if (stop !== "none") return safetyResponse(req, res, language, stop);
 
         if (!(await isGeminiConfigured().catch(() => false))) {
             return fail(res, 503, say(language, "The AI trainer is not available right now. You can still read the lesson and do the task and quiz.", "AI ট্রেইনার এই মুহূর্তে নেই। তবু লেসন পড়তে, টাস্ক ও কুইজ করতে পারবেন।"), { code: "AI_OFF" });
@@ -465,7 +493,7 @@ export const askTrainer = async (req, res) => {
             lesson: ctx.lesson,
             difficulty: ctx.enrollment.difficulty,
             message,
-            history: history.filter((h) => !isTrainingStopMessage(h.text)),
+            history: history.filter((h) => trainingStopLevel(h.text) === "none"),
             language
         });
         return res.json({ success: true, reply });
@@ -482,7 +510,8 @@ export const submitTask = async (req, res) => {
         if (!ctx) return undefined;
         const { language, enrollment, dayNo } = ctx;
         const { answer } = req.body;
-        if (isTrainingStopMessage(answer)) return safetyResponse(res, language);
+        const stop = trainingStopLevel(answer);
+        if (stop !== "none") return safetyResponse(req, res, language, stop);
 
         // The work is saved first, so a slow or missing AI never costs the user their progress.
         await ensureDayRow(req.user.id, enrollment.track_key, dayNo);
@@ -575,7 +604,8 @@ export const issueCertificate = async (req, res) => {
         const { explanation } = req.body;
         const enrollment = await getEnrollment(req.user.id);
         if (!enrollment?.track_key) return fail(res, 409, say(language, "Choose a path first.", "আগে একটি পথ বেছে নিন।"));
-        if (isTrainingStopMessage(explanation)) return safetyResponse(res, language);
+        const stop = trainingStopLevel(explanation);
+        if (stop !== "none") return safetyResponse(req, res, language, stop);
 
         const rows = await getDayRows(req.user.id, enrollment.track_key);
         if (rows.filter((r) => r.completed_at).length < DAYS_PER_TRACK) {

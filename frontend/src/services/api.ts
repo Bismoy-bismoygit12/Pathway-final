@@ -72,6 +72,8 @@ export async function apiRequest<T = any>(
   status?: number;
   /** Per-field messages from backend Zod validation (400 responses). */
   fieldErrors?: Record<string, string>;
+  /** The JSON body of a failed response, for the few callers that need more than the message. */
+  errorData?: any;
 }> {
   const { timeoutMs = 15000, headers = {}, body, ...customConfig } = options;
 
@@ -124,6 +126,7 @@ export async function apiRequest<T = any>(
         code: data?.code,
         status: response.status,
         fieldErrors: data?.errors && typeof data.errors === 'object' ? data.errors : undefined,
+        errorData: data ?? undefined,
       };
     }
 

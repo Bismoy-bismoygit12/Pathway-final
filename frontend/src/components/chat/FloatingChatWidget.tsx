@@ -6,8 +6,10 @@ import { useLanguage } from '../../context/LanguageContext';
 import {
   createInitialAssistantMessage,
   detectCrisis,
+  riskFallbackText,
   sendChatMessageToGemini
 } from '../../services/chat';
+import { RiskSupportCard } from './RiskSupportCard';
 import { ChatMessage } from '../../types';
 import { useTheme } from '../../context/ThemeContext';
 import { ChatMascot, MascotAvatar } from './ChatMascot';
@@ -71,21 +73,23 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
 
     setIsTyping(false);
 
+    const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const risk = res.risk.level !== 'none' ? res.risk : undefined;
+
     if (res.success && res.reply) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `bot-${Date.now()}`,
-          sender: 'assistant',
-          text: res.reply!,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
-      if (res.crisisDetected) {
-        onOpenEmergency();
-      }
+      setMessages((prev) => [...prev, { id: `bot-${Date.now()}`, sender: 'assistant', text: res.reply!, timestamp: stamp, risk }]);
     } else {
+      // The AI could not answer. If the message showed risk, still point to help in the chat.
+      if (risk) {
+        setMessages((prev) => [
+          ...prev,
+          { id: `bot-${Date.now()}`, sender: 'assistant', text: riskFallbackText(risk.level, isBn), timestamp: stamp, risk },
+        ]);
+      }
       setErrorMsg(res.error || 'Unable to get a response right now.');
+    }
+    if (res.crisisDetected) {
+      onOpenEmergency();
     }
   };
 
@@ -133,7 +137,8 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
 
           <div className="flex-1 overflow-y-auto overscroll-contain min-h-0 p-4 space-y-3 text-xs">
             {messages.map((m) => (
-              <div key={m.id} className={`flex items-end gap-1.5 ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <React.Fragment key={m.id}>
+              <div className={`flex items-end gap-1.5 ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
                 {m.sender !== 'user' && <MascotAvatar look={look} className="w-7 h-7 shrink-0 mb-0.5" />}
                 <div
                   className={`max-w-[85%] rounded-2xl p-3 leading-relaxed ${
@@ -146,6 +151,8 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
                   <span className="text-[9px] opacity-60 block text-right mt-1">{m.timestamp}</span>
                 </div>
               </div>
+              {m.risk && <RiskSupportCard risk={m.risk} isBn={isBn} compact onOpenHelp={onOpenEmergency} />}
+              </React.Fragment>
             ))}
 
             {isTyping && (

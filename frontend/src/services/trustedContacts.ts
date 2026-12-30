@@ -8,6 +8,7 @@ function mapContact(row: any): TrustedContact {
     relationship: row.relationship || '',
     phone: row.phone,
     canNotifyOnRelapse: true,
+    notifyOnRisk: Boolean(row.notifyOnRisk),
   };
 }
 
@@ -19,13 +20,23 @@ export async function fetchTrustedContacts(): Promise<{ success: boolean; contac
   return { success: false, contacts: [], error: res.error };
 }
 
-export async function addTrustedContact(input: { name: string; relationship?: string; phone: string }) {
+export async function addTrustedContact(input: { name: string; relationship?: string; phone: string; notifyOnRisk?: boolean }) {
   const res = await api.post('/users/trusted-contacts', input);
   return {
     success: res.success,
     contact: res.success && res.data?.contact ? mapContact(res.data.contact) : undefined,
     error: res.error,
     fieldErrors: res.fieldErrors,
+  };
+}
+
+/** Turns the "text this person if the AI notices risk" switch on or off for one contact. */
+export async function setTrustedContactAlert(id: string, notifyOnRisk: boolean) {
+  const res = await api.patch(`/users/trusted-contacts/${encodeURIComponent(id)}`, { notifyOnRisk });
+  return {
+    success: res.success,
+    contact: res.success && res.data?.contact ? mapContact(res.data.contact) : undefined,
+    error: res.error,
   };
 }
 

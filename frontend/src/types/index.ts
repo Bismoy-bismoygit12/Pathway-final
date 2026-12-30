@@ -29,6 +29,8 @@ export interface TrustedContact {
   relationship: string;
   phone: string;
   canNotifyOnRelapse: boolean;
+  /** The user's own switch: text this person if the AI chat notices they may be in danger. */
+  notifyOnRisk: boolean;
 }
 
 export interface DoctorAccess {
@@ -300,6 +302,8 @@ export interface ChatMessage {
   isStreaming?: boolean;
   isReported?: boolean;
   hasCopingTools?: boolean;
+  /** Set when the message showed risk: the chat shows a help card under it. */
+  risk?: import('../lib/risk').ChatRisk;
 }
 
 export interface CheckInLog {

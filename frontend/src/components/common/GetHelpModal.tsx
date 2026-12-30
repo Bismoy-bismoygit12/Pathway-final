@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from '@/lib/router';
 import { Phone, Copy, Check, AlertTriangle, ShieldCheck, Heart, X, ExternalLink } from '@/lib/icons';
 import emergencyData from '../../data/emergency.json';
@@ -26,7 +27,8 @@ export const GetHelpModal: React.FC<GetHelpModalProps> = ({ isOpen, onClose }) =
 
   const isBn = language === 'bn';
 
-  return (
+  // Rendered on <body> so the sticky header and animated page wrappers can never cover it.
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -143,6 +145,7 @@ export const GetHelpModal: React.FC<GetHelpModalProps> = ({ isOpen, onClose }) =
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

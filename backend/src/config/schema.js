@@ -344,10 +344,29 @@ export const TABLES = [
             name VARCHAR(100) NOT NULL,
             relationship VARCHAR(60) NULL DEFAULT NULL,
             phone VARCHAR(20) NOT NULL,
+            notify_on_risk TINYINT(1) NOT NULL DEFAULT 0,
+            risk_consent_at DATETIME NULL DEFAULT NULL,
             created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
             KEY idx_tc_user (user_id),
             CONSTRAINT fk_tc_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ${T}`
+    },
+    {
+        // One row each time the app notices risk (AI chat today). It never holds what the person wrote.
+        // sms_count > 0 marks the events that texted trusted contacts, which is what the cooldown reads.
+        name: "risk_events",
+        sql: `CREATE TABLE IF NOT EXISTS risk_events (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id BIGINT UNSIGNED NULL DEFAULT NULL,
+            source VARCHAR(30) NOT NULL DEFAULT 'chat',
+            level VARCHAR(10) NOT NULL,
+            sms_status VARCHAR(20) NOT NULL DEFAULT 'not_needed',
+            sms_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            KEY idx_risk_user_time (user_id, created_at),
+            CONSTRAINT fk_risk_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
         ) ${T}`
     },
     {
@@ -528,6 +547,10 @@ export const EXPECTED_COLUMNS = {
         admin_note: "VARCHAR(500) NULL DEFAULT NULL",
         verified_by: "BIGINT UNSIGNED NULL DEFAULT NULL",
         verified_at: "DATETIME NULL DEFAULT NULL"
+    },
+    trusted_contacts: {
+        notify_on_risk: "TINYINT(1) NOT NULL DEFAULT 0",
+        risk_consent_at: "DATETIME NULL DEFAULT NULL"
     },
     cms_sections: {
         is_enabled: "TINYINT(1) NOT NULL DEFAULT 1",
