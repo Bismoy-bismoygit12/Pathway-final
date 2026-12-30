@@ -111,7 +111,12 @@ export const changePasswordSchema = obj({
 export const trustedContactSchema = obj({
     name: reqText("Name", 100, 2),
     relationship: optText("Relationship", 60),
-    phone: bdPhone
+    phone: bdPhone,
+    notifyOnRisk: z.boolean({ error: "notifyOnRisk must be true or false." }).optional()
+});
+
+export const trustedContactAlertSchema = obj({
+    notifyOnRisk: z.boolean({ error: "notifyOnRisk must be true or false." })
 });
 
 // ---------- Appointments ----------

@@ -38,7 +38,8 @@ export function defaultSmsConfig() {
         events: {
             paymentVerified: true,
             paymentRejected: true,
-            appointmentConfirmed: true
+            appointmentConfirmed: true,
+            riskAlert: true
         }
     };
 }

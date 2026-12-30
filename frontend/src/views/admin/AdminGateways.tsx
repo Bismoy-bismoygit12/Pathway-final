@@ -435,6 +435,7 @@ const SmsGatewayCard: React.FC<{ canWrite: boolean }> = ({ canWrite }) => {
           ['paymentVerified', 'Payment approved'],
           ['paymentRejected', 'Payment rejected'],
           ['appointmentConfirmed', 'Appointment confirmed'],
+          ['riskAlert', 'AI risk alert to trusted contacts'],
         ].map(([k, label]) => (
           <label key={k} className="flex items-center gap-2 font-semibold">
             <input type="checkbox" disabled={!canWrite} checked={Boolean(cfg.events?.[k])} onChange={(e) => setEvent(k, e.target.checked)} />

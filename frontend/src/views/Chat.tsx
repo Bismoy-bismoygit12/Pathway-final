@@ -7,8 +7,10 @@ import { useLanguage } from '../context/LanguageContext';
 import {
   createInitialAssistantMessage,
   detectCrisis,
+  riskFallbackText,
   sendChatMessageToGemini
 } from '../services/chat';
+import { RiskSupportCard } from '../components/chat/RiskSupportCard';
 import { ChatMessage } from '../types';
 import { GetHelpModal } from '../components/common/GetHelpModal';
 
@@ -58,21 +60,23 @@ export const Chat: React.FC = () => {
 
     setIsTyping(false);
 
+    const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const risk = res.risk.level !== 'none' ? res.risk : undefined;
+
     if (res.success && res.reply) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `bot-${Date.now()}`,
-          sender: 'assistant',
-          text: res.reply!,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
-      if (res.crisisDetected) {
-        setIsCrisisModalOpen(true);
-      }
+      setMessages((prev) => [...prev, { id: `bot-${Date.now()}`, sender: 'assistant', text: res.reply!, timestamp: stamp, risk }]);
     } else {
+      // The AI could not answer. If the message showed risk, still point to help in the chat.
+      if (risk) {
+        setMessages((prev) => [
+          ...prev,
+          { id: `bot-${Date.now()}`, sender: 'assistant', text: riskFallbackText(risk.level, isBn), timestamp: stamp, risk },
+        ]);
+      }
       setErrorMsg(res.error || 'Unable to get a response from Pathway AI.');
+    }
+    if (res.crisisDetected) {
+      setIsCrisisModalOpen(true);
     }
   };
 
@@ -119,6 +123,11 @@ export const Chat: React.FC = () => {
             >
               <p className="whitespace-pre-wrap">{m.text}</p>
             </div>
+            {m.risk && (
+              <div className="mt-2 max-w-[85%] sm:max-w-[75%]">
+                <RiskSupportCard risk={m.risk} isBn={isBn} onOpenHelp={() => setIsCrisisModalOpen(true)} />
+              </div>
+            )}
             <span className="text-[10px] text-stone-400 mt-1 px-2">{m.timestamp}</span>
           </div>
         ))}
