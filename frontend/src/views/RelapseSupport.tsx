@@ -21,6 +21,7 @@ import { useNotifications } from '../context/NotificationContext';
 import { GetHelpModal } from '../components/common/GetHelpModal';
 import { fetchTrustedContacts, smsLink, trustedCheckInMessage, whatsappLink } from '../services/trustedContacts';
 import type { TrustedContact } from '../types';
+import { SetbackCard } from '../components/recovery/SetbackCard';
 
 export const RelapseSupport: React.FC = () => {
   const { currentUser } = useAuth();
@@ -85,6 +86,8 @@ export const RelapseSupport: React.FC = () => {
             : 'You are safe here. We do not judge, count failures, or take away your earned badges. You can begin again today.'}
         </p>
       </div>
+
+      <SetbackCard />
 
       {/* Immediate Gentle Coping Steps */}
       <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">

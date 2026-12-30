@@ -9,7 +9,6 @@ import {
   Calendar,
   MessageSquareHeart,
   ArrowRight,
-  Smile,
   Sparkles,
   ChevronRight,
   Video,
@@ -28,7 +27,12 @@ import { fetchAppointmentsFromBackend } from '../services/appointments';
 import { api } from '../services/api';
 import { GoalPlayerModal } from '../components/goals/GoalPlayerModal';
 import { Celebration } from '../components/common/Celebration';
+import { DailyFocus } from '../components/recovery/DailyFocus';
+import { CompanionCard } from '../components/recovery/CompanionCard';
+import { getFocusGoalId, getTodaysCheckin, getTotals, noteServerSummary, takeNewUnlocks, useRecoveryVersion } from '../services/recovery';
 import { Appointment, Goal } from '../types';
+
+const SHOW_ALL_KEY = 'pathway_dashboard_show_all';
 
 /** Counts smoothly from the previous value to the new one. */
 const useCountUp = (target: number, duration = 900) => {
@@ -68,6 +72,8 @@ export const Dashboard: React.FC = () => {
   const isBn = language === 'bn';
   const navigate = useNavigate();
   const vaultStatus = useVaultStatus();
+  useRecoveryVersion();
+  const [showAll, setShowAll] = useState(() => typeof window !== 'undefined' && sessionStorage.getItem(SHOW_ALL_KEY) === '1');
 
   const [goals, setGoals] = useState<Goal[]>([]);
   const [appointmentsList, setAppointmentsList] = useState<Appointment[]>([]);
@@ -82,8 +88,6 @@ export const Dashboard: React.FC = () => {
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null);
   const [isPlayerOpen, setIsPlayerOpen] = useState(false);
   const [celebrationData, setCelebrationData] = useState({ show: false, title: '', subtitle: '', points: 0 });
-  const [todaysMood, setTodaysMood] = useState<string | null>(null);
-  const [moodSaved, setMoodSaved] = useState(false);
 
   const loadDashboardData = async () => {
     const [freshApts, progRes, repRes] = await Promise.all([
@@ -106,6 +110,12 @@ export const Dashboard: React.FC = () => {
       loadDashboardData();
     }
   }, [currentUser]);
+
+  useEffect(() => {
+    if (currentUser && vaultStatus === 'ready') {
+      noteServerSummary(currentUser.id, progressSummary.activeDays, progressSummary.totalCompletedGoals);
+    }
+  }, [currentUser, vaultStatus, progressSummary.activeDays, progressSummary.totalCompletedGoals]);
 
   // Today's goals live in the locked data, so read them once it is open.
   useEffect(() => {
@@ -137,26 +147,25 @@ export const Dashboard: React.FC = () => {
     const res = completeDailyGoal(goal.id, reflection, currentUser?.id);
     if (res.success) {
       await loadDashboardData();
+      // Anything this goal opened for the companion is announced with the same small celebration.
+      const opened = takeNewUnlocks(currentUser?.id, getTotals(currentUser?.id, progressSummary.activeDays, progressSummary.totalCompletedGoals));
+      const openedText = opened.length
+        ? isBn
+          ? ` আপনার সঙ্গীর জন্য নতুন: ${opened.map((u) => u.name.bn).join(', ')}।`
+          : ` New for your companion: ${opened.map((u) => u.name.en).join(', ')}.`
+        : '';
       setCelebrationData({
         show: true,
         title: isBn ? 'চমৎকার সম্পন্ন করেছেন!' : 'Wonderful Habit Complete!',
-        subtitle: isBn ? `আপনি +${res.pointsEarned} পয়েন্ট পেয়েছেন।` : `You earned +${res.pointsEarned} points.`,
+        subtitle: (isBn ? `আপনি +${res.pointsEarned} পয়েন্ট পেয়েছেন।` : `You earned +${res.pointsEarned} points.`) + openedText,
         points: res.pointsEarned,
       });
     }
   };
 
-  const handleMoodSelect = async (moodKey: string) => {
-    setTodaysMood(moodKey);
-    const res = await api.post('/progress/checkins', { mood: moodKey, cravingLevel: 0, triggers: [] });
-    if (res.success) {
-      setMoodSaved(true);
-      setTimeout(() => setMoodSaved(false), 2500);
-      loadDashboardData();
-    }
-  };
-
-  const streakDays = progressSummary.activeDays;
+  // Good days never go back to zero: a setback only leaves its own day out.
+  const totals = getTotals(currentUser?.id, progressSummary.activeDays, progressSummary.totalCompletedGoals);
+  const streakDays = totals.goodDays;
   const milestones = [
     { days: 1, label: isBn ? 'শুরু' : 'Start' },
     { days: 7, label: isBn ? '১ সপ্তাহ' : '1 week' },
@@ -169,20 +178,39 @@ export const Dashboard: React.FC = () => {
   const shownDays = useCountUp(streakDays);
   const shownPoints = useCountUp(progressSummary.totalPoints);
 
-  const moods = [
-    { key: 'peaceful', label: isBn ? 'শান্ত' : 'Peaceful', note: 'Lovely. Hold onto this feeling.' },
-    { key: 'good', label: isBn ? 'ভালো' : 'Good', note: 'Good to hear. Saved to your log.' },
-    { key: 'neutral', label: isBn ? 'ঠিকঠাক' : 'Okay', note: 'Okay is enough. Saved.' },
-    { key: 'struggling', label: isBn ? 'কষ্ট হচ্ছে' : 'Struggling', note: 'Thanks for being honest. A breathing break might help.' },
-    { key: 'heavy', label: isBn ? 'ভারী' : 'Heavy', note: 'That sounds hard. Support is one tap away.' },
-  ];
-  const activeMood = moods.find((m) => m.key === todaysMood);
+  // Until today's one small task is done, the page shows only that. Everything else is one tap away.
+  const canFocus = vaultStatus === 'ready' && goals.length > 0;
+  const todaysCheckin = canFocus ? getTodaysCheckin(currentUser?.id) : null;
+  const focusId = canFocus ? getFocusGoalId(currentUser?.id) : null;
+  const focusGoal = focusId ? goals.find((g) => String(g.id) === focusId) : null;
+  const focusDone = !canFocus || (!!todaysCheckin && (!focusGoal || focusGoal.completed));
+  const showRest = showAll || focusDone;
+  const revealAll = () => {
+    sessionStorage.setItem(SHOW_ALL_KEY, '1');
+    setShowAll(true);
+  };
 
   const cardClass =
     'bg-white dark:bg-white/[0.04] border border-stone-200/80 dark:border-white/[0.08] rounded-3xl';
 
   return (
     <div className="space-y-6 sm:space-y-8 pb-12">
+      {canFocus && <DailyFocus goals={goals} onStartGoal={handleStartGoal} onCheckedIn={loadDashboardData} />}
+
+      {!showRest && (
+        <div className="text-center">
+          <button
+            type="button"
+            onClick={revealAll}
+            className="min-h-[44px] px-6 rounded-full border border-stone-300 dark:border-white/15 text-sm font-bold text-stone-800 dark:text-stone-100 hover:border-orange-400"
+          >
+            {isBn ? 'সবকিছু দেখুন' : 'Show everything'}
+          </button>
+        </div>
+      )}
+
+      {showRest && (
+      <>
       {/* Sunrise hero: streak, points, milestone track */}
       <section className="glow-hero text-[#1c0a00] rounded-[2rem] p-5 sm:p-8 shadow-lg shadow-orange-900/20 space-y-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
@@ -205,6 +233,13 @@ export const Dashboard: React.FC = () => {
                   ? 'আপনি সব মাইলফলক পার করেছেন। অসাধারণ!'
                   : 'You passed every milestone. Amazing work.'}
             </p>
+            {totals.setbacks > 0 && (
+              <p className="text-sm font-semibold text-[#2b1200]">
+                {isBn
+                  ? 'এই দিনগুলো আপনারই। কোনো কঠিন দিন এগুলো মুছে দেয় না।'
+                  : 'These days are yours. A hard day does not erase them.'}
+              </p>
+            )}
           </div>
           <div className="flex gap-2.5 shrink-0">
             <div className="bg-white/90 dark:bg-black/80 rounded-2xl px-4 py-3 text-center min-w-[92px]">
@@ -354,39 +389,9 @@ export const Dashboard: React.FC = () => {
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-6">
-        {/* Mood check-in */}
-        <section className={`${cardClass} lg:col-span-3 p-5 sm:p-6 space-y-4`}>
-          <h3 className="font-bold text-base flex items-center gap-2 text-stone-900 dark:text-stone-50">
-            <Smile className="w-5 h-5 text-orange-600 dark:text-orange-400" />
-            <span>{isBn ? 'এখন কেমন লাগছে?' : 'How are you feeling right now?'}</span>
-          </h3>
-          <div className="flex flex-wrap gap-2">
-            {moods.map((m) => (
-              <button
-                key={m.key}
-                type="button"
-                onClick={() => handleMoodSelect(m.key)}
-                aria-pressed={todaysMood === m.key}
-                className={`flex-1 basis-[calc(33%-0.5rem)] sm:basis-0 min-h-[44px] px-3 rounded-full border text-sm font-semibold transition ${
-                  todaysMood === m.key
-                    ? 'bg-orange-500 border-orange-500 text-[#1c0a00]'
-                    : 'border-stone-300 dark:border-white/15 text-stone-800 dark:text-stone-200 hover:border-orange-400 hover:bg-orange-50 dark:hover:bg-orange-500/10'
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-          <p className="text-sm text-stone-600 dark:text-stone-400 min-h-[1.25rem]" aria-live="polite">
-            {moodSaved && activeMood
-              ? activeMood.note
-              : activeMood
-                ? activeMood.note
-                : isBn
-                  ? 'একটি বেছে নিন। আপনার উত্তর গোপন থাকবে।'
-                  : 'Pick one. Your answer stays private.'}
-          </p>
-        </section>
+        <div className="lg:col-span-3">
+          <CompanionCard totals={totals} compact />
+        </div>
 
         {/* Next visit */}
         <section className={`${cardClass} lg:col-span-2 p-5 sm:p-6 flex flex-col gap-3`}>
@@ -480,6 +485,9 @@ export const Dashboard: React.FC = () => {
           </span>
         </Link>
       </div>
+
+      </>
+      )}
 
       <GoalPlayerModal goal={selectedGoal} isOpen={isPlayerOpen} onClose={() => setIsPlayerOpen(false)} onComplete={handleGoalDone} />
       <Celebration

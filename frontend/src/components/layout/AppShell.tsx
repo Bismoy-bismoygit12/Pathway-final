@@ -15,6 +15,8 @@ import { SessionTimeoutModal } from '@/components/common/SessionTimeoutModal';
 import { FloatingChatWidget } from '@/components/chat/FloatingChatWidget';
 import { ScrollReveal } from '@/components/common/ScrollReveal';
 import { PageLoader } from '@/components/common/PageLoader';
+import { CravingSupport } from '@/components/recovery/CravingSupport';
+import { DailyReminderWatcher } from '@/components/recovery/DailyReminder';
 
 const PORTAL_PATHS = [
   '/dashboard',
@@ -30,6 +32,7 @@ const PORTAL_PATHS = [
   '/notifications',
   '/community',
   '/relapse-support',
+  '/my-reasons',
   '/chat',
   '/library',
 ];
@@ -101,6 +104,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {!isVideoCallRoute && (
         <>
           <QuickExitButton variant="floating" hasBottomNav={isPortalRoute} />
+          <CravingSupport hasBottomNav={isPortalRoute} onOpenEmergency={() => setIsEmergencyModalOpen(true)} />
+          <DailyReminderWatcher />
           {pathname !== '/chat' && (
             <FloatingChatWidget hasBottomNav={isPortalRoute} onOpenEmergency={() => setIsEmergencyModalOpen(true)} />
           )}

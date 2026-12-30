@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { DailyReminderSettings } from '../components/recovery/DailyReminder';
 import { useNotifications } from '../context/NotificationContext';
 import { useLanguage } from '../context/LanguageContext';
 import { Bell, CheckCheck, Trash2, Calendar, Award, ShieldAlert, Settings, Sparkles } from '@/lib/icons';
@@ -84,6 +85,8 @@ export const NotificationsPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <DailyReminderSettings />
 
       {/* Settings Panel Accordion */}
       {showSettings && (

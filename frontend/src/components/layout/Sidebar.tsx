@@ -16,13 +16,14 @@ import {
   HeartHandshake,
   Stethoscope,
   Clock,
-  Brain
+  Brain,
+  Heart
 } from '@/lib/icons';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 
 export const Sidebar: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { currentUser } = useAuth();
 
   const patientItems = [
@@ -36,6 +37,7 @@ export const Sidebar: React.FC = () => {
     { to: '/progress', label: t('nav.progress'), icon: TrendingUp },
     { to: '/rewards', label: t('nav.rewards'), icon: Award },
     { to: '/relapse-support', label: t('nav.relapse'), icon: HeartHandshake },
+    { to: '/my-reasons', label: language === 'bn' ? 'আমার কারণ' : 'My reasons', icon: Heart },
     { to: '/dashboard/profile', label: t('nav.profile'), icon: User },
   ];
 

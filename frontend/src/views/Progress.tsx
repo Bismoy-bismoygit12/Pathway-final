@@ -12,9 +12,18 @@ import {
 } from 'recharts';
 import { useLanguage } from '../context/LanguageContext';
 import { api } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { useVaultStatus } from '../services/patientVault';
+import { getTotals, noteServerSummary, useRecoveryVersion } from '../services/recovery';
+import { RecoveryPath } from '../components/recovery/RecoveryPath';
+import { WeeklyReport } from '../components/recovery/WeeklyReport';
 
 export const Progress: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isBn = language === 'bn';
+  const { currentUser } = useAuth();
+  const vaultStatus = useVaultStatus();
+  useRecoveryVersion();
 
   const [summary, setSummary] = useState({ activeDays: 0, totalPoints: 0, totalCompletedGoals: 0, totalCheckins: 0 });
   const [dailyHistory, setDailyHistory] = useState<any[]>([]);
@@ -60,6 +69,13 @@ export const Progress: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    if (currentUser && vaultStatus === 'ready') noteServerSummary(currentUser.id, summary.activeDays, summary.totalCompletedGoals);
+  }, [currentUser, vaultStatus, summary.activeDays, summary.totalCompletedGoals]);
+
+  // Good days are counted in total and never reset, whatever happened in between.
+  const totals = getTotals(vaultStatus === 'ready' ? currentUser?.id : null, summary.activeDays, summary.totalCompletedGoals);
+
   return (
     <div className="space-y-8 pb-16 max-w-5xl mx-auto">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -90,10 +106,13 @@ export const Progress: React.FC = () => {
         </div>
       </div>
 
+      <RecoveryPath goodDays={totals.goodDays} />
+      {vaultStatus === 'ready' && <WeeklyReport totals={totals} />}
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4">
-          <div className="text-xs text-stone-500">Active Days</div>
-          <div className="text-2xl font-extrabold mt-1">{summary.activeDays}</div>
+          <div className="text-xs text-stone-500">{isBn ? 'মোট ভালো দিন' : 'Good days in total'}</div>
+          <div className="text-2xl font-extrabold mt-1">{totals.goodDays}</div>
         </div>
         <div className="bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-2xl p-4">
           <div className="text-xs text-stone-500">Goals Completed</div>
