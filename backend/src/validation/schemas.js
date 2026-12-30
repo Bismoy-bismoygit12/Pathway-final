@@ -111,8 +111,35 @@ export const changePasswordSchema = obj({
 export const trustedContactSchema = obj({
     name: reqText("Name", 100, 2),
     relationship: optText("Relationship", 60),
-    phone: bdPhone
+    phone: bdPhone,
+    notifyOnRisk: z.boolean({ error: "notifyOnRisk must be true or false." }).optional()
 });
+
+export const trustedContactAlertSchema = obj({
+    notifyOnRisk: z.boolean({ error: "notifyOnRisk must be true or false." })
+});
+
+export const deleteAccountSchema = obj({
+    password: loginPassword
+});
+
+// ---------- Screening questionnaires and doctor reviews ----------
+export const saveAssessmentSchema = obj({
+    instrument: oneOf(["phq9", "gad7", "audit"], "Questionnaire"),
+    score: z.number({ error: "Score must be a number." }).int("Score must be a whole number.").min(0).max(40),
+    takenOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must look like 2026-01-31.").optional()
+});
+
+export const appointmentReviewSchema = obj({
+    rating: z
+        .number({ error: "Please choose 1 to 5 stars." })
+        .int("Please choose 1 to 5 stars.")
+        .min(1, "Please choose 1 to 5 stars.")
+        .max(5, "Please choose 1 to 5 stars."),
+    comment: optText("Review", 1000)
+});
+
+export const adminReviewStatusSchema = obj({ status: oneOf(["published", "hidden"], "Status") });
 
 // ---------- Appointments ----------
 export const createAppointmentSchema = obj({

@@ -326,6 +326,32 @@ const migrations = [
                 await conn.execute(`ALTER TABLE goal_templates ADD UNIQUE INDEX uniq_goal_template_code (code)`);
             }
         }
+    },
+    {
+        name: "013_backfill_user_activity_days.sql",
+        async up(conn) {
+            // Active days were not recorded before. Fill them from what is already known
+            // (finished goals, check-ins, last sign-in) so the admin figures do not start empty.
+            if (!(await tableExists(conn, "user_activity_days"))) return;
+            await conn.execute(
+                `INSERT IGNORE INTO user_activity_days (user_id, activity_date)
+                 SELECT ug.user_id, DATE(ug.completed_at) FROM user_goals ug
+                 JOIN users u ON u.id = ug.user_id AND u.role = 'patient'
+                 WHERE ug.completed_at IS NOT NULL`
+            );
+            if (await tableExists(conn, "mood_checkins")) {
+                await conn.execute(
+                    `INSERT IGNORE INTO user_activity_days (user_id, activity_date)
+                     SELECT mc.user_id, DATE(mc.created_at) FROM mood_checkins mc
+                     JOIN users u ON u.id = mc.user_id AND u.role = 'patient'`
+                );
+            }
+            await conn.execute(
+                `INSERT IGNORE INTO user_activity_days (user_id, activity_date)
+                 SELECT id, DATE(last_login_at) FROM users
+                 WHERE role = 'patient' AND last_login_at IS NOT NULL`
+            );
+        }
     }
 ];
 

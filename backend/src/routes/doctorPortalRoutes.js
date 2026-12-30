@@ -10,6 +10,7 @@ import {
     uploadMyDoctorDocument,
     uploadMyDoctorPhoto
 } from "../controllers/doctorController.js";
+import { getPatientTrainingForDoctor } from "../controllers/trainingController.js";
 import {
     authorize,
     protect,
@@ -45,6 +46,7 @@ router.put("/me/availability", requireApprovedDoctor, validate(availabilitySchem
 router.get("/me/appointments", requireApprovedDoctor, getDoctorAssignedAppointments);
 router.patch("/me/appointments/:id/status", requireApprovedDoctor, validate(doctorAppointmentStatusSchema), updateDoctorAppointmentStatus);
 router.get("/me/patients/:patientId", requireApprovedDoctor, getAuthorizedPatientDetail);
+router.get("/me/patients/:patientId/training", requireApprovedDoctor, getPatientTrainingForDoctor);
 router.get("/me/reports/:reportId/file", requireApprovedDoctor, streamSharedPatientReport);
 
 export default router;

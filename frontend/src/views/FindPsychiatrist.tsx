@@ -13,7 +13,9 @@ import {
   Video,
   Award,
   Wallet,
-  ArrowUpRight
+  ArrowUpRight,
+  ShieldCheck,
+  Star
 } from '@/lib/icons';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
@@ -236,6 +238,21 @@ export const FindPsychiatrist: React.FC = () => {
                         {isBn ? doc.nameBn || doc.name : doc.name}
                       </h3>
                       <p className="mt-0.5 truncate text-[0.82rem] text-neutral-400 dark:text-neutral-500">{isBn ? doc.titleBn || doc.title : doc.title}</p>
+                      <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.74rem] font-semibold">
+                        {doc.verified !== false && (
+                          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
+                            <ShieldCheck weight="fill" className="h-3.5 w-3.5" />
+                            {isBn ? 'যাচাইকৃত' : 'Verified'}
+                          </span>
+                        )}
+                        {!!doc.reviewCount && doc.ratingAverage != null && (
+                          <span className="inline-flex items-center gap-1 text-neutral-700 dark:text-neutral-200">
+                            <Star weight="fill" className="h-3.5 w-3.5 text-[#f5b82e]" />
+                            {doc.ratingAverage.toFixed(1)}
+                            <span className="font-medium text-neutral-400">({doc.reviewCount})</span>
+                          </span>
+                        )}
+                      </p>
                     </div>
                     <Link to={`/doctors/${doc.id}`} aria-label={`${t('doctors.viewProfile')}: ${doc.name}`} className="doc-round">
                       <ArrowUpRight weight="bold" className="h-4 w-4 transition-transform duration-300 group-hover:rotate-45" />

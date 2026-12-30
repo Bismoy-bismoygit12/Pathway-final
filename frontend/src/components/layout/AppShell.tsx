@@ -23,6 +23,7 @@ const PORTAL_PATHS = [
   '/my-day',
   '/goals',
   '/program',
+  '/training',
   '/visits',
   '/reports',
   '/progress',
@@ -33,6 +34,7 @@ const PORTAL_PATHS = [
   '/community',
   '/relapse-support',
   '/my-reasons',
+  '/wellbeing-check',
   '/chat',
   '/library',
 ];

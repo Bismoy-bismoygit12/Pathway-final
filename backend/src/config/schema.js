@@ -344,10 +344,29 @@ export const TABLES = [
             name VARCHAR(100) NOT NULL,
             relationship VARCHAR(60) NULL DEFAULT NULL,
             phone VARCHAR(20) NOT NULL,
+            notify_on_risk TINYINT(1) NOT NULL DEFAULT 0,
+            risk_consent_at DATETIME NULL DEFAULT NULL,
             created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
             KEY idx_tc_user (user_id),
             CONSTRAINT fk_tc_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ${T}`
+    },
+    {
+        // One row each time the app notices risk (AI chat today). It never holds what the person wrote.
+        // sms_count > 0 marks the events that texted trusted contacts, which is what the cooldown reads.
+        name: "risk_events",
+        sql: `CREATE TABLE IF NOT EXISTS risk_events (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id BIGINT UNSIGNED NULL DEFAULT NULL,
+            source VARCHAR(30) NOT NULL DEFAULT 'chat',
+            level VARCHAR(10) NOT NULL,
+            sms_status VARCHAR(20) NOT NULL DEFAULT 'not_needed',
+            sms_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            KEY idx_risk_user_time (user_id, created_at),
+            CONSTRAINT fk_risk_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
         ) ${T}`
     },
     {
@@ -386,6 +405,139 @@ export const TABLES = [
             read_at DATETIME NULL DEFAULT NULL,
             PRIMARY KEY (id),
             KEY idx_cm_read_created (is_read, created_at)
+        ) ${T}`
+    },
+    {
+        // Pathway training: one row per user. Which path they chose, their plan and where they are.
+        name: "training_enrollments",
+        sql: `CREATE TABLE IF NOT EXISTS training_enrollments (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id BIGINT UNSIGNED NOT NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'discovery',
+            track_key VARCHAR(40) NULL DEFAULT NULL,
+            experience VARCHAR(20) NULL DEFAULT NULL,
+            minutes_per_day SMALLINT UNSIGNED NULL DEFAULT NULL,
+            difficulty VARCHAR(20) NOT NULL DEFAULT 'normal',
+            discovery_json JSON NULL,
+            consent_at DATETIME NULL DEFAULT NULL,
+            started_at DATETIME NULL DEFAULT NULL,
+            paused_at DATETIME NULL DEFAULT NULL,
+            created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_te_user (user_id),
+            CONSTRAINT fk_te_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ${T}`
+    },
+    {
+        // One row per lesson day a user has opened. Kept per path, so changing path loses nothing.
+        name: "training_day_progress",
+        sql: `CREATE TABLE IF NOT EXISTS training_day_progress (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id BIGINT UNSIGNED NOT NULL,
+            track_key VARCHAR(40) NOT NULL,
+            day_no SMALLINT UNSIGNED NOT NULL,
+            task_answer TEXT NULL,
+            task_feedback TEXT NULL,
+            task_submitted_at DATETIME NULL DEFAULT NULL,
+            quiz_tries SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+            quiz_passed_at DATETIME NULL DEFAULT NULL,
+            completed_at DATETIME NULL DEFAULT NULL,
+            completed_on DATE NULL DEFAULT NULL,
+            created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_tdp_user_track_day (user_id, track_key, day_no),
+            CONSTRAINT fk_tdp_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ${T}`
+    },
+    {
+        // Which doctor a user lets see their training progress. No row, or revoked_at set, means no access.
+        name: "training_doctor_access",
+        sql: `CREATE TABLE IF NOT EXISTS training_doctor_access (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id BIGINT UNSIGNED NOT NULL,
+            doctor_id BIGINT UNSIGNED NOT NULL,
+            granted_at DATETIME NOT NULL,
+            revoked_at DATETIME NULL DEFAULT NULL,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_tda_user_doctor (user_id, doctor_id),
+            KEY idx_tda_doctor (doctor_id),
+            CONSTRAINT fk_tda_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ${T}`
+    },
+    {
+        name: "training_certificates",
+        sql: `CREATE TABLE IF NOT EXISTS training_certificates (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id BIGINT UNSIGNED NOT NULL,
+            track_key VARCHAR(40) NOT NULL,
+            code VARCHAR(20) NOT NULL,
+            holder_name VARCHAR(150) NOT NULL,
+            explanation TEXT NULL,
+            issued_at DATETIME NOT NULL,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_tc_code (code),
+            UNIQUE KEY uniq_tc_user_track (user_id, track_key),
+            CONSTRAINT fk_tcert_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ${T}`
+    },
+    {
+        // How many times a user called the AI trainer on one day, to keep the AI cost in check.
+        name: "training_ai_usage",
+        sql: `CREATE TABLE IF NOT EXISTS training_ai_usage (
+            user_id BIGINT UNSIGNED NOT NULL,
+            used_on DATE NOT NULL,
+            calls INT UNSIGNED NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, used_on),
+            CONSTRAINT fk_tau_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ${T}`
+    },
+    {
+        // Screening questionnaire results (PHQ-9, GAD-7, AUDIT). Only the total score is kept:
+        // the answers to the individual questions never leave the patient's device.
+        name: "user_assessments",
+        sql: `CREATE TABLE IF NOT EXISTS user_assessments (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id BIGINT UNSIGNED NOT NULL,
+            instrument VARCHAR(10) NOT NULL,
+            score TINYINT UNSIGNED NOT NULL,
+            taken_on DATE NOT NULL,
+            created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_ua_user_instrument_day (user_id, instrument, taken_on),
+            CONSTRAINT fk_ua_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ${T}`
+    },
+    {
+        // One row per patient per day they used the app. Feeds the active-user and retention counts.
+        name: "user_activity_days",
+        sql: `CREATE TABLE IF NOT EXISTS user_activity_days (
+            user_id BIGINT UNSIGNED NOT NULL,
+            activity_date DATE NOT NULL,
+            PRIMARY KEY (user_id, activity_date),
+            KEY idx_uad_date (activity_date),
+            CONSTRAINT fk_uad_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ${T}`
+    },
+    {
+        // One review per completed appointment. Shown publicly without the patient's name.
+        name: "doctor_reviews",
+        sql: `CREATE TABLE IF NOT EXISTS doctor_reviews (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            appointment_id BIGINT UNSIGNED NOT NULL,
+            doctor_id BIGINT UNSIGNED NOT NULL,
+            patient_id BIGINT UNSIGNED NOT NULL,
+            rating TINYINT UNSIGNED NOT NULL,
+            comment VARCHAR(1000) NULL DEFAULT NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'published',
+            created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_dr_appointment (appointment_id),
+            KEY idx_dr_doctor_status (doctor_id, status),
+            CONSTRAINT fk_dr_appointment FOREIGN KEY (appointment_id) REFERENCES appointments (id) ON DELETE CASCADE,
+            CONSTRAINT fk_dr_doctor FOREIGN KEY (doctor_id) REFERENCES doctor_profiles (id) ON DELETE CASCADE,
+            CONSTRAINT fk_dr_patient FOREIGN KEY (patient_id) REFERENCES users (id) ON DELETE CASCADE
         ) ${T}`
     }
 ];
@@ -443,6 +595,10 @@ export const EXPECTED_COLUMNS = {
         admin_note: "VARCHAR(500) NULL DEFAULT NULL",
         verified_by: "BIGINT UNSIGNED NULL DEFAULT NULL",
         verified_at: "DATETIME NULL DEFAULT NULL"
+    },
+    trusted_contacts: {
+        notify_on_risk: "TINYINT(1) NOT NULL DEFAULT 0",
+        risk_consent_at: "DATETIME NULL DEFAULT NULL"
     },
     cms_sections: {
         is_enabled: "TINYINT(1) NOT NULL DEFAULT 1",

@@ -8,6 +8,7 @@ import pool from "./config/db.js";
 import { isAllowedOrigin } from "./config/origins.js";
 import { runMigrations } from "./config/migrate.js";
 import { initializeSuperAdmin } from "./services/superAdminInit.js";
+import { ensurePreviewAccounts } from "./services/previewAccounts.js";
 
 import authRoutes from "./routes/authRoutes.js";
 import doctorRoutes from "./routes/doctorRoutes.js";
@@ -24,6 +25,8 @@ import chatRoutes from "./routes/chatRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import videoRoutes from "./routes/videoRoutes.js";
 import contactRoutes from "./routes/contactRoutes.js";
+import trainingRoutes from "./routes/trainingRoutes.js";
+import assessmentRoutes from "./routes/assessmentRoutes.js";
 
 dotenv.config();
 
@@ -60,6 +63,8 @@ export function ensureBackendInitialized() {
         initPromise = (async () => {
             await runMigrations();
             await initializeSuperAdmin();
+            // Test backends only: does nothing unless PREVIEW_DEMO_ACCOUNTS=true is set.
+            await ensurePreviewAccounts().catch((err) => console.error("Preview accounts error:", err.message));
         })().catch((err) => {
             initPromise = null;
             console.error("Backend initialization error:", err.message);
@@ -109,6 +114,8 @@ app.use("/api/chat", chatRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/video", videoRoutes);
 app.use("/api/contact", contactRoutes);
+app.use("/api/training", trainingRoutes);
+app.use("/api/assessments", assessmentRoutes);
 
 // Backend health check (reports app & MySQL connectivity without sensitive info)
 app.get("/api/health", async (req, res) => {

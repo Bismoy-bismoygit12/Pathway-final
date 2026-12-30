@@ -17,7 +17,9 @@ import {
   Stethoscope,
   Clock,
   Brain,
-  Heart
+  Heart,
+  Lightbulb,
+  ClipboardList
 } from '@/lib/icons';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
@@ -30,11 +32,13 @@ export const Sidebar: React.FC = () => {
     { to: '/dashboard/patient', label: t('nav.myDay'), icon: Sun },
     { to: '/goals', label: t('nav.goals'), icon: CheckCircle2 },
     { to: '/program', label: t('nav.program'), icon: Brain },
+    { to: '/training', label: language === 'bn' ? 'ট্রেনিং' : 'Training', icon: Lightbulb },
     { to: '/dashboard/appointments', label: t('nav.appointments'), icon: Calendar },
     { to: '/chat', label: t('nav.chat'), icon: MessageSquareHeart },
     { to: '/library', label: t('nav.library'), icon: BookOpen },
     { to: '/dashboard/reports', label: t('nav.reports'), icon: FileText },
     { to: '/progress', label: t('nav.progress'), icon: TrendingUp },
+    { to: '/wellbeing-check', label: language === 'bn' ? 'সুস্থতা যাচাই' : 'Wellbeing check', icon: ClipboardList },
     { to: '/rewards', label: t('nav.rewards'), icon: Award },
     { to: '/relapse-support', label: t('nav.relapse'), icon: HeartHandshake },
     { to: '/my-reasons', label: language === 'bn' ? 'আমার কারণ' : 'My reasons', icon: Heart },

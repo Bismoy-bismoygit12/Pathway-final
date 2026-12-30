@@ -1,21 +1,32 @@
 import { ChatMessage } from '../types';
 import { api } from './api';
-
-const CRISIS_PATTERNS = [
-  /suicide/i,
-  /kill myself/i,
-  /want to die/i,
-  /end my life/i,
-  /self[- ]?harm/i,
-  /cut myself/i,
-  /overdose/i,
-  /মরে যেতে চাই/,
-  /বাঁচতে ইচ্ছা করে না/,
-  /আত্মহত্যা/,
-];
+import { assessRiskText, type ChatRisk, type RiskLevel } from '../lib/risk';
 
 export function detectCrisis(text: string): boolean {
-  return CRISIS_PATTERNS.some((pattern) => pattern.test(text));
+  return assessRiskText(text) === 'high';
+}
+
+/** Used when the server could not be reached, so the chat can still point to help. */
+function localRisk(text: string): ChatRisk {
+  const level = assessRiskText(text);
+  return {
+    level,
+    showHelpline: level === 'high',
+    suggestDoctor: level !== 'none',
+    sms: { status: 'not_needed', contactsNotified: [] },
+  };
+}
+
+/** A short caring line for when the AI itself could not answer but the message showed risk. */
+export function riskFallbackText(level: RiskLevel, isBn: boolean): string {
+  if (level === 'high') {
+    return isBn
+      ? 'আপনি যা লিখেছেন তা আমি গুরুত্ব দিয়ে নিচ্ছি। আপনি একা নন। এখনই নিচের নম্বরে কল করুন বা কাছের কাউকে পাশে ডাকুন।'
+      : 'I am taking what you wrote seriously, and you are not alone. Please call one of the numbers below now, or ask someone nearby to stay with you.';
+  }
+  return isBn
+    ? 'মনে হচ্ছে সময়টা খুব কঠিন যাচ্ছে। একজন ডাক্তারের সাথে কথা বললে হালকা লাগতে পারে।'
+    : 'It sounds like things are really heavy right now. Talking to a doctor could take some of the weight off.';
 }
 
 export function createInitialAssistantMessage(isBn = false): ChatMessage {
@@ -33,7 +44,7 @@ export async function sendChatMessageToGemini(params: {
   message: string;
   history: ChatMessage[];
   language: 'en' | 'bn';
-}): Promise<{ success: boolean; reply?: string; crisisDetected?: boolean; error?: string }> {
+}): Promise<{ success: boolean; reply?: string; crisisDetected?: boolean; risk: ChatRisk; error?: string }> {
   const formattedHistory = params.history
     .filter((m) => m.sender === 'user' || m.sender === 'assistant')
     .slice(-16)
@@ -53,16 +64,21 @@ export async function sendChatMessageToGemini(params: {
   );
 
   if (res.success && res.data?.reply) {
+    const risk: ChatRisk = res.data.risk || localRisk(params.message);
     return {
       success: true,
       reply: res.data.reply,
-      crisisDetected: Boolean(res.data.crisisDetected),
+      crisisDetected: Boolean(res.data.crisisDetected) || risk.showHelpline,
+      risk,
     };
   }
 
+  // On an error the server still sends its risk verdict when it got that far.
+  const risk: ChatRisk = res.errorData?.risk || localRisk(params.message);
   return {
     success: false,
     error: res.error || 'Unable to reach Pathway AI right now.',
-    crisisDetected: detectCrisis(params.message),
+    crisisDetected: risk.showHelpline,
+    risk,
   };
 }

@@ -98,6 +98,8 @@ When the app runs on `localhost`, it talks to `http://localhost:5000/api` by def
 | `CONTACT_NOTIFY_EMAIL` | No | Where contact form messages are sent |
 | `SKIP_EMAIL_VERIFICATION` | No | `true` lets users in without verifying email (dev only) |
 | `AI_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TIMEOUT_MS`, `OPENAI_API_KEY`, `OPENAI_MODEL` | No | AI chat. Keys can also be set from the admin panel |
+| `TRAINING_UNLOCK`, `TRAINING_AI_DAILY_LIMIT` | No | Pathway training. `TRAINING_UNLOCK=immediate` opens the next lesson as soon as one is finished (default: the next calendar day). The limit is AI trainer calls per user per day (default 40) |
+| `PREVIEW_DEMO_ACCOUNTS`, `PREVIEW_DEMO_PASSWORD` | No | Test backends only, never on the live one. `true` plus a password of 12+ characters creates three sample accounts (`demo.patient`, `demo.doctor`, `demo.admin` `@pathway.test`) in an empty database |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | No | Video calls |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | No | Media uploads storage |
 
