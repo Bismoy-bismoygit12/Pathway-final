@@ -76,7 +76,13 @@ function mapDoctorRow(row, availRows = []) {
         nextFreeSlot,
         nextFreeSlotBn: nextFreeSlot,
         about: row.bio || "Compassionate and experienced mental health specialist.",
-        aboutBn: row.bio || "সহানুভূতিশীল ও অভিজ্ঞ মানসিক স্বাস্থ্য বিশেষজ্ঞ।"
+        aboutBn: row.bio || "সহানুভূতিশীল ও অভিজ্ঞ মানসিক স্বাস্থ্য বিশেষজ্ঞ।",
+        // Only doctors an admin has checked and approved are ever listed publicly.
+        verified: row.approval_status === "approved",
+        verifiedAt: row.reviewed_at || null,
+        licenseNumber: row.license_number || null,
+        reviewCount: Number(row.reviewCount) || 0,
+        ratingAverage: Number(row.reviewCount) > 0 ? Math.round(Number(row.ratingAverage) * 10) / 10 : null
     };
 }
 
@@ -92,7 +98,9 @@ export const getDoctors = async (req, res) => {
                 dp.hospital, dp.designation, dp.city, dp.address, dp.languages,
                 dp.bio, dp.experience_years AS experienceYears,
                 dp.consultation_fee AS feeBDT, dp.consultation_type, dp.gender,
-                dp.approval_status, dp.created_at,
+                dp.approval_status, dp.created_at, dp.reviewed_at,
+                (SELECT COUNT(*) FROM doctor_reviews r WHERE r.doctor_id = dp.id AND r.status = 'published') AS reviewCount,
+                (SELECT AVG(r.rating) FROM doctor_reviews r WHERE r.doctor_id = dp.id AND r.status = 'published') AS ratingAverage,
                 GROUP_CONCAT(DISTINCT s.name SEPARATOR ', ') AS specialtiesList
             FROM doctor_profiles dp
             JOIN users u ON dp.user_id = u.id
@@ -164,7 +172,9 @@ export const getDoctorById = async (req, res) => {
                 dp.hospital, dp.designation, dp.city, dp.address, dp.languages,
                 dp.bio, dp.experience_years AS experienceYears,
                 dp.consultation_fee AS feeBDT, dp.consultation_type, dp.gender,
-                dp.approval_status,
+                dp.approval_status, dp.reviewed_at,
+                (SELECT COUNT(*) FROM doctor_reviews r WHERE r.doctor_id = dp.id AND r.status = 'published') AS reviewCount,
+                (SELECT AVG(r.rating) FROM doctor_reviews r WHERE r.doctor_id = dp.id AND r.status = 'published') AS ratingAverage,
                 GROUP_CONCAT(DISTINCT s.name SEPARATOR ', ') AS specialtiesList
             FROM doctor_profiles dp
             JOIN users u ON dp.user_id = u.id

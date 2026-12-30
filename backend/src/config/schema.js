@@ -387,6 +387,54 @@ export const TABLES = [
             PRIMARY KEY (id),
             KEY idx_cm_read_created (is_read, created_at)
         ) ${T}`
+    },
+    {
+        // Screening questionnaire results (PHQ-9, GAD-7, AUDIT). Only the total score is kept:
+        // the answers to the individual questions never leave the patient's device.
+        name: "user_assessments",
+        sql: `CREATE TABLE IF NOT EXISTS user_assessments (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            user_id BIGINT UNSIGNED NOT NULL,
+            instrument VARCHAR(10) NOT NULL,
+            score TINYINT UNSIGNED NOT NULL,
+            taken_on DATE NOT NULL,
+            created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_ua_user_instrument_day (user_id, instrument, taken_on),
+            CONSTRAINT fk_ua_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ${T}`
+    },
+    {
+        // One row per patient per day they used the app. Feeds the active-user and retention counts.
+        name: "user_activity_days",
+        sql: `CREATE TABLE IF NOT EXISTS user_activity_days (
+            user_id BIGINT UNSIGNED NOT NULL,
+            activity_date DATE NOT NULL,
+            PRIMARY KEY (user_id, activity_date),
+            KEY idx_uad_date (activity_date),
+            CONSTRAINT fk_uad_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ${T}`
+    },
+    {
+        // One review per completed appointment. Shown publicly without the patient's name.
+        name: "doctor_reviews",
+        sql: `CREATE TABLE IF NOT EXISTS doctor_reviews (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            appointment_id BIGINT UNSIGNED NOT NULL,
+            doctor_id BIGINT UNSIGNED NOT NULL,
+            patient_id BIGINT UNSIGNED NOT NULL,
+            rating TINYINT UNSIGNED NOT NULL,
+            comment VARCHAR(1000) NULL DEFAULT NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'published',
+            created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uniq_dr_appointment (appointment_id),
+            KEY idx_dr_doctor_status (doctor_id, status),
+            CONSTRAINT fk_dr_appointment FOREIGN KEY (appointment_id) REFERENCES appointments (id) ON DELETE CASCADE,
+            CONSTRAINT fk_dr_doctor FOREIGN KEY (doctor_id) REFERENCES doctor_profiles (id) ON DELETE CASCADE,
+            CONSTRAINT fk_dr_patient FOREIGN KEY (patient_id) REFERENCES users (id) ON DELETE CASCADE
+        ) ${T}`
     }
 ];
 

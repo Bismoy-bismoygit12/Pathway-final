@@ -2,6 +2,8 @@ import express from "express";
 import {
     addTrustedContact,
     changePassword,
+    deleteMyAccount,
+    exportMyData,
     deleteTrustedContact,
     getDeviceKey,
     listTrustedContacts,
@@ -12,7 +14,8 @@ import { validate } from "../validation/validate.js";
 import {
     updateProfileSchema,
     changePasswordSchema,
-    trustedContactSchema
+    trustedContactSchema,
+    deleteAccountSchema
 } from "../validation/schemas.js";
 
 const router = express.Router();
@@ -24,5 +27,7 @@ router.get("/device-key", getDeviceKey);
 router.get("/trusted-contacts", listTrustedContacts);
 router.post("/trusted-contacts", validate(trustedContactSchema), addTrustedContact);
 router.delete("/trusted-contacts/:id", deleteTrustedContact);
+router.get("/me/export", exportMyData);
+router.post("/me/delete", validate(deleteAccountSchema), deleteMyAccount);
 
 export default router;

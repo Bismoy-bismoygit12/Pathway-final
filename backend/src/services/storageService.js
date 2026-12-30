@@ -187,3 +187,26 @@ export async function readPrivateDocumentStreamInfo(storagePath, storageProvider
     await fs.access(resolved);
     return { type: "file", filePath: resolved };
 }
+
+/** Removes a private document for good (used when a patient deletes their account). Never throws. */
+export async function deletePrivateDocument(storagePath, storageProvider) {
+    if (!storagePath) return;
+    try {
+        if (storageProvider === "cloudinary") {
+            if (!(await isCloudinaryConfigured())) return;
+            await configureCloudinary();
+            const isPdf = storagePath.toLowerCase().endsWith(".pdf");
+            await cloudinary.uploader.destroy(storagePath, {
+                resource_type: isPdf ? "raw" : "image",
+                type: "authenticated",
+                invalidate: true
+            });
+            return;
+        }
+        const resolved = path.resolve(PRIVATE_UPLOADS_ROOT, storagePath);
+        if (!resolved.startsWith(PRIVATE_UPLOADS_ROOT + path.sep)) return;
+        await fs.unlink(resolved);
+    } catch (error) {
+        console.error("Delete Private Document Error:", error.message);
+    }
+}

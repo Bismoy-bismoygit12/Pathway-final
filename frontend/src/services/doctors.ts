@@ -1,4 +1,4 @@
-import { Doctor, DoctorSlot } from '../types';
+import { Doctor, DoctorReview, DoctorSlot } from '../types';
 import { api } from './api';
 
 export async function fetchDoctorsFromBackend(params?: {
@@ -38,6 +38,18 @@ export async function fetchDoctorSlotsFromBackend(doctorId: string): Promise<Doc
     return res.data.slots;
   }
   return [];
+}
+
+export async function fetchDoctorReviews(doctorId: string): Promise<{ count: number; average: number | null; reviews: DoctorReview[] }> {
+  const res = await api.get(`/doctors/${doctorId}/reviews`);
+  if (res.success && Array.isArray(res.data?.reviews)) {
+    return { count: res.data.summary?.count || 0, average: res.data.summary?.average ?? null, reviews: res.data.reviews };
+  }
+  return { count: 0, average: null, reviews: [] };
+}
+
+export async function saveAppointmentReview(appointmentId: string, rating: number, comment: string) {
+  return api.post(`/appointments/${encodeURIComponent(appointmentId)}/review`, { rating, comment });
 }
 
 export interface DoctorFilterOptions {

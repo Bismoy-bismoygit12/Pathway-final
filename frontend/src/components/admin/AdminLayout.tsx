@@ -20,7 +20,8 @@ import {
   Wallet,
   PlugZap,
   Inbox,
-  Search
+  Search,
+  Star
 } from '@/lib/icons';
 import { useAuth } from '../../context/AuthContext';
 import { ErrorBoundary } from '../common/ErrorBoundary';
@@ -34,6 +35,7 @@ const ADMIN_GROUPS = [
       { to: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
       { to: '/admin/users', label: 'Users', icon: Users },
       { to: '/admin/doctors', label: 'Doctors', icon: Stethoscope },
+      { to: '/admin/reviews', label: 'Reviews', icon: Star },
       { to: '/admin/appointments', label: 'Appointments', icon: Calendar },
       { to: '/admin/payments', label: 'Payments', icon: Wallet },
       { to: '/admin/messages', label: 'Messages', icon: Inbox },
