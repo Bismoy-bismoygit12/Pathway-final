@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect } from 'react';
 
 // Copies each table header text onto its cells as data-label, so that

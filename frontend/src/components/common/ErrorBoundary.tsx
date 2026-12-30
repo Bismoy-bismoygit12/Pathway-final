@@ -1,5 +1,7 @@
+'use client';
+
 import React from 'react';
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { AlertTriangle, RotateCcw } from '@/lib/icons';
 
 interface Props {
   children: React.ReactNode;

@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { ShieldCheck } from 'lucide-react';
+'use client';
+
+import React, { useState, useEffect, useRef } from 'react';
+import { ShieldCheck } from '@/lib/icons';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const CookieBanner: React.FC = () => {
@@ -13,6 +15,22 @@ export const CookieBanner: React.FC = () => {
     }
   }, []);
 
+  // Tell floating things (the chat mascot) how tall the bar is, so they can sit above it
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    const bar = barRef.current;
+    if (!isVisible || !bar) return;
+    const sync = () => root.style.setProperty('--cookie-bar-h', `${bar.offsetHeight}px`);
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--cookie-bar-h');
+    };
+  }, [isVisible]);
+
   const handleChoice = (type: 'necessary' | 'all') => {
     localStorage.setItem('pathway_cookie_consent', type);
     setIsVisible(false);
@@ -24,6 +42,7 @@ export const CookieBanner: React.FC = () => {
 
   return (
     <div
+      ref={barRef}
       role="region"
       aria-label="Cookie consent"
       className="fixed bottom-0 inset-x-0 z-50 p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 shadow-2xl"

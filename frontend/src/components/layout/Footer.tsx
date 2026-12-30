@@ -1,6 +1,8 @@
+'use client';
+
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { ShieldCheck, PhoneCall, ArrowRight } from 'lucide-react';
+import { Link } from '@/lib/router';
+import { ShieldCheck, PhoneCall, ArrowRight } from '@/lib/icons';
 import { useLanguage } from '../../context/LanguageContext';
 import { useCms } from '../../context/CmsContext';
 import { LogoMark } from '../common/Logo';
@@ -74,60 +76,60 @@ export const Footer: React.FC = () => {
     : defaultColumns;
 
   return (
-    <footer className="bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 text-xs transition-colors">
-      <div className="bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-800 text-white py-6 px-4 sm:px-6 lg:px-8">
+    <footer className="border-t border-slate-200/80 dark:border-white/[0.07] bg-white/60 dark:bg-black/40 text-slate-600 dark:text-slate-400 text-sm transition-colors">
+      <div className="metrics-band !shadow-none text-white py-7 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 text-center sm:text-left">
-            <div className="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center shrink-0 border border-white/20">
-              <PhoneCall className="w-5 h-5 text-cyan-300" />
+            <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center shrink-0 border border-white/25">
+              <PhoneCall className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
+              <h3 className="text-lg sm:text-xl font-semibold text-white">
                 {bannerHeading}
               </h3>
-              <p className="text-xs text-blue-100 font-normal">{bannerSubtext}</p>
+              <p className="text-sm text-orange-50/90 font-normal">{bannerSubtext}</p>
             </div>
           </div>
 
           <Link
             to={bannerButtonLink}
-            className="px-5 py-2.5 rounded-xl bg-white hover:bg-blue-50 text-blue-900 font-bold text-xs shadow-md transition flex items-center gap-2 whitespace-nowrap"
+            className="group px-6 py-3 rounded-full bg-white hover:bg-orange-50 text-slate-900 font-semibold text-sm shadow-lg shadow-black/20 transition flex items-center gap-2 whitespace-nowrap"
           >
             <span>{bannerButtonText}</span>
-            <ArrowRight className="w-4 h-4 text-blue-700" />
+            <ArrowRight className="w-4 h-4 text-blue-700 transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          <div className="space-y-3.5 md:col-span-1">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 space-y-10">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+          <div className="space-y-4 col-span-2 md:col-span-1">
             <div className="flex items-center gap-2.5">
-              <LogoMark className="w-8 h-8 text-stone-900 dark:text-white shrink-0" />
-              <span className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white">
+              <LogoMark className="w-9 h-9 text-stone-900 dark:text-white shrink-0" />
+              <span className="font-display font-bold text-xl tracking-tight text-slate-900 dark:text-white">
                 {t('app.name')}
               </span>
             </div>
 
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{brandTagline}</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed max-w-xs">{brandTagline}</p>
 
-            <div className="inline-flex items-center gap-1.5 text-[11px] text-blue-700 dark:text-blue-400 font-semibold bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 rounded-md border border-blue-100 dark:border-blue-900/40">
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+            <div className="inline-flex items-center gap-1.5 text-xs text-blue-700 dark:text-blue-300 font-semibold bg-blue-50 dark:bg-orange-500/10 px-3 py-1.5 rounded-full border border-blue-100 dark:border-orange-400/20">
+              <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               <span>{privacyBadge}</span>
             </div>
           </div>
 
           {columns.map((col) => (
             <div key={col.id}>
-              <h4 className="font-bold text-slate-900 dark:text-slate-100 text-xs uppercase tracking-wider mb-3">
+              <h4 className="font-semibold text-slate-900 dark:text-white text-sm mb-4">
                 {isBn ? col.headingBn : col.headingEn}
               </h4>
-              <ul className="space-y-2">
+              <ul className="space-y-2.5">
                 {(col.links || []).map((lnk: any) => (
                   <li key={lnk.id}>
                     <Link
                       to={String(lnk.url || '/').replace(/\.$/, '')}
-                      className="hover:text-blue-600 dark:hover:text-blue-400 transition"
+                      className="inline-block hover:text-blue-600 dark:hover:text-blue-400 hover:translate-x-0.5 transition"
                     >
                       {isBn ? lnk.labelBn : lnk.labelEn}
                     </Link>
@@ -138,11 +140,11 @@ export const Footer: React.FC = () => {
           ))}
         </div>
 
-        <div className="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
+        <div className="pt-6 border-t border-slate-200/80 dark:border-white/[0.07] flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-3xl leading-relaxed">
             {disclaimer}
           </p>
-          <div className="text-[11px] text-slate-400 shrink-0">{copyright}</div>
+          <div className="text-xs text-slate-400 shrink-0">{copyright}</div>
         </div>
       </div>
     </footer>

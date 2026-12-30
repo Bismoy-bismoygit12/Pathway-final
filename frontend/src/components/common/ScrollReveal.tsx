@@ -1,5 +1,7 @@
+'use client';
+
 import { useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from '@/lib/router';
 
 /**
  * Gently fades and lifts each <section> inside <main> into view as the user scrolls.
@@ -37,10 +39,15 @@ export const ScrollReveal: React.FC = () => {
       { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
     );
 
+    // Sections this run is already watching. A section left waiting by an
+    // earlier run (it has "reveal" but was never shown) is picked up again.
+    const watched = new WeakSet<Element>();
     const track = () => {
-      root.querySelectorAll<HTMLElement>('section:not(.reveal):not(.no-reveal)').forEach((el) => {
+      root.querySelectorAll<HTMLElement>('section:not(.revealed):not(.no-reveal)').forEach((el) => {
+        if (watched.has(el)) return;
         // Nested sections ride along with their parent
         if (el.parentElement?.closest('section.reveal')) return;
+        watched.add(el);
         el.classList.add('reveal');
         io.observe(el);
       });

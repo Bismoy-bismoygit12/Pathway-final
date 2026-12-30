@@ -1,3 +1,5 @@
+'use client';
+
 interface LogoMarkProps {
   className?: string;
   title?: string;

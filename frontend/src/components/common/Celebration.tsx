@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useEffect } from 'react';
-import { Sparkles, Trophy, Award, Heart, CheckCircle2 } from 'lucide-react';
+import { Sparkles, Trophy, Award, Heart, CheckCircle2 } from '@/lib/icons';
 
 interface CelebrationProps {
   show: boolean;

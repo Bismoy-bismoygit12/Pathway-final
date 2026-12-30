@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState } from 'react';
-import { Eye, Hand, Ear, Sparkles, Smile, Check, RotateCcw } from 'lucide-react';
+import { Eye, Hand, Ear, Sparkles, Smile, Check, RotateCcw } from '@/lib/icons';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const GroundingTool: React.FC = () => {

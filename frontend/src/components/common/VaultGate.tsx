@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useEffect } from 'react';
-import { Lock } from 'lucide-react';
+import { Lock } from '@/lib/icons';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { unlockVault, useVaultStatus } from '../../services/patientVault';

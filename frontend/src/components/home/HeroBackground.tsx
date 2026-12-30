@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 
 // Fixed pseudo-random layout so particles look scattered but render the same every time.

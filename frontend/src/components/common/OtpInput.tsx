@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState, useEffect, useRef } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw } from '@/lib/icons';
 import { useLanguage } from '../../context/LanguageContext';
 
 interface OtpInputProps {

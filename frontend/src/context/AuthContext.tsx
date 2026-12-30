@@ -1,5 +1,7 @@
+'use client';
+
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@/lib/router';
 import { User } from '../types';
 import {
   fetchCurrentUser,
@@ -77,7 +79,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const logout = useCallback(
-    (redirectPath: string = '/home') => {
+    (redirectPath: string = '/') => {
       endSession();
       lockVault();
       setPublicComputerSession(false);

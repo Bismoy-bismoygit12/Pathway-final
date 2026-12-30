@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 
 /** Small red helper text shown under a form field when Zod validation fails. */

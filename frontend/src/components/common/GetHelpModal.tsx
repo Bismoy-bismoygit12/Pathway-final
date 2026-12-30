@@ -1,6 +1,8 @@
+'use client';
+
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Phone, Copy, Check, AlertTriangle, ShieldCheck, Heart, X, ExternalLink } from 'lucide-react';
+import { useNavigate } from '@/lib/router';
+import { Phone, Copy, Check, AlertTriangle, ShieldCheck, Heart, X, ExternalLink } from '@/lib/icons';
 import emergencyData from '../../data/emergency.json';
 import { useLanguage } from '../../context/LanguageContext';
 

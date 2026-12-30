@@ -1,6 +1,8 @@
+'use client';
+
 import React, { useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ShieldAlert, LogOut } from 'lucide-react';
+import { useNavigate } from '@/lib/router';
+import { ShieldAlert, LogOut } from '@/lib/icons';
 import { useLanguage } from '../../context/LanguageContext';
 import { endSession } from '../../services/api';
 import { setPublicComputerSession } from '../../services/auth';

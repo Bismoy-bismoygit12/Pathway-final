@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, ExternalLink, Search, Loader2, X, Library as LibraryIcon, RefreshCw, Bookmark } from 'lucide-react';
+import { BookOpen, ExternalLink, Search, Loader2, X, Library as LibraryIcon, RefreshCw, Bookmark } from '@/lib/icons';
 import {
   FREE_JOURNALS,
   JOURNAL_TOPICS,
@@ -103,14 +105,14 @@ export const JournalBrowser: React.FC<Props> = ({ isBn, lowDataMode }) => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-gradient-to-r from-emerald-50 to-blue-50 dark:from-stone-900 dark:to-slate-900 border border-emerald-100 dark:border-emerald-900/40 rounded-3xl p-6 space-y-2">
-        <div className="flex items-center gap-2">
-          <BookOpen className="w-5 h-5 text-emerald-700" />
-          <h2 className="font-bold text-sm sm:text-base text-stone-900 dark:text-stone-100">
+      <div className="lux-card p-6 sm:p-7 space-y-3">
+        <div className="flex items-center gap-3">
+          <span className="icon-tile w-10 h-10"><BookOpen className="w-5 h-5" /></span>
+          <h2 className="font-semibold text-lg sm:text-xl text-stone-900 dark:text-stone-100">
             {isBn ? 'ফ্রি গবেষণা জার্নাল' : 'Free Research Journals'}
           </h2>
         </div>
-        <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+        <p className="text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
           {isBn
             ? 'Europe PMC ও DOAJ (Directory of Open Access Journals) থেকে হাজার হাজার ফ্রি, ওপেন-অ্যাক্সেস গবেষণা প্রবন্ধ। সব প্রবন্ধ বিনামূল্যে পুরোটা পড়া যায়।'
             : 'Thousands of free, open-access research papers from Europe PMC and DOAJ (Directory of Open Access Journals). Every paper here can be read in full at no cost.'}

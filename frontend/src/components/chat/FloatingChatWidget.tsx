@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState, useRef, useEffect } from 'react';
-import { MessageSquareHeart, X, Send, RotateCcw } from 'lucide-react';
+import { X, Send, RotateCcw } from '@/lib/icons';
 import { useLanguage } from '../../context/LanguageContext';
 import {
   createInitialAssistantMessage,
@@ -7,6 +9,8 @@ import {
   sendChatMessageToGemini
 } from '../../services/chat';
 import { ChatMessage } from '../../types';
+import { useTheme } from '../../context/ThemeContext';
+import { ChatMascot, MascotAvatar } from './ChatMascot';
 
 export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBottomNav?: boolean }> = ({
   onOpenEmergency,
@@ -14,6 +18,7 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
 }) => {
   const { language } = useLanguage();
   const isBn = language === 'bn';
+  const { reducedMotion } = useTheme();
 
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -85,29 +90,24 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
   return (
     <>
       {!isOpen && (
-        <button
-          onClick={() => setIsOpen(true)}
-          title="Open Pathway AI Companion"
-          aria-label="Open Pathway AI Companion Chat"
-          className={`fixed ${
-            hasBottomNav ? 'bottom-20 lg:bottom-6' : 'bottom-4 sm:bottom-6'
-          } right-4 z-30 flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white p-3.5 rounded-full shadow-xl shadow-blue-700/30 transition transform hover:scale-105 cursor-pointer`}
-        >
-          <MessageSquareHeart className="w-5 h-5" />
-          <span className="hidden sm:inline text-xs font-semibold pr-1">Pathway AI</span>
-        </button>
+        <ChatMascot
+          onOpen={() => setIsOpen(true)}
+          isBn={isBn}
+          reducedMotion={reducedMotion}
+          className={`fixed ${hasBottomNav ? 'bottom-20 lg:bottom-5' : 'bottom-3 sm:bottom-5'} right-3 sm:right-5 z-30`}
+        />
       )}
 
       {isOpen && (
-        <div className="fixed inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-4 sm:right-4 z-50 sm:w-96 max-w-[calc(100vw-1.5rem)] h-[min(540px,calc(100dvh-1.5rem))] bg-white dark:bg-stone-900 rounded-3xl shadow-2xl border border-stone-200 dark:border-stone-800 flex flex-col overflow-hidden">
-          <div className="p-4 bg-blue-700 text-white flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center">
-                <MessageSquareHeart className="w-4 h-4 text-white" />
+        <div className="fixed inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-4 sm:right-4 z-50 sm:w-96 max-w-[calc(100vw-1.5rem)] h-[min(540px,calc(100dvh-1.5rem))] bg-white dark:bg-stone-900 rounded-3xl shadow-2xl border border-stone-200 dark:border-stone-800 flex flex-col overflow-hidden mascot-chat">
+          <div className="px-4 py-3 mascot-chat-head text-white flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                <MascotAvatar happy className="w-8 h-8" />
               </div>
               <div>
                 <h4 className="font-bold text-xs sm:text-sm">Pathway Companion</h4>
-                <p className="text-[10px] text-blue-200">AI companion &bull; Not a doctor</p>
+                <p className="text-[10px] text-white/75">AI companion &bull; Not a doctor</p>
               </div>
             </div>
             <div className="flex items-center gap-1">
@@ -130,11 +130,12 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
 
           <div className="flex-1 overflow-y-auto overscroll-contain min-h-0 p-4 space-y-3 text-xs">
             {messages.map((m) => (
-              <div key={m.id} className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div key={m.id} className={`flex items-end gap-1.5 ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+                {m.sender !== 'user' && <MascotAvatar className="w-7 h-7 shrink-0 mb-0.5" />}
                 <div
                   className={`max-w-[85%] rounded-2xl p-3 leading-relaxed ${
                     m.sender === 'user'
-                      ? 'bg-blue-700 text-white rounded-br-xs'
+                      ? 'mascot-chat-mine text-white rounded-br-xs'
                       : 'bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 rounded-bl-xs'
                   }`}
                 >
@@ -145,7 +146,8 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
             ))}
 
             {isTyping && (
-              <div className="flex justify-start">
+              <div className="flex items-end gap-1.5 justify-start">
+                <MascotAvatar className="w-7 h-7 shrink-0 mb-0.5" />
                 <div className="bg-stone-100 dark:bg-stone-800 p-2.5 rounded-2xl text-stone-500 text-[11px] animate-pulse">
                   {isBn ? 'সহায়ক লিখছে...' : 'Pathway AI is thinking...'}
                 </div>
@@ -164,13 +166,13 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
           <div className="px-3 py-1.5 border-t border-stone-100 dark:border-stone-800 flex items-center gap-1.5 overflow-x-auto text-[11px]">
             <button
               onClick={() => handleSend(isBn ? 'আমি তীব্র আকাঙ্ক্ষা অনুভব করছি' : 'I feel a craving')}
-              className="px-2.5 py-1 rounded-full bg-stone-100 dark:bg-stone-800 hover:bg-blue-50 whitespace-nowrap text-stone-600"
+              className="px-2.5 py-1 rounded-full bg-stone-100 dark:bg-stone-800 mascot-chat-chip whitespace-nowrap text-stone-600 dark:text-stone-300"
             >
               {isBn ? 'আকাঙ্ক্ষা জাগছে' : 'I feel a craving'}
             </button>
             <button
               onClick={() => handleSend(isBn ? 'আমি মানসিক চাপে আছি' : 'I am feeling stressed')}
-              className="px-2.5 py-1 rounded-full bg-stone-100 dark:bg-stone-800 hover:bg-blue-50 whitespace-nowrap text-stone-600"
+              className="px-2.5 py-1 rounded-full bg-stone-100 dark:bg-stone-800 mascot-chat-chip whitespace-nowrap text-stone-600 dark:text-stone-300"
             >
               {isBn ? 'চাপে আছি' : 'I feel stressed'}
             </button>
@@ -183,12 +185,12 @@ export const FloatingChatWidget: React.FC<{ onOpenEmergency: () => void; hasBott
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
               placeholder={isBn ? 'শান্তভাবে লিখুন...' : 'Ask Pathway AI...'}
-              className="flex-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl px-3 py-2 text-xs"
+              className="flex-1 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl px-3 py-2 text-xs mascot-chat-input"
             />
             <button
               onClick={() => handleSend()}
               disabled={!input.trim() || isTyping}
-              className="p-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-40 transition"
+              className="p-2.5 rounded-xl mascot-chat-send text-white disabled:opacity-40 transition"
             >
               <Send className="w-4 h-4" />
             </button>

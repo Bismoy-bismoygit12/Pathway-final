@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState, useEffect } from 'react';
-import { Clock } from 'lucide-react';
+import { Clock } from '@/lib/icons';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -9,7 +11,7 @@ export const SessionTimeoutModal: React.FC = () => {
   const initialSeconds = isPublicComputer ? 30 : 60;
   const [countdown, setCountdown] = useState(initialSeconds);
 
-  const logoutRedirect = currentUser?.role === 'admin' ? '/admin/login' : '/home';
+  const logoutRedirect = currentUser?.role === 'admin' ? '/admin/login' : '/';
 
   useEffect(() => {
     if (!sessionTimeoutWarning) return;

@@ -2,7 +2,7 @@
 
 Pathway is a mental health care web app. Patients can find a psychiatrist, book and join video visits, track daily goals and progress, keep medical reports, and get crisis help fast. Doctors get their own portal, and admins manage users, doctors, content (CMS), media and settings.
 
-- **Frontend:** React 19 + Vite + Tailwind CSS, deployed on **Vercel**
+- **Frontend:** Next.js 16 (App Router) + React 19 + Tailwind CSS, deployed on **Vercel**
 - **Backend:** Node.js + Express 5 REST API with MySQL, deployed on **Railway**
 - Both deploy automatically on every push to `main`.
 
@@ -21,9 +21,11 @@ Pathway is a mental health care web app. Patients can find a psychiatrist, book 
 │   │   ├── services/     Email, AI chat (Gemini/OpenAI), storage, admin logs
 │   │   └── scripts/      One-off scripts (e.g. set Super Admin password)
 │   └── tests/            API tests (node:test)
-└── frontend/             React app
+└── frontend/             Next.js app
     └── src/
-        ├── pages/        One file per page (admin pages in pages/admin/)
+        ├── app/          Routes: one folder per URL, plus the root layout and global styles
+        ├── views/        One file per screen (admin screens in views/admin/)
+        ├── lib/          Navigation layer, icon set, validation
         ├── components/   Layout, chat widget, relaxation tools, common UI
         ├── context/      Auth, theme, language, notifications, CMS
         ├── services/     Typed API client per feature
@@ -105,7 +107,7 @@ When the app runs on `localhost`, it talks to `http://localhost:5000/api` by def
 
 | Variable | What it does |
 | --- | --- |
-| `VITE_API_BASE_URL` (or `VITE_API_URL`) | Backend API URL including `/api`, e.g. `https://your-backend.up.railway.app/api` |
+| `NEXT_PUBLIC_API_BASE_URL` | Backend API URL including `/api`, e.g. `https://your-backend.up.railway.app/api`. The older `VITE_API_BASE_URL` name is still read. |
 
 ## Useful scripts
 
@@ -124,7 +126,8 @@ When the app runs on `localhost`, it talks to `http://localhost:5000/api` by def
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Start the dev server on port 3000 |
-| `npm run build` | Build for production into `dist/` |
+| `npm run build` | Build for production into `.next/` |
+| `npm run start` | Serve the production build |
 | `npm run preview` | Preview the production build |
 | `npm run lint` | Type check with TypeScript |
 
@@ -139,7 +142,7 @@ Health checks: `GET /api/health` (API) and `GET /api/db-health` (database).
 ## Deployment
 
 - **Backend → Railway:** set the root directory to `backend`, start command `npm start`, and add the backend variables above. Attach a Railway MySQL database so `MYSQL_URL` is set.
-- **Frontend → Vercel:** set the root directory to `frontend`, framework Vite, and add `VITE_API_BASE_URL`. `frontend/vercel.json` sends every route to `index.html` so page refreshes work.
+- **Frontend → Vercel:** set the root directory to `frontend` and add `NEXT_PUBLIC_API_BASE_URL`. `frontend/vercel.json` sets the framework to Next.js.
 - Pushing to `main` redeploys both.
 
 ## License
