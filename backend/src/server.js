@@ -8,6 +8,7 @@ import pool from "./config/db.js";
 import { isAllowedOrigin } from "./config/origins.js";
 import { runMigrations } from "./config/migrate.js";
 import { initializeSuperAdmin } from "./services/superAdminInit.js";
+import { ensurePreviewAccounts } from "./services/previewAccounts.js";
 
 import authRoutes from "./routes/authRoutes.js";
 import doctorRoutes from "./routes/doctorRoutes.js";
@@ -62,6 +63,8 @@ export function ensureBackendInitialized() {
         initPromise = (async () => {
             await runMigrations();
             await initializeSuperAdmin();
+            // Test backends only: does nothing unless PREVIEW_DEMO_ACCOUNTS=true is set.
+            await ensurePreviewAccounts().catch((err) => console.error("Preview accounts error:", err.message));
         })().catch((err) => {
             initPromise = null;
             console.error("Backend initialization error:", err.message);
