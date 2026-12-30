@@ -17,6 +17,7 @@ import {
 } from '@/lib/icons';
 import { api, getApiBaseUrl, getAuthToken } from '../services/api';
 import { DoctorProfileForm } from '../components/doctor/DoctorProfileForm';
+import { PatientTrainingSummary } from '../components/training/PatientTrainingSummary';
 
 const DAYS = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
 
@@ -484,6 +485,7 @@ export const DoctorDashboard: React.FC = () => {
             ) : (
               <p className="text-slate-400">Patient did not consent to share daily progress metrics.</p>
             )}
+            {selectedPatientData.patient?.id && <PatientTrainingSummary patientId={Number(selectedPatientData.patient.id)} />}
           </div>
         </div>
       )}

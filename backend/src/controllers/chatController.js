@@ -1,21 +1,5 @@
 import { generatePathwayChatReply, isGeminiConfigured } from "../services/geminiService.js";
-
-const CRISIS_PATTERNS = [
-    /suicide/i,
-    /kill myself/i,
-    /want to die/i,
-    /end my life/i,
-    /self[- ]?harm/i,
-    /cut myself/i,
-    /overdose/i,
-    /মরে যেতে চাই/,
-    /বাঁচতে ইচ্ছা করে না/,
-    /আত্মহত্যা/
-];
-
-function isCrisisMessage(text) {
-    return CRISIS_PATTERNS.some((rx) => rx.test(text));
-}
+import { isCrisisMessage } from "../services/crisisService.js";
 
 // POST /api/chat/message
 export const sendChatMessage = async (req, res) => {

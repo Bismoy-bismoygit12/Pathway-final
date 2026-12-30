@@ -23,6 +23,7 @@ const PORTAL_PATHS = [
   '/my-day',
   '/goals',
   '/program',
+  '/training',
   '/visits',
   '/reports',
   '/progress',

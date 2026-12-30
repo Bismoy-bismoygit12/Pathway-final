@@ -15,7 +15,8 @@ import {
   Clock,
   HeartHandshake,
   FileText,
-  Brain
+  Brain,
+  Lightbulb
 } from '@/lib/icons';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -376,6 +377,23 @@ export const Dashboard: React.FC = () => {
               {vaultStatus !== 'ready'
                 ? isBn ? 'প্রোগ্রাম খুলুন' : 'Open the program'
                 : isBn ? `মডিউল ${cbtModule.number}: ${cbtModule.title.bn}` : `Module ${cbtModule.number}: ${cbtModule.title.en}`}
+            </span>
+          </span>
+          <ArrowRight className="w-5 h-5 shrink-0" />
+        </Link>
+        <Link
+          to="/training"
+          className="flex items-center gap-3 p-4 rounded-2xl border border-violet-300 dark:border-violet-400/30 bg-violet-50 dark:bg-violet-500/10 text-violet-950 dark:text-violet-50 hover:shadow-lg transition"
+        >
+          <span className="w-10 h-10 rounded-xl bg-violet-600 text-white flex items-center justify-center shrink-0">
+            <Lightbulb className="w-5 h-5" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-violet-700 dark:text-violet-300">
+              {isBn ? 'Pathway ট্রেনিং' : 'Pathway training'}
+            </span>
+            <span className="block font-bold text-sm truncate">
+              {isBn ? 'নিজের দিক খুঁজুন, প্রতিদিন একটু শিখুন' : 'Find your direction, learn a little every day'}
             </span>
           </span>
           <ArrowRight className="w-5 h-5 shrink-0" />

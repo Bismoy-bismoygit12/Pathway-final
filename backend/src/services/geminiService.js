@@ -292,7 +292,7 @@ function thinkingFor(model) {
     return undefined;
 }
 
-async function callGemini({ apiKey, model, turns, timeoutMs }) {
+async function callGemini({ apiKey, model, turns, timeoutMs, system, temperature }) {
     const ai = new GoogleGenAI({ apiKey });
     const contents = turns.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.text }] }));
     const run = (thinkingConfig) =>
@@ -301,8 +301,8 @@ async function callGemini({ apiKey, model, turns, timeoutMs }) {
                 model,
                 contents,
                 config: {
-                    systemInstruction: PATHWAY_SYSTEM_INSTRUCTION,
-                    temperature: 0.8,
+                    systemInstruction: system || PATHWAY_SYSTEM_INSTRUCTION,
+                    temperature: temperature ?? 0.8,
                     maxOutputTokens: 2048,
                     ...(thinkingConfig ? { thinkingConfig } : {})
                 }
@@ -319,7 +319,7 @@ async function callGemini({ apiKey, model, turns, timeoutMs }) {
     return response?.text?.trim();
 }
 
-async function callOpenAI({ apiKey, model, turns, timeoutMs }) {
+async function callOpenAI({ apiKey, model, turns, timeoutMs, system }) {
     const controller = new AbortController();
     const res = await withTimeout(
         fetch("https://api.openai.com/v1/chat/completions", {
@@ -329,7 +329,7 @@ async function callOpenAI({ apiKey, model, turns, timeoutMs }) {
             body: JSON.stringify({
                 model,
                 messages: [
-                    { role: "system", content: PATHWAY_SYSTEM_INSTRUCTION },
+                    { role: "system", content: system || PATHWAY_SYSTEM_INSTRUCTION },
                     ...turns.map((t) => ({ role: t.role, content: t.text }))
                 ],
                 max_completion_tokens: 2048
@@ -347,7 +347,7 @@ async function callOpenAI({ apiKey, model, turns, timeoutMs }) {
     return data?.choices?.[0]?.message?.content?.trim();
 }
 
-async function generateWithConfig(config, { message, history = [], language = "en" }) {
+async function generateWithConfig(config, { message, history = [], language = "en", system, temperature }) {
     const timeoutMs = Math.max(5000, Number(process.env.GEMINI_TIMEOUT_MS) || 15000);
     const deadline = Date.now() + 40000;
     const turns = cleanHistory(history);
@@ -361,7 +361,7 @@ async function generateWithConfig(config, { message, history = [], language = "e
         if (Date.now() > deadline - 5000) break;
         try {
             const call = config.provider === "openai" ? callOpenAI : callGemini;
-            const text = await call({ apiKey: config.apiKey, model, turns, timeoutMs });
+            const text = await call({ apiKey: config.apiKey, model, turns, timeoutMs, system, temperature });
             if (text) return { reply: text, model, provider: config.provider };
             lastError = makeError(502, "Pathway AI gave an empty answer. Please try saying it a different way.");
         } catch (error) {
@@ -384,4 +384,16 @@ export async function generatePathwayChatReply({ message, history = [], language
         );
     }
     return generateWithConfig(config, { message, history, language });
+}
+
+/**
+ * Same provider, key and model fallbacks as the chat, but with the caller's own instructions.
+ * Used by the Pathway training trainer, which must follow its own rules instead of the companion's.
+ */
+export async function generateAiText({ system, message, history = [], language = "en", temperature }) {
+    const config = await resolveAiConfig();
+    if (!config) {
+        throw makeError(503, "Pathway AI is not set up yet.", "AI is not configured.");
+    }
+    return generateWithConfig(config, { message, history, language, system, temperature });
 }
