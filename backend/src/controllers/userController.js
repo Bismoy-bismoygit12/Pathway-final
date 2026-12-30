@@ -343,7 +343,8 @@ export const deleteMyAccount = async (req, res) => {
     try {
         const [rows] = await pool.execute(`SELECT password_hash FROM users WHERE id = ?`, [userId]);
         if (rows.length === 0 || !(await bcrypt.compare(String(req.body.password), rows[0].password_hash))) {
-            return res.status(401).json({
+            // 403, not 401: the app treats 401 as "signed out", and a typing mistake must not sign anyone out.
+            return res.status(403).json({
                 success: false,
                 code: "WRONG_PASSWORD",
                 message: "The password is not correct. Nothing was deleted."

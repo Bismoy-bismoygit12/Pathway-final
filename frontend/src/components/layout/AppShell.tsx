@@ -33,6 +33,7 @@ const PORTAL_PATHS = [
   '/community',
   '/relapse-support',
   '/my-reasons',
+  '/wellbeing-check',
   '/chat',
   '/library',
 ];

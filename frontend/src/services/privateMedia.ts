@@ -73,3 +73,12 @@ export async function deletePrivateFile(userId: UserId, id: string): Promise<voi
     /* nothing to remove */
   }
 }
+
+/** Removes every photo and voice note this patient saved on this device. */
+export async function deleteAllPrivateFiles(userId: UserId): Promise<void> {
+  try {
+    await run('readwrite', (s) => s.delete(IDBKeyRange.bound(`${userId}:`, `${userId}:\uffff`)));
+  } catch {
+    /* nothing to remove */
+  }
+}

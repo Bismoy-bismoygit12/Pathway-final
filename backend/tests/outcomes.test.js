@@ -232,7 +232,8 @@ describe("Outcome tests, reviews, engagement figures and my data", () => {
         assert.equal((await api("/api/users/me/export")).status, 401);
 
         const wrong = await api("/api/users/me/delete", { method: "POST", token: patient.token, body: { password: "Wrong!Pass2026" } });
-        assert.equal(wrong.status, 401);
+        assert.equal(wrong.status, 403);
+        assert.equal(wrong.data.code, "WRONG_PASSWORD");
         assert.equal((await api("/api/users/me/delete", { method: "POST", token: patient.token, body: {} })).status, 400);
         assert.equal((await api("/api/auth/me", { token: patient.token })).status, 200, "still there after a wrong password");
 
