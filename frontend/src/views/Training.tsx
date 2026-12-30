@@ -51,7 +51,11 @@ export const Training: React.FC = () => {
   if (error && !state) {
     return wrap(
       <div className={`${card} space-y-3`}>
-        <p className="text-sm font-semibold text-stone-800 dark:text-stone-200" role="alert">{error}</p>
+        <p className="text-sm font-semibold text-stone-800 dark:text-stone-200" role="alert">
+          {/^Request failed/i.test(error)
+            ? L('Training could not open right now. Please try again in a little while.', 'ট্রেনিং এখন খোলা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।')
+            : error}
+        </p>
         <button type="button" onClick={load} className={primaryBtn}>{L('Try again', 'আবার চেষ্টা করুন')}</button>
       </div>
     );
